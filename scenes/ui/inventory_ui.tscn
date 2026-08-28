@@ -1,0 +1,112 @@
+[gd_scene format=3 uid="uid://c87vmlvernq8c"]
+
+[ext_resource type="Script" uid="uid://cmwccf4xufhrf" path="res://scripts/InventoryUI.gd" id="1_7nagc"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y5fic"]
+
+[node name="InventoryUI" type="CanvasLayer" unique_id=2041427888]
+process_mode = 3
+script = ExtResource("1_7nagc")
+
+[node name="Control" type="Control" parent="." unique_id=1064903821]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="BackgroundPanel" type="Panel" parent="Control" unique_id=1551293945]
+custom_minimum_size = Vector2(700, 450)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -639.5
+offset_top = -355.0
+offset_right = 639.5
+offset_bottom = 355.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_y5fic")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Control/BackgroundPanel" unique_id=1887525944]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LeftSection" type="VBoxContainer" parent="Control/BackgroundPanel/HBoxContainer" unique_id=907369370]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TitleStats" type="Label" parent="Control/BackgroundPanel/HBoxContainer/LeftSection" unique_id=2020544938]
+layout_mode = 2
+text = "Estadisticas
+"
+
+[node name="StatsLabel" type="Label" parent="Control/BackgroundPanel/HBoxContainer/LeftSection" unique_id=1509741258]
+layout_mode = 2
+
+[node name="StrRow" type="HBoxContainer" parent="Control/BackgroundPanel/HBoxContainer/LeftSection" unique_id=1103418630]
+layout_mode = 2
+
+[node name="StrLabel" type="Label" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/StrRow" unique_id=1591918219]
+layout_mode = 2
+
+[node name="BtnAddStr" type="Button" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/StrRow" unique_id=201116277]
+layout_mode = 2
+text = "+"
+
+[node name="MagRow" type="HBoxContainer" parent="Control/BackgroundPanel/HBoxContainer/LeftSection" unique_id=298698985]
+layout_mode = 2
+
+[node name="MagLabel" type="Label" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/MagRow" unique_id=1469563357]
+layout_mode = 2
+
+[node name="BtnAddMag" type="Button" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/MagRow" unique_id=1591958182]
+layout_mode = 2
+text = "+"
+
+[node name="AgiRow" type="HBoxContainer" parent="Control/BackgroundPanel/HBoxContainer/LeftSection" unique_id=444009424]
+layout_mode = 2
+
+[node name="AgiLabel" type="Label" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/AgiRow" unique_id=198980428]
+layout_mode = 2
+
+[node name="BtnAddAgi" type="Button" parent="Control/BackgroundPanel/HBoxContainer/LeftSection/AgiRow" unique_id=55392062]
+layout_mode = 2
+text = "+"
+
+[node name="VSeparator" type="VSeparator" parent="Control/BackgroundPanel/HBoxContainer" unique_id=1840210583]
+layout_mode = 2
+
+[node name="RightSection" type="VBoxContainer" parent="Control/BackgroundPanel/HBoxContainer" unique_id=169771139]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
+
+[node name="TitleInventory" type="Label" parent="Control/BackgroundPanel/HBoxContainer/RightSection" unique_id=676212619]
+layout_mode = 2
+
+[node name="ScrollContainer" type="ScrollContainer" parent="Control/BackgroundPanel/HBoxContainer/RightSection" unique_id=58367713]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GridContainer" type="GridContainer" parent="Control/BackgroundPanel/HBoxContainer/RightSection/ScrollContainer" unique_id=2127497429]
+layout_mode = 2
+columns = 5
+
+[node name="BtnClose" type="Button" parent="Control/BackgroundPanel" unique_id=1491554321]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -48.5
+offset_bottom = 41.0
+grow_horizontal = 0
+text = "X"

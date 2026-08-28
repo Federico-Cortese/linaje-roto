@@ -1,15 +1,12 @@
 [gd_scene format=4 uid="uid://bbukts1ucfwqx"]
 
-[ext_resource type="Script" uid="uid://c5uq02fi1eu5n" path="res://scripts/player.gd" id="1_sugp2"]
-[ext_resource type="Texture2D" uid="uid://tasid3wun1lo" path="res://assets/player/Knight/SeparateAnim/Idle.png" id="2_jyhfs"]
-[ext_resource type="Texture2D" uid="uid://bgfq4182sh64x" path="res://assets/player/Knight/SeparateAnim/Walk.png" id="3_tbgi4"]
-[ext_resource type="Texture2D" uid="uid://dr5j6g3c21gsb" path="res://assets/player/Knight/SeparateAnim/Special1.png" id="3_tefeu"]
-[ext_resource type="Texture2D" uid="uid://o6olbscbcl7d" path="res://assets/player/Knight/SeparateAnim/Special2.png" id="4_o6xl0"]
 [ext_resource type="Texture2D" uid="uid://eq06luooxa4w" path="res://assets/Backgrounds/Tilesets/TilesetNature.png" id="6_choun"]
+[ext_resource type="PackedScene" uid="uid://bgnvhfwnvcvmg" path="res://scenes/characters/player.tscn" id="7_tipki"]
 [ext_resource type="Texture2D" uid="uid://c7kv4j1dylop2" path="res://assets/Backgrounds/Tilesets/TilesetRelief.png" id="7_ya4ey"]
 [ext_resource type="Texture2D" uid="uid://b3h1q8hqy8ku1" path="res://assets/Backgrounds/Tilesets/TilesetFloor.png" id="8_eb6dy"]
 [ext_resource type="Texture2D" uid="uid://b10g46pxt3ivs" path="res://assets/Backgrounds/Tilesets/TilesetVillageAbandoned.png" id="9_trceg"]
 [ext_resource type="Texture2D" uid="uid://dks0ym1jodlmn" path="res://assets/Backgrounds/Tilesets/tileset_camp.png" id="10_a8y0u"]
+[ext_resource type="PackedScene" uid="uid://c87vmlvernq8c" path="res://scenes/ui/inventory_ui.tscn" id="11_ya4ey"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_jkv2x"]
 texture = ExtResource("6_choun")
@@ -1648,216 +1645,6 @@ texture = ExtResource("10_a8y0u")
 physics_layer_0/collision_layer = 1
 sources/0 = SubResource("TileSetAtlasSource_choun")
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_yewv4"]
-atlas = ExtResource("2_jyhfs")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_sugp2"]
-atlas = ExtResource("2_jyhfs")
-region = Rect2(32, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jyhfs"]
-atlas = ExtResource("2_jyhfs")
-region = Rect2(48, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_tbgi4"]
-atlas = ExtResource("2_jyhfs")
-region = Rect2(16, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jscy8"]
-atlas = ExtResource("3_tefeu")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_pm3ni"]
-atlas = ExtResource("4_o6xl0")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_tefeu"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_o6xl0"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(0, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_tipki"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(0, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_85g3d"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(0, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_choun"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(32, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ya4ey"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(32, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_eb6dy"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(32, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_trceg"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(32, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_a8y0u"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(48, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jkv2x"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(48, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jbj1t"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(48, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_muem4"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(48, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_dp3eg"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(16, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_0ld40"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(16, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_gqmmt"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(16, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_yc10j"]
-atlas = ExtResource("3_tbgi4")
-region = Rect2(16, 48, 16, 16)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_0l27c"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_yewv4")
-}],
-"loop": 1,
-"name": &"idle_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_sugp2")
-}],
-"loop": 1,
-"name": &"idle_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jyhfs")
-}],
-"loop": 1,
-"name": &"idle_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tbgi4")
-}],
-"loop": 1,
-"name": &"idle_up",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jscy8")
-}],
-"loop": 1,
-"name": &"special_1",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_pm3ni")
-}],
-"loop": 1,
-"name": &"special_2",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tefeu")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_o6xl0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tipki")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_85g3d")
-}],
-"loop": 1,
-"name": &"walk_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_choun")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_ya4ey")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_eb6dy")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_trceg")
-}],
-"loop": 1,
-"name": &"walk_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_a8y0u")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jkv2x")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jbj1t")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_muem4")
-}],
-"loop": 1,
-"name": &"walk_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_dp3eg")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_0ld40")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_gqmmt")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_yc10j")
-}],
-"loop": 1,
-"name": &"walk_up",
-"speed": 5.0
-}]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y5fic"]
-size = Vector2(16, 2.5)
-
 [node name="Main" type="Node2D" unique_id=369376748]
 y_sort_enabled = true
 
@@ -1871,18 +1658,8 @@ y_sort_enabled = true
 tile_map_data = PackedByteArray("AAAPAPr/AAAEAAAAAAAQAPr/AAAFAAAAAAARAPr/AAAGAAAAAAARAPv/AAAGAAEAAAARAPz/AAAGAAIAAAAQAPz/AAAFAAIAAAAPAPz/AAAEAAIAAAAPAPv/AAAEAAEAAAAQAPv/AAAFAAEAAAASAP//AAAIAAMAAAASAAAAAAAIAAQAAAATAP//AAAJAAMAAAATAAAAAAAJAAQAAAAMAAAAAAAGAAUAAAAMAAEAAAAGAAYAAAAMAPz/AAAGAAUAAAAMAP3/AAAGAAYAAAA=")
 tile_set = SubResource("TileSet_y5fic")
 
-[node name="Player" type="CharacterBody2D" parent="." unique_id=946616536]
-y_sort_enabled = true
-script = ExtResource("1_sugp2")
+[node name="Player" parent="." unique_id=83132203 instance=ExtResource("7_tipki")]
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Player" unique_id=1393757558]
-sprite_frames = SubResource("SpriteFrames_0l27c")
-animation = &"special_1"
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=541966118]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1451055749]
-position = Vector2(0, -3)
-shape = SubResource("RectangleShape2D_y5fic")
-
-[node name="Camera2D" type="Camera2D" parent="Player" unique_id=363033673]
-position = Vector2(0, -3)
-zoom = Vector2(3, 3)
+[node name="InventoryUI" parent="UILayer" unique_id=2041427888 instance=ExtResource("11_ya4ey")]

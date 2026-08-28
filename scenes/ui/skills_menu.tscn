@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://dwdae0rhlkr05"]
+
+[ext_resource type="Script" uid="uid://crj41hxb5ha12" path="res://scripts/skills_menu.gd" id="1_uqcwy"]
+
+[node name="SkillsMenu" type="Control" unique_id=987421988]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_uqcwy")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=213678991]
+layout_mode = 0
+offset_right = 303.0
+offset_bottom = 316.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=1763986986]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="PanelContainer/VBoxContainer" unique_id=1367003940]
+layout_mode = 2
+text = "Tecnicas"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="PanelContainer/VBoxContainer" unique_id=795423083]
+custom_minimum_size = Vector2(120, 80)
+layout_mode = 2
+
+[node name="SkillList" type="VBoxContainer" parent="PanelContainer/VBoxContainer/ScrollContainer" unique_id=354181851]
+layout_mode = 2
+
+[node name="BtnCancel" type="Button" parent="PanelContainer/VBoxContainer" unique_id=105275494]
+layout_mode = 2
+text = "Volver
+"

@@ -1,11 +1,12 @@
 [gd_scene format=3 uid="uid://bukvf2hvow1y5"]
 
 [ext_resource type="Texture2D" uid="uid://dxl253kxat0ac" path="res://assets/Backgrounds/fondobatalla.webp" id="1_d2ft2"]
-[ext_resource type="Script" uid="uid://lwx13ggb5t2t" path="res://scripts/battle.gd" id="1_t81kl"]
+[ext_resource type="Script" uid="uid://d3s2xuop0ej0l" path="res://scripts/battle.gd" id="1_t81kl"]
 [ext_resource type="Texture2D" uid="uid://kxul1iy04dom" path="res://assets/player/Individual Sprites/adventurer-idle-00.png" id="2_d2ft2"]
 [ext_resource type="Texture2D" uid="uid://drhjtygisac0c" path="res://assets/player/Individual Sprites/adventurer-idle-01.png" id="3_t81kl"]
 [ext_resource type="Texture2D" uid="uid://cs8tfxq65c8g7" path="res://assets/slime/slime-Sheet.png" id="4_42a6d"]
 [ext_resource type="Texture2D" uid="uid://bgcj12rmmxbxp" path="res://assets/player/m_01.png" id="4_a4igv"]
+[ext_resource type="PackedScene" uid="uid://dwdae0rhlkr05" path="res://scenes/ui/skills_menu.tscn" id="7_42a6d"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d2ft2"]
 atlas = ExtResource("2_d2ft2")
@@ -65,14 +66,11 @@ animations = [{
 "speed": 5.0
 }]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_a4igv"]
-bg_color = Color(1, 0, 0, 0.9647059)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t81kl"]
+bg_color = Color(1, 0, 0, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d2ft2"]
 bg_color = Color(1, 0, 0, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n5h6n"]
-bg_color = Color(0, 0, 1, 0.9647059)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y5fic"]
 bg_color = Color(0, 0, 1, 1)
@@ -145,13 +143,27 @@ offset_transform_visual_only = false
 text = "Escapar"
 
 [node name="EnemyMarker" type="Marker2D" parent="." unique_id=33496574]
-position = Vector2(842, 336)
+position = Vector2(857, 279)
 scale = Vector2(4, 4)
 
 [node name="EnemySprite" type="AnimatedSprite2D" parent="EnemyMarker" unique_id=187646806]
+position = Vector2(0.25, 14)
 sprite_frames = SubResource("SpriteFrames_0l27c")
 animation = &"idle"
 frame_progress = 0.440585
+
+[node name="EnemyHealthBar" type="ProgressBar" parent="EnemyMarker" unique_id=1926283513]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -23.5
+offset_top = -4.0
+offset_right = 24.75
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/fill = SubResource("StyleBoxFlat_t81kl")
+show_percentage = false
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=656080624]
 follow_viewport_scale = 3.0
@@ -182,8 +194,8 @@ offset_top = -289.0
 offset_right = 305.0
 offset_bottom = -267.0
 rotation = 0.5235988
-theme_override_styles/background = SubResource("StyleBoxFlat_a4igv")
 theme_override_styles/fill = SubResource("StyleBoxFlat_d2ft2")
+fill_mode = 1
 show_percentage = false
 
 [node name="ManaBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=1307263413]
@@ -194,9 +206,13 @@ offset_top = -255.0
 offset_right = 310.0
 offset_bottom = -233.0
 rotation = 0.5235988
-theme_override_styles/background = SubResource("StyleBoxFlat_n5h6n")
 theme_override_styles/fill = SubResource("StyleBoxFlat_y5fic")
+fill_mode = 1
 show_percentage = false
+
+[node name="SkillsMenu" parent="UILayer" unique_id=987421988 instance=ExtResource("7_42a6d")]
+offset_left = 4.0
+offset_right = 44.0
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=950328362]
 position = Vector2(642, 359)

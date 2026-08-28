@@ -1,3 +1,12 @@
-# Godot 4+ specific ignores
+# Archivos de importación y caché de Godot 4
 .godot/
-/android/
+
+# Archivos de exportación
+*.apk
+*.aab
+*.exe
+*.zip
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db

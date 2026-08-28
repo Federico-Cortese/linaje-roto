@@ -17,14 +17,22 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-CharacterStats="*uid://npl78kogtaj"
-InventoryManager="*uid://b5foas4bk2tte"
+EncounterManager="*uid://bysy1uckphn4o"
+CharacterStats="*uid://cvnrqjr8pqbun"
+InventoryManager="*uid://c12kja4pwu73n"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+
+[input]
+
+ui_inventory={
+"deadzone": 0.2,
+"events": []
+}
 
 [input_devices]
 
