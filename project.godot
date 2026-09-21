@@ -20,6 +20,8 @@ config/icon="res://icon.svg"
 EncounterManager="*uid://bysy1uckphn4o"
 CharacterStats="*uid://cvnrqjr8pqbun"
 InventoryManager="*uid://c12kja4pwu73n"
+DataManager="*uid://bgc6xnqq6nl4q"
+APIService="*uid://dy0nbmsejio4h"
 
 [display]
 
@@ -47,3 +49,4 @@ pointing/emulate_touch_from_mouse=true
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

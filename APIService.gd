@@ -1,0 +1,86 @@
+extends Node
+
+signal game_loaded(save_data: Dictionary)
+signal items_loaded(items_data: Array)
+
+var jwt_token: String = ""
+var base_url: String = "http://localhost:8080/api"
+
+func set_jwt_token(token: String) -> void:
+	jwt_token = token
+
+# --- CARGAR PARTIDA ---
+func load_game() -> void:
+	if jwt_token == "":
+		print("APIService: No hay token JWT asignado")
+		return
+
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_load_completed.bind(http_request))
+
+	var headers = [
+		"Content-Type: application/json",
+		"Authorization: Bearer " + jwt_token
+	]
+	
+	http_request.request(base_url + "/load", headers, HTTPClient.METHOD_GET)
+
+func _on_load_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK:
+			var save_data = json.get_data()
+			print("APIService: Partida cargada con éxito:", save_data)
+			game_loaded.emit(save_data)
+	else:
+		print("APIService: Error al cargar partida. Código:", response_code)
+	
+	http_node.queue_free()
+
+# --- GUARDAR PARTIDA ---
+func save_game(save_data: Dictionary) -> void:
+	if jwt_token == "":
+		print("APIService: No hay token JWT asignado")
+		return
+
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_save_completed.bind(http_request))
+
+	var headers = [
+		"Content-Type: application/json",
+		"Authorization: Bearer " + jwt_token
+	]
+	
+	var body_json = JSON.stringify(save_data)
+	http_request.request(base_url + "/save", headers, HTTPClient.METHOD_POST, body_json)
+
+func _on_save_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		print("APIService: Partida guardada correctamente en el servidor")
+	else:
+		print("APIService: Error al guardar partida. Código:", response_code)
+		
+	http_node.queue_free()
+
+# --- CARGAR ÍTEMS DE LA BASE DE DATOS ---
+func fetch_items() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_items_completed.bind(http_request))
+
+	var headers = ["Content-Type: application/json"]
+	http_request.request(base_url + "/items", headers, HTTPClient.METHOD_GET)
+
+func _on_items_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK:
+			var items_data = json.get_data()
+			print("APIService: Catálogo de ítems obtenido correctamente")
+			items_loaded.emit(items_data)
+	else:
+		print("APIService: Error al obtener catálogo de ítems. Código:", response_code)
+		
+	http_node.queue_free()

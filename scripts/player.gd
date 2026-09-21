@@ -6,6 +6,7 @@ extends CharacterBody2D
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var btn_open_inventory: Button = $PlayerHUD/BtnOpenInventory
+@onready var btn_save_game: Button = $PlayerHUD/BtnSaveGame
 
 var last_direction: String = "down"
 var step_distance: float = 0.0
@@ -14,13 +15,22 @@ var last_position: Vector2
 func _ready() -> void:
 	add_to_group("player")
 	
-	# Restaurar la posición guardada si venimos de un combate
+	if not APIService.game_loaded.is_connected(_on_game_loaded):
+		APIService.game_loaded.connect(_on_game_loaded)
+	
 	if EncounterManager.last_player_position != Vector2.ZERO:
 		global_position = EncounterManager.last_player_position
 		EncounterManager.last_player_position = Vector2.ZERO
+	elif APIService.jwt_token != "":
+		APIService.load_game()
 		
 	last_position = global_position
-	btn_open_inventory.pressed.connect(_on_inventory_button_pressed)
+	
+	if btn_open_inventory:
+		btn_open_inventory.pressed.connect(_on_inventory_button_pressed)
+	
+	if btn_save_game:
+		btn_save_game.pressed.connect(_on_save_button_pressed)
 
 func _physics_process(_delta: float) -> void:
 	var input_vector := Vector2.ZERO
@@ -61,8 +71,7 @@ func _check_encounter_steps() -> void:
 		
 		if step_distance >= distance_threshold:
 			step_distance = 0.0
-			if randf() <= encounter_chance:
-				# Guardar coordenadas exactas antes de cambiar a la escena de batalla
+			if EncounterManager.can_encounter and randf() <= encounter_chance:
 				EncounterManager.last_player_position = global_position
 				EncounterManager.trigger_encounter()
 	else:
@@ -72,3 +81,43 @@ func _on_inventory_button_pressed() -> void:
 	var inventory = get_tree().get_first_node_in_group("inventory_ui")
 	if inventory and inventory.has_method("toggle_menu"):
 		inventory.toggle_menu()
+
+func _on_save_button_pressed() -> void:
+	print("Guardando datos en el servidor...")
+	
+	# Obtener inventario serializado
+	var inventory_data: Array = []
+	if InventoryManager and InventoryManager.has_method("to_array"):
+		inventory_data = InventoryManager.to_array()
+
+	# Construir payload limpio con estadísticas desacopladas
+	var save_data: Dictionary = {}
+	if CharacterStats:
+		save_data = CharacterStats.to_dictionary()
+
+	save_data["position_x"] = int(global_position.x)
+	save_data["position_y"] = int(global_position.y)
+	save_data["inventory_data"] = inventory_data
+
+	APIService.save_game(save_data)
+
+func _on_game_loaded(save_data: Dictionary) -> void:
+	# 1. Cargar estadísticas y atributos en CharacterStats
+	if CharacterStats:
+		CharacterStats.load_from_dictionary(save_data)
+
+	# 2. Cargar inventario mediante el manager
+	if save_data.has("inventory_data") and typeof(save_data["inventory_data"]) == TYPE_ARRAY and InventoryManager:
+		InventoryManager.from_array(save_data["inventory_data"])
+
+	# 3. Restaurar posición del jugador
+	if save_data.has("position_x") and save_data.has("position_y"):
+		global_position = Vector2(save_data["position_x"], save_data["position_y"])
+		last_position = global_position
+
+	# 4. Refrescar la interfaz gráfica
+	var inventory_ui = get_tree().get_first_node_in_group("inventory_ui")
+	if inventory_ui and inventory_ui.has_method("update_ui"):
+		inventory_ui.update_ui()
+
+	print("Datos del jugador cargados correctamente desde el backend.")

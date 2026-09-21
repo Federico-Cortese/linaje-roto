@@ -1,0 +1,44 @@
+name: Godot Game - Generar Build Android (CD)
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  export-game:
+    runs-on: ubuntu-latest
+    name: Exportar APK para Android
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Descargar Godot Engine y Templates
+        run: |
+          sudo apt-get update && sudo apt-get install -y wget unzip
+          wget https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_linux.x86_64.zip
+          unzip Godot_v4.2.2-stable_linux.x86_64.zip
+          sudo mv Godot_v4.2.2-stable_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
+          wget https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_export_templates.tpz
+          unzip Godot_v4.2.2-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.2.2.stable/
+          mv ~/.local/share/godot/export_templates/4.2.2.stable/templates/* ~/.local/share/godot/export_templates/4.2.2.stable/
+
+      - name: Exportar APK para Android
+        run: |
+          mkdir -p build/Android
+          godot --headless --export-debug "Android" build/Android/pasantias-game.apk
+
+      - name: Subir APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pasantias-Game-Android-APK
+          path: build/Android/pasantias-game.apk

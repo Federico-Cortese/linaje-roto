@@ -21,9 +21,16 @@ extends CanvasLayer
 
 func _ready() -> void:
 	add_to_group("inventory_ui")
+	add_to_group("skills_menu") # Permite actualizar la UI externamente tras cargar
 	panel_container.visible = false
 	
 	btn_close.pressed.connect(toggle_menu)
+	
+	# Escuchar los cambios en CharacterStats e InventoryManager
+	if CharacterStats:
+		CharacterStats.stats_changed.connect(update_ui)
+	if InventoryManager:
+		InventoryManager.inventory_updated.connect(update_ui)
 	
 	# Conectar botones de incremento
 	btn_str.pressed.connect(func(): _on_add_stat("fuerza"))
@@ -48,6 +55,9 @@ func toggle_menu() -> void:
 		update_ui()
 
 func update_ui() -> void:
+	if not CharacterStats:
+		return
+
 	# 1. Informes generales
 	var stats_text := "Nivel: %d (XP: %d/%d)\n" % [CharacterStats.level, CharacterStats.current_xp, CharacterStats.xp_to_next_level]
 	stats_text += "Puntos disponibles: %d\n\n" % CharacterStats.stat_points

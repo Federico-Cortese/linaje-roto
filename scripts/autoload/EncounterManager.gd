@@ -3,20 +3,23 @@ extends Node
 var current_enemy: EnemyData
 var enemy_pool: Array[EnemyData] = []
 
-# Guardar la última posición del personaje en el mapa
+# Control de posición y zonas de combate
 var last_player_position: Vector2 = Vector2.ZERO
+var can_encounter: bool = false
 
 func _ready() -> void:
-	# Enemigo por defecto si la lista está vacía
-	var default_enemy = EnemyData.new()
-	default_enemy.name = "Slime Verde"
-	default_enemy.max_hp = 40
-	default_enemy.attack = 18
-	default_enemy.defense = 2
-	enemy_pool.append(default_enemy)
+	_setup_default_enemies()
+
+func _setup_default_enemies() -> void:
+	var slime = EnemyData.new()
+	slime.name = "Slime Verde"
+	slime.max_hp = 40
+	slime.attack = 18
+	slime.defense = 2
+	slime.xp_reward = 25
+	enemy_pool.append(slime)
 
 func trigger_encounter() -> void:
-	if enemy_pool.is_empty():
-		return
-	current_enemy = enemy_pool.pick_random()
-	get_tree().change_scene_to_file("res://scenes/combat/battle.tscn")
+	if enemy_pool.size() > 0:
+		current_enemy = enemy_pool.pick_random()
+		get_tree().change_scene_to_file("res://scenes/combat/battle.tscn")
