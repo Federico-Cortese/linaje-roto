@@ -27,6 +27,12 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      # Generar Debug Keystore para firmar el APK
+      - name: Generar Debug Keystore para Android
+        run: |
+          mkdir -p ~/.android
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+
       - name: Descargar Godot Engine y Templates
         run: |
           sudo apt-get update && sudo apt-get install -y wget unzip
