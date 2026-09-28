@@ -3,17 +3,19 @@ name: Deploy y Release - Juego Godot (Android)
 on:
   push:
     tags:
-      - "v*.*.*" # Se activa al subir tags como v1.0.0, v1.0.1, etc.
+      - "v*.*.*"
 
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Necesario para generar las Release Notes automáticas
+          fetch-depth: 0
 
       - name: Obtener versión del Tag
         id: get_version
@@ -38,13 +40,11 @@ jobs:
           unzip Godot_v4.2.2-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.2.2.stable/
           mv ~/.local/share/godot/export_templates/4.2.2.stable/templates/* ~/.local/share/godot/export_templates/4.2.2.stable/
 
-      # PASO CLAVE: El nombre del archivo APK incluye la versión
       - name: Compilar APK etiquetado
         run: |
           mkdir -p build/Android
           godot --headless --export-debug "Android" "build/Android/pasantias-game-${{ steps.get_version.outputs.VERSION }}.apk"
 
-      # PASO CLAVE: Publicar Release en GitHub con el APK adjunto
       - name: Publicar Release en GitHub
         uses: softprops/action-gh-release@v2
         with:
