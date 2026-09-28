@@ -21,7 +21,7 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Configurar Java JDK
+      - name: Configurar Java JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
@@ -30,17 +30,24 @@ jobs:
       - name: Descargar Godot Engine y Templates
         run: |
           sudo apt-get update && sudo apt-get install -y wget unzip
+
+          # Descargar ejecutable de Godot 4.2.2
           wget https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_linux.x86_64.zip
           unzip Godot_v4.2.2-stable_linux.x86_64.zip
           sudo mv Godot_v4.2.2-stable_linux.x86_64 /usr/local/bin/godot
           chmod +x /usr/local/bin/godot
 
+          # Instalar Templates de Exportación
           mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
           wget https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_export_templates.tpz
           unzip Godot_v4.2.2-stable_export_templates.tpz -d ~/.local/share/godot/export_templates/4.2.2.stable/
           mv ~/.local/share/godot/export_templates/4.2.2.stable/templates/* ~/.local/share/godot/export_templates/4.2.2.stable/
 
-      - name: Compilar APK etiquetado
+      - name: Importar proyecto
+        run: |
+          godot --headless --editor --quit || true
+
+      - name: Compilar APK
         run: |
           mkdir -p build/Android
           godot --headless --export-debug "Android" "build/Android/pasantias-game-${{ steps.get_version.outputs.VERSION }}.apk"
