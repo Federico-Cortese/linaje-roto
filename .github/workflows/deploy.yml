@@ -24,20 +24,24 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK 17 y Build Tools de Android
+      - name: Instalar Java JDK 17 y Android Build Tools
         run: |
-          apt-get update && apt-get install -y openjdk-17-jdk android-sdk
+          apt-get update && apt-get install -y openjdk-17-jdk android-sdk wget unzip
 
-          # Definir variables de entorno de Android
+          # Configurar variables del SDK de Android
           export ANDROID_HOME=/usr/lib/android-sdk
           export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
 
-          # Aceptar licencias e instalar Build Tools 33.0.2
-          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;33.0.2" "platforms;android-33" || true
+          # Descargar e instalar las Build-Tools necesarias (33.0.2 y 29.0.3)
+          mkdir -p $ANDROID_HOME/licenses
+          echo "247712158f3e92f3e307739ed7c7863158c3f59e" > $ANDROID_HOME/licenses/android-sdk-license
+          echo "84831b9409646a456e803a66b7094a9ea9b258e3" >> $ANDROID_HOME/licenses/android-sdk-license
+
+          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;33.0.2" "build-tools;29.0.3" "platforms;android-33" || true
 
       - name: Configurar Plantillas, Keystore y Editor Settings
         run: |
-          # 1. Copiar plantillas de exportación a las ubicaciones del sistema
+          # 1. Copiar plantillas a las carpetas requeridas por Godot en el contenedor
           mkdir -p $HOME/.local/share/godot/export_templates/4.7.2.stable
           mkdir -p /root/.local/share/godot/export_templates/4.7.2.stable
 
@@ -51,10 +55,10 @@ jobs:
           # 2. Generar Keystore para Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 3. Determinar ruta dinámica del JDK de Java en Linux
+          # 3. Detectar ruta exacta de Java JDK
           JAVA_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
 
-          # 4. Inyectar archivo de Editor Settings para Godot 4
+          # 4. Escribir archivo editor_settings para Godot
           mkdir -p $HOME/.config/godot /root/.config/godot
 
           cat <<EOF > $HOME/.config/godot/editor_settings-4.tres
@@ -64,13 +68,14 @@ jobs:
           export/android/debug_keystore = "$PWD/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
+          export/android/force_system_user = false
           EOF
 
           cp $HOME/.config/godot/editor_settings-4.tres $HOME/.config/godot/editor_settings-4.7.tres
           cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.tres
           cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.7.tres
 
-          # 5. Ajustar referencias dentro de export_presets.cfg
+          # 5. Configurar export_presets.cfg
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
