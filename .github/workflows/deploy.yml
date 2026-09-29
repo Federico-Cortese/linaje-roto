@@ -24,13 +24,20 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK 17
+      - name: Instalar Java JDK 17 y Build Tools de Android
         run: |
-          apt-get update && apt-get install -y openjdk-17-jdk
+          apt-get update && apt-get install -y openjdk-17-jdk android-sdk
 
-      - name: Configurar Plantillas, Keystore y Configuración de Godot
+          # Definir variables de entorno de Android
+          export ANDROID_HOME=/usr/lib/android-sdk
+          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+
+          # Aceptar licencias e instalar Build Tools 33.0.2
+          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;33.0.2" "platforms;android-33" || true
+
+      - name: Configurar Plantillas, Keystore y Editor Settings
         run: |
-          # 1. Copiar plantillas a las ubicaciones del sistema
+          # 1. Copiar plantillas de exportación a las ubicaciones del sistema
           mkdir -p $HOME/.local/share/godot/export_templates/4.7.2.stable
           mkdir -p /root/.local/share/godot/export_templates/4.7.2.stable
 
@@ -44,29 +51,26 @@ jobs:
           # 2. Generar Keystore para Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 3. Detectar ruta real de Android SDK y Java JDK
-          ANDROID_SDK="/root/android-sdk"
-          if [ ! -d "$ANDROID_SDK" ]; then
-            ANDROID_SDK="/usr/lib/android-sdk"
-          fi
-          JAVA_JDK=$(dirname $(dirname $(readlink -f $(which javac))))
+          # 3. Determinar ruta dinámica del JDK de Java en Linux
+          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
 
-          # 4. Generar editor_settings en todas las variantes de nombre de versión
+          # 4. Inyectar archivo de Editor Settings para Godot 4
           mkdir -p $HOME/.config/godot /root/.config/godot
 
-          SETTINGS="[resource]
-          export/android/android_sdk_path = \"$ANDROID_SDK\"
-          export/android/java_sdk_path = \"$JAVA_JDK\"
-          export/android/debug_keystore = \"$PWD/debug.keystore\"
-          export/android/debug_keystore_user = \"androiddebugkey\"
-          export/android/debug_keystore_pass = \"android\""
+          cat <<EOF > $HOME/.config/godot/editor_settings-4.tres
+          [resource]
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "$JAVA_PATH"
+          export/android/debug_keystore = "$PWD/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
-          echo "$SETTINGS" > $HOME/.config/godot/editor_settings-4.tres
-          echo "$SETTINGS" > $HOME/.config/godot/editor_settings-4.7.tres
-          echo "$SETTINGS" > /root/.config/godot/editor_settings-4.tres
-          echo "$SETTINGS" > /root/.config/godot/editor_settings-4.7.tres
+          cp $HOME/.config/godot/editor_settings-4.tres $HOME/.config/godot/editor_settings-4.7.tres
+          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.tres
+          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.7.tres
 
-          # 5. Modificar export_presets.cfg para no requerir Build Tools específicas desalineadas
+          # 5. Ajustar referencias dentro de export_presets.cfg
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
