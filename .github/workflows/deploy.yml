@@ -10,7 +10,7 @@ jobs:
     name: Exportar APK para Android
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.3
+      image: barichello/godot-ci:4.7.2-stable
     permissions:
       contents: write
 
@@ -24,29 +24,27 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK y Entorno
+      - name: Instalar Java JDK 17
         run: |
-          # 1. Instalar JDK 17
           apt-get update && apt-get install -y openjdk-17-jdk
 
-          # 2. Configurar plantillas de exportación
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          if [ -d "/root/.local/share/godot/templates/4.3.stable" ]; then
-            cp -r /root/.local/share/godot/templates/4.3.stable/* ~/.local/share/godot/export_templates/4.3.stable/
+      - name: Configurar Plantillas y Keystore
+        run: |
+          # Crear directorio de plantillas de exportación para Godot 4.7
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
+          if [ -d "/root/.local/share/godot/templates/4.7.2.stable" ]; then
+            cp -r /root/.local/share/godot/templates/4.7.2.stable/* ~/.local/share/godot/export_templates/4.7.2.stable/
+          elif [ -d "/root/.local/share/godot/export_templates/4.7.2.stable" ]; then
+            cp -r /root/.local/share/godot/export_templates/4.7.2.stable/* ~/.local/share/godot/export_templates/4.7.2.stable/
           fi
 
-          # 3. Generar Keystore de Debug
+          # Generar archivo Keystore para compilación Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 4. Inyectar configuración de Java y Android en export_presets.cfg
-          sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
-          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
-          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
-
-      - name: Crear Editor Settings en el Contenedor
+      - name: Preparar editor_settings-4.tres
         run: |
           mkdir -p ~/.config/godot
-          cat <<EOF > ~/.config/godot/editor_settings-4.tres
+          cat <<EOF > ~/.config/godot/editor_settings-4.7.tres
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
@@ -55,11 +53,11 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Re-importar Recursos
+      - name: Reimportar Recursos del Proyecto
         run: |
           godot --headless --editor --quit || true
 
-      - name: Compilar APK
+      - name: Compilar APK de Android
         run: |
           mkdir -p build/Android
           godot --headless --export-debug "Android" "build/Android/pasantias-game-${{ steps.get_version.outputs.VERSION }}.apk"
