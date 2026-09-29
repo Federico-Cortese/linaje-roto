@@ -10,7 +10,7 @@ jobs:
     name: Exportar APK para Android
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.2.2
+      image: barichello/godot-ci:4.3.0 # Usamos la versión de soporte más reciente disponible en la imagen
     permissions:
       contents: write
 
@@ -29,20 +29,24 @@ jobs:
           # 1. Instalar JDK 17
           apt-get update && apt-get install -y openjdk-17-jdk
 
-          # 2. Copiar plantillas de exportación
-          mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
-          if [ -d "/root/.local/share/godot/templates/4.2.2.stable" ]; then
-            cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
-          elif [ -d "/root/.local/share/godot/export_templates/4.2.2.stable" ]; then
-            cp -r /root/.local/share/godot/export_templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
+          # 2. Configurar plantillas de exportación
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          if [ -d "/root/.local/share/godot/templates/4.3.stable" ]; then
+            cp -r /root/.local/share/godot/templates/4.3.stable/* ~/.local/share/godot/export_templates/4.3.stable/
           fi
 
           # 3. Generar Keystore de Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 4. Configurar editor_settings globalmente en el home de root
-          mkdir -p /root/.config/godot
-          cat <<EOF > /root/.config/godot/editor_settings-4.tres
+          # 4. Inyectar configuración de Java y Android en export_presets.cfg
+          sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
+          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
+          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
+
+      - name: Crear Editor Settings en el Contenedor
+        run: |
+          mkdir -p ~/.config/godot
+          cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
@@ -51,15 +55,8 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-          # 5. Inyectar valores en export_presets.cfg
-          sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
-          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
-          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
-
-      - name: Generar Caché e Importar Recursos
+      - name: Re-importar Recursos
         run: |
-          # Re-importación doble en modo headless para regenerar los UIDs en Linux
-          godot --headless --editor --quit || true
           godot --headless --editor --quit || true
 
       - name: Compilar APK
