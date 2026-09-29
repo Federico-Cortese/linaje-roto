@@ -24,24 +24,21 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK 17 y Android Build Tools
+      - name: Instalar Java JDK 17 y Build Tools
         run: |
-          apt-get update && apt-get install -y openjdk-17-jdk android-sdk wget unzip
+          apt-get update && apt-get install -y openjdk-17-jdk openjdk-17-jre android-sdk
 
-          # Configurar variables del SDK de Android
+          # Aceptar licencias e instalar Build Tools 29.0.3 y 33.0.2 requeridas por Godot
           export ANDROID_HOME=/usr/lib/android-sdk
-          export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-
-          # Descargar e instalar las Build-Tools necesarias (33.0.2 y 29.0.3)
           mkdir -p $ANDROID_HOME/licenses
           echo "247712158f3e92f3e307739ed7c7863158c3f59e" > $ANDROID_HOME/licenses/android-sdk-license
           echo "84831b9409646a456e803a66b7094a9ea9b258e3" >> $ANDROID_HOME/licenses/android-sdk-license
 
-          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;33.0.2" "build-tools;29.0.3" "platforms;android-33" || true
+          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;29.0.3" "build-tools;33.0.2" "platforms;android-33" || true
 
-      - name: Configurar Plantillas, Keystore y Editor Settings
+      - name: Configurar Plantillas, Keystore y Configuración de Godot
         run: |
-          # 1. Copiar plantillas a las carpetas requeridas por Godot en el contenedor
+          # 1. Copiar plantillas
           mkdir -p $HOME/.local/share/godot/export_templates/4.7.2.stable
           mkdir -p /root/.local/share/godot/export_templates/4.7.2.stable
 
@@ -55,27 +52,26 @@ jobs:
           # 2. Generar Keystore para Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 3. Detectar ruta exacta de Java JDK
-          JAVA_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
+          # 3. Ubicar ruta exacta del Java SDK instalado
+          JAVA_HOME_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+          if [ ! -d "$JAVA_HOME_PATH" ]; then
+            JAVA_HOME_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
+          fi
 
-          # 4. Escribir archivo editor_settings para Godot
+          # 4. Forzar editor_settings-4.tres
           mkdir -p $HOME/.config/godot /root/.config/godot
 
-          cat <<EOF > $HOME/.config/godot/editor_settings-4.tres
-          [resource]
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/java_sdk_path = "$JAVA_PATH"
-          export/android/debug_keystore = "$PWD/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          export/android/force_system_user = false
-          EOF
+          SETTINGS="[resource]
+          export/android/android_sdk_path = \"/usr/lib/android-sdk\"
+          export/android/java_sdk_path = \"$JAVA_HOME_PATH\"
+          export/android/debug_keystore = \"$PWD/debug.keystore\"
+          export/android/debug_keystore_user = \"androiddebugkey\"
+          export/android/debug_keystore_pass = \"android\""
 
-          cp $HOME/.config/godot/editor_settings-4.tres $HOME/.config/godot/editor_settings-4.7.tres
-          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.tres
-          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.7.tres
+          echo "$SETTINGS" > $HOME/.config/godot/editor_settings-4.tres
+          echo "$SETTINGS" > /root/.config/godot/editor_settings-4.tres
 
-          # 5. Configurar export_presets.cfg
+          # 5. Modificar export_presets.cfg
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
