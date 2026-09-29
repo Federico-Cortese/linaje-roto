@@ -10,7 +10,7 @@ jobs:
     name: Exportar APK para Android
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.3.0 # Usamos la versión de soporte más reciente disponible en la imagen
+      image: barichello/godot-ci:4.3
     permissions:
       contents: write
 
