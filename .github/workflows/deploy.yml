@@ -30,35 +30,38 @@ jobs:
 
       - name: Configurar Plantillas, Keystore y Editor Settings
         run: |
-          # 1. Copiar plantillas de exportación
+          # 1. Crear directorios en HOME (/github/home) y en ROOT (/root)
+          mkdir -p $HOME/.local/share/godot/export_templates/4.7.2.stable
           mkdir -p /root/.local/share/godot/export_templates/4.7.2.stable
+
+          # 2. Copiar plantillas existentes desde la imagen de Docker a las dos rutas
           if [ -d "/root/.local/share/godot/templates/4.7.2.stable" ]; then
+            cp -r /root/.local/share/godot/templates/4.7.2.stable/* $HOME/.local/share/godot/export_templates/4.7.2.stable/
             cp -r /root/.local/share/godot/templates/4.7.2.stable/* /root/.local/share/godot/export_templates/4.7.2.stable/
+          elif [ -d "/root/.local/share/godot/export_templates/4.7.2.stable" ]; then
+            cp -r /root/.local/share/godot/export_templates/4.7.2.stable/* $HOME/.local/share/godot/export_templates/4.7.2.stable/
           fi
 
-          # 2. Generar Keystore de Debug
+          # 3. Generar archivo Keystore para Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 3. Crear el archivo editor_settings-4.tres en todas las ubicaciones de configuración del usuario
+          # 4. Crear editor_settings en $HOME y /root
+          mkdir -p $HOME/.config/godot
           mkdir -p /root/.config/godot
-          mkdir -p ~/.config/godot
 
-          CAT_SETTINGS=$(cat <<EOF
-          [resource]
-          export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
-          export/android/debug_keystore = "$PWD/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
-          )
+          SETTINGS_CONTENT="[resource]
+          export/android/android_sdk_path = \"/usr/lib/android-sdk\"
+          export/android/java_sdk_path = \"/usr/lib/jvm/java-17-openjdk-amd64\"
+          export/android/debug_keystore = \"$PWD/debug.keystore\"
+          export/android/debug_keystore_user = \"androiddebugkey\"
+          export/android/debug_keystore_pass = \"android\""
 
-          echo "$CAT_SETTINGS" > /root/.config/godot/editor_settings-4.tres
-          echo "$CAT_SETTINGS" > /root/.config/godot/editor_settings-4.7.tres
-          echo "$CAT_SETTINGS" > ~/.config/godot/editor_settings-4.tres
-          echo "$CAT_SETTINGS" > ~/.config/godot/editor_settings-4.7.tres
+          echo "$SETTINGS_CONTENT" > $HOME/.config/godot/editor_settings-4.tres
+          echo "$SETTINGS_CONTENT" > $HOME/.config/godot/editor_settings-4.7.tres
+          echo "$SETTINGS_CONTENT" > /root/.config/godot/editor_settings-4.tres
+          echo "$SETTINGS_CONTENT" > /root/.config/godot/editor_settings-4.7.tres
 
-          # 4. Inyectar referencias explícitas en export_presets.cfg
+          # 5. Configurar export_presets.cfg
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
