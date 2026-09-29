@@ -24,9 +24,12 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Configurar Entorno Android, Java y Godot
+      - name: Instalar Java JDK y Configurar Entorno Godot
         run: |
-          # 1. Copiar plantillas de exportación en la ruta que espera Godot
+          # 1. Instalar OpenJDK 17 en el contenedor
+          apt-get update && apt-get install -y openjdk-17-jdk
+
+          # 2. Copiar plantillas de exportación a la ruta de Godot
           mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
           if [ -d "/root/.local/share/godot/templates/4.2.2.stable" ]; then
             cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
@@ -34,29 +37,22 @@ jobs:
             cp -r /root/.local/share/godot/export_templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
           fi
 
-          # 2. Generar Keystore de Debug en la ruta local del proyecto y en el Home
+          # 3. Generar Keystore de Debug para firma de Android
           mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          cp ~/.android/debug.keystore ./debug.keystore
 
-          # 3. Detectar la ruta exacta de Java JDK
-          JAVA_HOME_PATH=$(readlink -f /usr/bin/javac | sed "s:/bin/javac::")
-          if [ -z "$JAVA_HOME_PATH" ]; then
-            JAVA_HOME_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
-          fi
-
-          # 4. Crear configuración global de Godot (editor_settings-4.tres)
+          # 4. Crear editor_settings-4.tres apuntando a Java JDK y Keystore
           mkdir -p ~/.config/godot
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/java_sdk_path = "$JAVA_HOME_PATH"
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Reimportar Proyecto (para resolver UIDs y Autoloads)
+      - name: Reimportar Proyecto (Regenerar Caché y UIDs)
         run: |
           godot --headless --editor --quit || true
 
