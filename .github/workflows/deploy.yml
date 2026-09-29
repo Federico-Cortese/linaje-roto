@@ -24,12 +24,12 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK y Configurar Entorno
+      - name: Instalar Java JDK y Entorno
         run: |
-          # 1. Instalar OpenJDK 17 en el contenedor
+          # 1. Instalar JDK 17
           apt-get update && apt-get install -y openjdk-17-jdk
 
-          # 2. Copiar plantillas de exportación a la ruta de usuario de Godot
+          # 2. Copiar plantillas de exportación
           mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
           if [ -d "/root/.local/share/godot/templates/4.2.2.stable" ]; then
             cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
@@ -37,30 +37,29 @@ jobs:
             cp -r /root/.local/share/godot/export_templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
           fi
 
-          # 3. Generar Keystore de Debug en la carpeta raíz del proyecto
+          # 3. Generar Keystore de Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          mkdir -p ~/.android
-          cp ./debug.keystore ~/.android/debug.keystore
 
-          # 4. Crear editor_settings-4.tres
-          JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
-          mkdir -p ~/.config/godot
-          cat <<EOF > ~/.config/godot/editor_settings-4.tres
+          # 4. Configurar editor_settings globalmente en el home de root
+          mkdir -p /root/.config/godot
+          cat <<EOF > /root/.config/godot/editor_settings-4.tres
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
-          export/android/java_sdk_path = "$JAVA_PATH"
+          export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"
           export/android/debug_keystore = "$PWD/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
 
-          # 5. Inyectar rutas directamente en export_presets.cfg por seguridad
+          # 5. Inyectar valores en export_presets.cfg
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
 
-      - name: Reimportar Proyecto
+      - name: Generar Caché e Importar Recursos
         run: |
+          # Re-importación doble en modo headless para regenerar los UIDs en Linux
+          godot --headless --editor --quit || true
           godot --headless --editor --quit || true
 
       - name: Compilar APK
