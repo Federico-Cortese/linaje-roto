@@ -24,19 +24,18 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Instalar Java JDK 17 y Build Tools
+      - name: Instalar Java JDK 17 y Android Tools
         run: |
-          apt-get update && apt-get install -y openjdk-17-jdk openjdk-17-jre android-sdk
+          apt-get update && apt-get install -y openjdk-17-jdk openjdk-17-jre android-sdk wget unzip
 
-          # Aceptar licencias e instalar Build Tools 29.0.3 y 33.0.2 requeridas por Godot
           export ANDROID_HOME=/usr/lib/android-sdk
           mkdir -p $ANDROID_HOME/licenses
           echo "247712158f3e92f3e307739ed7c7863158c3f59e" > $ANDROID_HOME/licenses/android-sdk-license
           echo "84831b9409646a456e803a66b7094a9ea9b258e3" >> $ANDROID_HOME/licenses/android-sdk-license
 
-          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;29.0.3" "build-tools;33.0.2" "platforms;android-33" || true
+          yes | sdkmanager --sdk_root=$ANDROID_HOME "build-tools;33.0.2" "platforms;android-33" "platform-tools" || true
 
-      - name: Configurar Plantillas, Keystore y Configuración de Godot
+      - name: Configurar Plantillas, Keystore y Editor Settings
         run: |
           # 1. Copiar plantillas
           mkdir -p $HOME/.local/share/godot/export_templates/4.7.2.stable
@@ -52,29 +51,33 @@ jobs:
           # 2. Generar Keystore para Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-          # 3. Ubicar ruta exacta del Java SDK instalado
-          JAVA_HOME_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
-          if [ ! -d "$JAVA_HOME_PATH" ]; then
-            JAVA_HOME_PATH=$(dirname $(dirname $(readlink -f $(which javac))))
-          fi
+          # 3. Detectar ruta Java
+          JAVA_JDK_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
 
-          # 4. Forzar editor_settings-4.tres
+          # 4. Crear Editor Settings en las rutas que lee Godot en Linux
           mkdir -p $HOME/.config/godot /root/.config/godot
 
-          SETTINGS="[resource]
-          export/android/android_sdk_path = \"/usr/lib/android-sdk\"
-          export/android/java_sdk_path = \"$JAVA_HOME_PATH\"
-          export/android/debug_keystore = \"$PWD/debug.keystore\"
-          export/android/debug_keystore_user = \"androiddebugkey\"
-          export/android/debug_keystore_pass = \"android\""
+          cat <<EOF > $HOME/.config/godot/editor_settings-4.tres
+          [gd_resource type="EditorSettings" format=3]
 
-          echo "$SETTINGS" > $HOME/.config/godot/editor_settings-4.tres
-          echo "$SETTINGS" > /root/.config/godot/editor_settings-4.tres
+          [resource]
+          export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "$JAVA_JDK_PATH"
+          export/android/debug_keystore = "$PWD/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
-          # 5. Modificar export_presets.cfg
+          cp $HOME/.config/godot/editor_settings-4.tres $HOME/.config/godot/editor_settings-4.7.tres
+          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.tres
+          cp $HOME/.config/godot/editor_settings-4.tres /root/.config/godot/editor_settings-4.7.tres
+
+          # 5. Forzar SDK de Destino en export_presets.cfg para coincidir con el SDK instalado
           sed -i 's|keystore/debug=""|keystore/debug="debug.keystore"|g' export_presets.cfg
           sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|g' export_presets.cfg
           sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|g' export_presets.cfg
+          sed -i 's|sdk/target_sdk=""|sdk/target_sdk="33"|g' export_presets.cfg
+          sed -i 's|sdk/target_sdk=36|sdk/target_sdk=33|g' export_presets.cfg
 
       - name: Reimportar Recursos del Proyecto
         run: |
