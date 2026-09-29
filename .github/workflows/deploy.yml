@@ -24,34 +24,40 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Configurar Android SDK, Java y Plantillas de Godot
+      - name: Configurar Entorno de Godot, Java y Android SDK
         run: |
-          # 1. Crear directorios para plantillas e igualar rutas
-          mkdir -p ~/.local/share/godot/templates/4.2.2.stable
+          # 1. Crear directorio correcto de plantillas para Godot 4
           mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
 
-          # Copiar o vincular plantillas si existen en la imagen
+          # Copiar plantillas incluidas en el contenedor de barichello/godot-ci
           if [ -d "/root/.local/share/godot/templates/4.2.2.stable" ]; then
-            cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/templates/4.2.2.stable/
             cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
+          elif [ -d "/root/.local/share/godot/export_templates/4.2.2.stable" ]; then
+            cp -r /root/.local/share/godot/export_templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
           fi
 
-          # 2. Generar Keystore de Debug en la raíz y en el Home
+          # 2. Generar Keystore de Debug
           mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          cp ~/.android/debug.keystore ./debug.keystore
 
-          # 3. Configurar Editor Settings de Godot
+          # 3. Detectar la ruta exacta de Java (OpenJDK)
+          JAVA_PATH=$(which java | xargs readlink -f | sed 's|/bin/java||')
+          if [ -z "$JAVA_PATH" ]; then
+            JAVA_PATH="/usr/lib/jvm/java-17-openjdk-amd64"
+          fi
+
+          # 4. Generar editor_settings-4.tres con las rutas completas
           mkdir -p ~/.config/godot
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [resource]
           export/android/android_sdk_path = "/usr/lib/android-sdk"
+          export/android/java_sdk_path = "$JAVA_PATH"
           export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Importar recursos del proyecto
+      - name: Reimportar Proyecto y Regenerar UID Cache
         run: |
           godot --headless --editor --quit || true
 
