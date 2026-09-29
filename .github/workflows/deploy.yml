@@ -24,13 +24,24 @@ jobs:
         id: get_version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Configurar Android SDK y Debug Keystore
+      - name: Configurar Android SDK, Java y Plantillas de Godot
         run: |
-          # 1. Crear la keystore de debug
+          # 1. Crear directorios para plantillas e igualar rutas
+          mkdir -p ~/.local/share/godot/templates/4.2.2.stable
+          mkdir -p ~/.local/share/godot/export_templates/4.2.2.stable
+
+          # Copiar o vincular plantillas si existen en la imagen
+          if [ -d "/root/.local/share/godot/templates/4.2.2.stable" ]; then
+            cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/templates/4.2.2.stable/
+            cp -r /root/.local/share/godot/templates/4.2.2.stable/* ~/.local/share/godot/export_templates/4.2.2.stable/
+          fi
+
+          # 2. Generar Keystore de Debug en la raíz y en el Home
           mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          cp ~/.android/debug.keystore ./debug.keystore
 
-          # 2. Configurar la ruta del SDK de Android en Editor Settings de Godot
+          # 3. Configurar Editor Settings de Godot
           mkdir -p ~/.config/godot
           cat <<EOF > ~/.config/godot/editor_settings-4.tres
           [resource]
