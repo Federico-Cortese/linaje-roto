@@ -10,7 +10,7 @@ jobs:
     name: Exportar APK para Android
     runs-on: ubuntu-latest
     container:
-      image: barichello/godot-ci:4.7.2-stable
+      image: barichello/godot-ci:4.7.2
     permissions:
       contents: write
 
@@ -30,7 +30,6 @@ jobs:
 
       - name: Configurar Plantillas y Keystore
         run: |
-          # Crear directorio de plantillas de exportación para Godot 4.7
           mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable
           if [ -d "/root/.local/share/godot/templates/4.7.2.stable" ]; then
             cp -r /root/.local/share/godot/templates/4.7.2.stable/* ~/.local/share/godot/export_templates/4.7.2.stable/
@@ -38,10 +37,9 @@ jobs:
             cp -r /root/.local/share/godot/export_templates/4.7.2.stable/* ~/.local/share/godot/export_templates/4.7.2.stable/
           fi
 
-          # Generar archivo Keystore para compilación Debug
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ./debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
-      - name: Preparar editor_settings-4.tres
+      - name: Preparar editor_settings-4.7.tres
         run: |
           mkdir -p ~/.config/godot
           cat <<EOF > ~/.config/godot/editor_settings-4.7.tres
