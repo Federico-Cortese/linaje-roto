@@ -2,6 +2,8 @@ extends Node
 
 signal game_loaded(save_data: Dictionary)
 signal items_loaded(items_data: Array)
+signal skills_loaded(skills_data: Array)
+signal classes_loaded(classes_data: Array)
 
 var jwt_token: String = ""
 var base_url: String = "http://localhost:8080/api"
@@ -83,4 +85,44 @@ func _on_items_completed(result, response_code, headers, body, http_node):
 	else:
 		print("APIService: Error al obtener catálogo de ítems. Código:", response_code)
 		
+	http_node.queue_free()
+
+# --- CARGAR CATÁLOGO DE HABILIDADES ---
+func fetch_skills() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_skills_completed.bind(http_request))
+
+	var headers = ["Content-Type: application/json"]
+	http_request.request(base_url + "/skills", headers, HTTPClient.METHOD_GET)
+
+func _on_skills_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK and typeof(json.get_data()) == TYPE_ARRAY:
+			var skills_data: Array = json.get_data()
+			print("APIService: Catálogo de habilidades obtenido (%d)" % skills_data.size())
+			skills_loaded.emit(skills_data)
+	else:
+		print("APIService: Error al obtener catálogo de habilidades. Código:", response_code)
+
+	http_node.queue_free()
+
+# --- CARGAR CATÁLOGO DE CLASES ---
+func fetch_classes() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_classes_completed.bind(http_request))
+	http_request.request(base_url + "/classes", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+
+func _on_classes_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		var json = JSON.new()
+		if json.parse(body.get_string_from_utf8()) == OK and typeof(json.get_data()) == TYPE_ARRAY:
+			var classes_data: Array = json.get_data()
+			print("APIService: Catálogo de clases obtenido (%d)" % classes_data.size())
+			classes_loaded.emit(classes_data)
+	else:
+		print("APIService: Error al obtener catálogo de clases. Código:", response_code)
+
 	http_node.queue_free()

@@ -1,10 +1,18 @@
 extends Node
 
 signal items_updated
+signal skills_updated
+signal classes_updated
 signal save_data_updated(save_data: Dictionary)
 
 var items: Array = []
 var current_save_data: Dictionary = {}
+
+# Catálogo de habilidades indexado por id: { "warrior_basic": {...}, ... }
+var skills: Dictionary = {}
+
+# Catálogo de clases indexado por id: { "marginado": {...}, "escudero": {...} }
+var classes: Dictionary = {}
 
 # --- GESTIÓN DE ÍTEMS ---
 func set_items(new_items: Array) -> void:
@@ -16,6 +24,54 @@ func get_item_by_id(item_id: int) -> Dictionary:
 		if int(item.get("id", -1)) == item_id:
 			return item
 	return {}
+
+# --- GESTIÓN DE HABILIDADES ---
+const SKILL_INT_FIELDS: Array[String] = ["mp_cost", "tp_cost", "tp_generated", "power"]
+
+func set_skills(new_skills: Array) -> void:
+	skills.clear()
+	for raw in new_skills:
+		if typeof(raw) != TYPE_DICTIONARY or not raw.has("id"):
+			continue
+		var skill: Dictionary = raw.duplicate()
+		# JSON entrega los números como float: los normalizamos a int
+		for field in SKILL_INT_FIELDS:
+			skill[field] = int(skill.get(field, 0))
+		skills[str(skill["id"])] = skill
+	emit_signal("skills_updated")
+
+func get_skill(skill_id: String) -> Dictionary:
+	return skills.get(skill_id, {})
+
+# --- GESTIÓN DE CLASES ---
+const CLASS_INT_FIELDS: Array[String] = ["tier", "passive_value", "req_level", "req_branch_level", "req_fuerza", "req_magia", "req_agilidad"]
+
+func set_classes(new_classes: Array) -> void:
+	classes.clear()
+	for raw in new_classes:
+		if typeof(raw) != TYPE_DICTIONARY or not raw.has("id"):
+			continue
+		var data: Dictionary = raw.duplicate()
+		for field in CLASS_INT_FIELDS:
+			data[field] = int(data.get(field, 0))
+		classes[str(data["id"])] = data
+	emit_signal("classes_updated")
+	# Las pasivas pueden cambiar vida/maná máximos
+	if CharacterStats:
+		CharacterStats.stats_changed.emit()
+
+func get_class_data(class_id: String) -> Dictionary:
+	return classes.get(class_id, {})
+
+func get_child_classes(parent_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for data in classes.values():
+		if str(data.get("parent_class_id", "")) == parent_id:
+			result.append(data)
+	# Orden fijo: guerrero, mago, asesino y al final las sin rama (secretas)
+	var order := ["guerrero", "mago", "asesino", ""]
+	result.sort_custom(func(a, b): return order.find(str(a.get("focus_branch", ""))) < order.find(str(b.get("focus_branch", ""))))
+	return result
 
 # --- GESTIÓN DE PARTIDA / SAVE ---
 func set_save_data(data: Dictionary) -> void:

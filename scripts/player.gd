@@ -5,8 +5,9 @@ extends CharacterBody2D
 @export var distance_threshold: float = 32.0
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
-@onready var btn_open_inventory: Button = $PlayerHUD/BtnOpenInventory
-@onready var btn_save_game: Button = $PlayerHUD/BtnSaveGame
+@onready var btn_open_inventory: Button = $PlayerHUD/ActionButtons/BtnOpenInventory
+@onready var btn_skill_tree: Button = $PlayerHUD/ActionButtons/BtnSkillTree
+@onready var btn_save_game: Button = $PlayerHUD/ActionButtons/BtnSaveGame
 
 var last_direction: String = "down"
 var step_distance: float = 0.0
@@ -31,6 +32,14 @@ func _ready() -> void:
 	
 	if btn_save_game:
 		btn_save_game.pressed.connect(_on_save_button_pressed)
+
+	if btn_skill_tree:
+		btn_skill_tree.pressed.connect(_on_skill_tree_button_pressed)
+
+	# Estilo táctil de los botones del HUD
+	UITheme.style_button(btn_open_inventory, UITheme.INVENTORY, 18)
+	UITheme.style_button(btn_skill_tree, UITheme.SKILLS, 18)
+	UITheme.style_button(btn_save_game, UITheme.SAVE, 18)
 
 func _physics_process(_delta: float) -> void:
 	var input_vector := Vector2.ZERO
@@ -81,6 +90,19 @@ func _on_inventory_button_pressed() -> void:
 	var inventory = get_tree().get_first_node_in_group("inventory_ui")
 	if inventory and inventory.has_method("toggle_menu"):
 		inventory.toggle_menu()
+
+# Guarda la partida en el servidor (lo usan también los menús, ej. al evolucionar)
+func save_to_server() -> void:
+	_on_save_button_pressed()
+
+# Los menús a pantalla completa (inventario, habilidades) esconden el HUD del mapa
+func set_hud_visible(is_visible: bool) -> void:
+	$PlayerHUD.visible = is_visible
+
+func _on_skill_tree_button_pressed() -> void:
+	var menu = get_tree().get_first_node_in_group("skill_tree_menu")
+	if menu and menu.has_method("toggle_menu"):
+		menu.toggle_menu()
 
 func _on_save_button_pressed() -> void:
 	print("Guardando datos en el servidor...")

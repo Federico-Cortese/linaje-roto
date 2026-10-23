@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://drhjtygisac0c" path="res://assets/player/Individual Sprites/adventurer-idle-01.png" id="3_t81kl"]
 [ext_resource type="Texture2D" uid="uid://cs8tfxq65c8g7" path="res://assets/slime/slime-Sheet.png" id="4_42a6d"]
 [ext_resource type="Texture2D" uid="uid://bgcj12rmmxbxp" path="res://assets/player/m_01.png" id="4_a4igv"]
-[ext_resource type="PackedScene" uid="uid://dwdae0rhlkr05" path="res://scenes/ui/skills_menu.tscn" id="7_42a6d"]
+[ext_resource type="Script" path="res://scripts/ui/ExpandableSkillButton.gd" id="7_expbtn"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d2ft2"]
 atlas = ExtResource("2_d2ft2")
@@ -75,6 +75,9 @@ bg_color = Color(1, 0, 0, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y5fic"]
 bg_color = Color(0, 0, 1, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tpbar"]
+bg_color = Color(1, 0.6, 0, 1)
+
 [node name="Battle" type="Node2D" unique_id=177879652]
 script = ExtResource("1_t81kl")
 
@@ -84,7 +87,7 @@ scale = Vector2(1.2238095, 1.3296298)
 texture = ExtResource("1_d2ft2")
 
 [node name="PlayerMarker" type="Marker2D" parent="." unique_id=569433183]
-position = Vector2(338, 380)
+position = Vector2(338, 340)
 scale = Vector2(4, 4)
 
 [node name="PlayerSprite" type="AnimatedSprite2D" parent="PlayerMarker" unique_id=2062225832]
@@ -94,53 +97,6 @@ sprite_frames = SubResource("SpriteFrames_y5fic")
 animation = &"idle"
 frame = 1
 frame_progress = 0.12473721
-
-[node name="RingMenu" type="Control" parent="PlayerMarker" unique_id=1830449125]
-layout_mode = 3
-anchors_preset = 0
-offset_right = 0.25
-offset_bottom = 0.25
-offset_transform_enabled = true
-
-[node name="BtnAttack" type="Button" parent="PlayerMarker/RingMenu" unique_id=1311154735]
-layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-offset_transform_enabled = true
-offset_transform_position = Vector2(25, -5)
-offset_transform_scale = Vector2(0.4, 0.4)
-offset_transform_visual_only = false
-text = "Ataque"
-
-[node name="BtnSkill" type="Button" parent="PlayerMarker/RingMenu" unique_id=485224874]
-layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-offset_transform_enabled = true
-offset_transform_position = Vector2(-20, -35)
-offset_transform_scale = Vector2(0.4, 0.4)
-offset_transform_visual_only = false
-text = "Tecnicas"
-
-[node name="BtnItem" type="Button" parent="PlayerMarker/RingMenu" unique_id=1188938084]
-layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-offset_transform_enabled = true
-offset_transform_position = Vector2(-65, -5)
-offset_transform_scale = Vector2(0.4, 0.4)
-offset_transform_visual_only = false
-text = "Objetos"
-
-[node name="BtnFlee" type="Button" parent="PlayerMarker/RingMenu" unique_id=1502440195]
-layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-offset_transform_enabled = true
-offset_transform_position = Vector2(-20, 25)
-offset_transform_scale = Vector2(0.4, 0.4)
-offset_transform_visual_only = false
-text = "Escapar"
 
 [node name="EnemyMarker" type="Marker2D" parent="." unique_id=33496574]
 position = Vector2(857, 279)
@@ -176,45 +132,88 @@ anchor_bottom = 1.0
 grow_vertical = 0
 offset_transform_enabled = true
 
+[node name="HUDCard" type="Panel" parent="UILayer/PlayerHUD" unique_id=1437266600]
+layout_mode = 0
+offset_left = 16.0
+offset_top = -140.0
+offset_right = 400.0
+offset_bottom = -16.0
+mouse_filter = 2
+
 [node name="Portrait" type="TextureRect" parent="UILayer/PlayerHUD" unique_id=1437266645]
 layout_mode = 0
-offset_left = -150.0
-offset_top = -361.0
-offset_right = 362.0
-offset_bottom = 151.0
-offset_transform_enabled = true
-offset_transform_scale = Vector2(0.4, 0.4)
+offset_left = 26.0
+offset_top = -130.0
+offset_right = 130.0
+offset_bottom = -26.0
+mouse_filter = 2
 texture = ExtResource("4_a4igv")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="HealthBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=679289453]
-layout_mode = 1
-anchors_preset = -1
-offset_left = 85.0
-offset_top = -289.0
-offset_right = 305.0
-offset_bottom = -267.0
-rotation = 0.5235988
+layout_mode = 0
+offset_left = 144.0
+offset_top = -128.0
+offset_right = 388.0
+offset_bottom = -102.0
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_d2ft2")
-fill_mode = 1
 show_percentage = false
 
 [node name="ManaBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=1307263413]
-layout_mode = 1
-anchors_preset = -1
-offset_left = 90.0
-offset_top = -255.0
-offset_right = 310.0
-offset_bottom = -233.0
-rotation = 0.5235988
+layout_mode = 0
+offset_left = 144.0
+offset_top = -94.0
+offset_right = 388.0
+offset_bottom = -68.0
+mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_y5fic")
-fill_mode = 1
 show_percentage = false
 
-[node name="SkillsMenu" parent="UILayer" unique_id=987421988 instance=ExtResource("7_42a6d")]
-offset_left = 470.0
-offset_top = 570.0
-offset_right = 510.0
-offset_bottom = 610.0
+[node name="TPBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=1307263414]
+layout_mode = 0
+offset_left = 144.0
+offset_top = -60.0
+offset_right = 388.0
+offset_bottom = -34.0
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_tpbar")
+max_value = 200.0
+show_percentage = false
+
+[node name="ActionRing" type="Control" parent="UILayer" unique_id=1830449125]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="BtnTechniques" type="Button" parent="UILayer/ActionRing" unique_id=485224874]
+layout_mode = 0
+text = "Técnicas"
+script = ExtResource("7_expbtn")
+skill_type = "tecnica"
+slots = Array[String](["technique_1", "technique_2", "technique_3", "technique_4"])
+title = "Técnicas"
+
+[node name="BtnMagic" type="Button" parent="UILayer/ActionRing" unique_id=485224875]
+layout_mode = 0
+text = "Magias"
+script = ExtResource("7_expbtn")
+skill_type = "magia"
+slots = Array[String](["magic_1", "magic_2", "magic_3", "magic_4"])
+title = "Magias"
+
+[node name="BtnAttack" type="Button" parent="UILayer/ActionRing" unique_id=1311154735]
+layout_mode = 0
+text = "Ataque"
+
+[node name="BtnFlee" type="Button" parent="UILayer/ActionRing" unique_id=1502440195]
+layout_mode = 0
+text = "Escapar"
+
+[node name="BtnItem" type="Button" parent="UILayer/ActionRing" unique_id=1188938084]
+layout_mode = 0
+text = "Objetos"
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=950328362]
 position = Vector2(642, 359)

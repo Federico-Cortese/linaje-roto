@@ -237,18 +237,28 @@ zoom = Vector2(3, 3)
 
 [node name="PlayerHUD" type="CanvasLayer" parent="." unique_id=789318469]
 
-[node name="BtnOpenInventory" type="Button" parent="PlayerHUD" unique_id=1978861757]
+[node name="ActionButtons" type="VBoxContainer" parent="PlayerHUD" unique_id=1978861800]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -103.0
-offset_bottom = 31.0
+offset_left = -164.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 248.0
 grow_horizontal = 0
+theme_override_constants/separation = 12
+
+[node name="BtnOpenInventory" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1978861757]
+custom_minimum_size = Vector2(148, 64)
+layout_mode = 2
 text = "Inventario"
 
-[node name="BtnSaveGame" type="Button" parent="PlayerHUD" unique_id=1209494119]
-offset_left = 1201.0
-offset_top = 50.0
-offset_right = 1280.0
-offset_bottom = 81.0
+[node name="BtnSkillTree" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1978861801]
+custom_minimum_size = Vector2(148, 64)
+layout_mode = 2
+text = "Habilidades"
+
+[node name="BtnSaveGame" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1209494119]
+custom_minimum_size = Vector2(148, 64)
+layout_mode = 2
 text = "Guardar"

@@ -12,6 +12,10 @@ func _ready() -> void:
 	# Conectamos las señales del APIService para responder a la red
 	if not APIService.game_loaded.is_connected(_on_game_loaded):
 		APIService.game_loaded.connect(_on_game_loaded)
+	if not APIService.skills_loaded.is_connected(DataManager.set_skills):
+		APIService.skills_loaded.connect(DataManager.set_skills)
+	if not APIService.classes_loaded.is_connected(DataManager.set_classes):
+		APIService.classes_loaded.connect(DataManager.set_classes)
 		
 	status_label.text = "Inicia sesión para continuar."
 
@@ -35,6 +39,8 @@ func _on_confirm_token_pressed() -> void:
 		
 		# Cargar ítems globales y la partida guardada
 		APIService.fetch_items()
+		APIService.fetch_skills()
+		APIService.fetch_classes()
 		APIService.load_game()
 	else:
 		status_label.text = "Por favor ingresa un token válido."
