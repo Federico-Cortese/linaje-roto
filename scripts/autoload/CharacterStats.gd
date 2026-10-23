@@ -140,7 +140,7 @@ func get_active_passives() -> Array[Dictionary]:
 	for class_id in get_class_lineage():
 		if class_id == "marginado" and current_class_id != "marginado":
 			continue
-		var data := DataManager.get_class_data(class_id)
+		var data: Dictionary = DataManager.get_class_data(class_id)
 		if not data.is_empty() and str(data.get("passive_stat", "")) != "":
 			result.append(data)
 	return result
@@ -203,7 +203,7 @@ func get_evolution_options() -> Array[Dictionary]:
 	return options
 
 func evolve_to(class_id: String) -> bool:
-	var target := DataManager.get_class_data(class_id)
+	var target: Dictionary = DataManager.get_class_data(class_id)
 	if target.is_empty() or str(target.get("parent_class_id", "")) != current_class_id:
 		return false
 	if not meets_evolution_requirements(target):

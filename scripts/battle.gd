@@ -301,7 +301,7 @@ func _tick_effects() -> void:
 	update_hud(true)
 
 func _on_skill_leveled_up(skill_id: String, new_level: int) -> void:
-	var skill := DataManager.get_skill(skill_id)
+	var skill: Dictionary = DataManager.get_skill(skill_id)
 	print("¡%s subió a nivel %d!" % [skill.get("name", skill_id), new_level])
 
 func _on_branch_leveled_up(branch: String, new_level: int) -> void:

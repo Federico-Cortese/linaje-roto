@@ -545,7 +545,7 @@ func _build_evolution_card(data: Dictionary) -> Control:
 
 func _ask_evolution(class_id: String) -> void:
 	pending_evolution_id = class_id
-	var data := DataManager.get_class_data(class_id)
+	var data: Dictionary = DataManager.get_class_data(class_id)
 	confirm_dialog.dialog_text = "¿Evolucionar a %s?\nPasiva: %s\n\nUna vez elegida no hay vuelta atrás." % [
 		data.get("name", class_id), CharacterStats.describe_passive(data)]
 	confirm_dialog.popup_centered()
