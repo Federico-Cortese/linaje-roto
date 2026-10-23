@@ -69,15 +69,6 @@ animations = [{
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t81kl"]
 bg_color = Color(1, 0, 0, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d2ft2"]
-bg_color = Color(1, 0, 0, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y5fic"]
-bg_color = Color(0, 0, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tpbar"]
-bg_color = Color(1, 0.6, 0, 1)
-
 [node name="Battle" type="Node2D" unique_id=177879652]
 script = ExtResource("1_t81kl")
 
@@ -133,6 +124,7 @@ grow_vertical = 0
 offset_transform_enabled = true
 
 [node name="HUDCard" type="Panel" parent="UILayer/PlayerHUD" unique_id=1437266600]
+theme_type_variation = &"PanelHUD"
 layout_mode = 0
 offset_left = 16.0
 offset_top = -140.0
@@ -152,35 +144,68 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="HealthBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=679289453]
+theme_type_variation = &"BarHP"
 layout_mode = 0
 offset_left = 144.0
 offset_top = -128.0
 offset_right = 388.0
 offset_bottom = -102.0
 mouse_filter = 2
-theme_override_styles/fill = SubResource("StyleBoxFlat_d2ft2")
 show_percentage = false
 
 [node name="ManaBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=1307263413]
+theme_type_variation = &"BarMP"
 layout_mode = 0
 offset_left = 144.0
 offset_top = -94.0
 offset_right = 388.0
 offset_bottom = -68.0
 mouse_filter = 2
-theme_override_styles/fill = SubResource("StyleBoxFlat_y5fic")
 show_percentage = false
 
 [node name="TPBar" type="ProgressBar" parent="UILayer/PlayerHUD" unique_id=1307263414]
+theme_type_variation = &"BarTP"
 layout_mode = 0
 offset_left = 144.0
 offset_top = -60.0
 offset_right = 388.0
 offset_bottom = -34.0
 mouse_filter = 2
-theme_override_styles/fill = SubResource("StyleBoxFlat_tpbar")
 max_value = 200.0
 show_percentage = false
+
+[node name="ValueLabel" type="Label" parent="UILayer/PlayerHUD/HealthBar" unique_id=1437266701]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LabelBarValue"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ValueLabel" type="Label" parent="UILayer/PlayerHUD/ManaBar" unique_id=1437266702]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LabelBarValue"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ValueLabel" type="Label" parent="UILayer/PlayerHUD/TPBar" unique_id=1437266703]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"LabelBarValue"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="ActionRing" type="Control" parent="UILayer" unique_id=1830449125]
 layout_mode = 3
@@ -188,6 +213,8 @@ anchors_preset = 0
 mouse_filter = 2
 
 [node name="BtnTechniques" type="Button" parent="UILayer/ActionRing" unique_id=485224874]
+theme_type_variation = &"BtnTecnica"
+theme_override_font_sizes/font_size = 22
 layout_mode = 0
 text = "Técnicas"
 script = ExtResource("7_expbtn")
@@ -196,6 +223,8 @@ slots = Array[String](["technique_1", "technique_2", "technique_3", "technique_4
 title = "Técnicas"
 
 [node name="BtnMagic" type="Button" parent="UILayer/ActionRing" unique_id=485224875]
+theme_type_variation = &"BtnMagia"
+theme_override_font_sizes/font_size = 22
 layout_mode = 0
 text = "Magias"
 script = ExtResource("7_expbtn")
@@ -204,14 +233,20 @@ slots = Array[String](["magic_1", "magic_2", "magic_3", "magic_4"])
 title = "Magias"
 
 [node name="BtnAttack" type="Button" parent="UILayer/ActionRing" unique_id=1311154735]
+theme_type_variation = &"BtnAttack"
+theme_override_font_sizes/font_size = 22
 layout_mode = 0
 text = "Ataque"
 
 [node name="BtnFlee" type="Button" parent="UILayer/ActionRing" unique_id=1502440195]
+theme_type_variation = &"BtnFlee"
+theme_override_font_sizes/font_size = 22
 layout_mode = 0
 text = "Escapar"
 
 [node name="BtnItem" type="Button" parent="UILayer/ActionRing" unique_id=1188938084]
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 22
 layout_mode = 0
 text = "Objetos"
 

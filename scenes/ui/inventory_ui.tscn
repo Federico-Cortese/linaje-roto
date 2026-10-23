@@ -1,8 +1,293 @@
 [gd_scene format=3 uid="uid://c87vmlvernq8c"]
 
-[ext_resource type="Script" uid="uid://cmwccf4xufhrf" path="res://scripts/InventoryUI.gd" id="1_7nagc"]
+[ext_resource type="Script" path="res://scripts/InventoryUI.gd" id="1_bsps8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/resource_bar.tscn" id="2_ldtye"]
+[ext_resource type="Script" path="res://scripts/ui/components/ResourceBar.gd" id="3_xk7lq"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/stat_row.tscn" id="4_hbcvs"]
+[ext_resource type="Script" path="res://scripts/ui/components/StatRow.gd" id="5_erru2"]
 
-[node name="InventoryUI" type="CanvasLayer" unique_id=2041427888]
+[node name="InventoryUI" type="CanvasLayer" unique_id=1947230147]
 process_mode = 3
 layer = 10
-script = ExtResource("1_7nagc")
+script = ExtResource("1_bsps8")
+
+[node name="Root" type="Control" parent="." unique_id=410418543]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Root" unique_id=1341498795]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="Root" unique_id=859949063]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+theme_type_variation = &"PanelMain"
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel" unique_id=646302519]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Root/Panel/VBox" unique_id=85635751]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Root/Panel/VBox/Header" unique_id=1590011825]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+theme_override_font_sizes/font_size = 28
+text = "Inventario"
+
+[node name="Spacer" type="Control" parent="Root/Panel/VBox/Header" unique_id=878230552]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BtnClose" type="Button" parent="Root/Panel/VBox/Header" unique_id=1524134818]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+theme_type_variation = &"BtnAttack"
+theme_override_font_sizes/font_size = 22
+text = "X"
+
+[node name="Body" type="HBoxContainer" parent="Root/Panel/VBox" unique_id=983280177]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="CharacterCard" type="PanelContainer" parent="Root/Panel/VBox/Body" unique_id=1874852967]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard" unique_id=1419280466]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Top" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=238190284]
+layout_mode = 2
+
+[node name="LevelLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Top" unique_id=940705098]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 20
+text = "Nivel 1"
+
+[node name="PointsLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Top" unique_id=2130455655]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 16
+
+[node name="XPBar" type="ProgressBar" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=99093551]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+theme_type_variation = &"BarXP"
+show_percentage = false
+
+[node name="Bars" type="VBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=334519311]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HPBar" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Bars" unique_id=792081209 instance=ExtResource("2_ldtye")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("3_xk7lq")
+
+[node name="MPBar" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Bars" unique_id=1310697478 instance=ExtResource("2_ldtye")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("3_xk7lq")
+label_text = "Maná"
+bar_style = &"BarMP"
+
+[node name="TPBar" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Bars" unique_id=4756481 instance=ExtResource("2_ldtye")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("3_xk7lq")
+label_text = "PT"
+bar_style = &"BarTP"
+
+[node name="AttributesTitle" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=1398708494]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 16
+text = "Atributos"
+
+[node name="Stats" type="VBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=2019054972]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StatFuerza" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Stats" unique_id=1291583619 instance=ExtResource("4_hbcvs")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("5_erru2")
+hint_text = "Vida, ataque y defensa"
+
+[node name="StatMente" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Stats" unique_id=765060313 instance=ExtResource("4_hbcvs")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("5_erru2")
+stat_id = "magia"
+label_text = "Mente"
+hint_text = "Maná y crítico"
+
+[node name="StatAgilidad" type="HBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Stats" unique_id=378247940 instance=ExtResource("4_hbcvs")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("5_erru2")
+stat_id = "agilidad"
+label_text = "Agilidad"
+hint_text = "Evasión, crítico y defensa"
+
+[node name="DerivedTitle" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=101142858]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 16
+text = "En combate"
+
+[node name="Derived" type="GridContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=1438245960]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="AttackValueLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=188805031]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Ataque"
+
+[node name="AttackValue" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=1419197390]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="DefenseValueLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=1323938650]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Defensa"
+
+[node name="DefenseValue" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=178745478]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="EvasionValueLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=1966242448]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Evasión"
+
+[node name="EvasionValue" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=1030876600]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="CritValueLabel" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=78384355]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Crítico"
+
+[node name="CritValue" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox/Derived" unique_id=1002537189]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "0"
+
+[node name="PassivesTitle" type="Label" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=674758206]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 16
+text = "Pasivas"
+
+[node name="PassivesBox" type="VBoxContainer" parent="Root/Panel/VBox/Body/CharacterCard/VBox" unique_id=1497252338]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ItemsCard" type="PanelContainer" parent="Root/Panel/VBox/Body" unique_id=1197407931]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/VBox/Body/ItemsCard" unique_id=721480241]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ItemsTitle" type="Label" parent="Root/Panel/VBox/Body/ItemsCard/VBox" unique_id=1446979935]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 16
+text = "Objetos"
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Panel/VBox/Body/ItemsCard/VBox" unique_id=1153951900]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ItemGrid" type="GridContainer" parent="Root/Panel/VBox/Body/ItemsCard/VBox/Scroll" unique_id=1740659700]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 5
+
+[node name="DetailsPanel" type="PanelContainer" parent="Root/Panel/VBox/Body/ItemsCard/VBox" unique_id=1531360946]
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+theme_type_variation = &"PanelInset"
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/VBox/Body/ItemsCard/VBox/DetailsPanel" unique_id=1416453576]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ItemName" type="Label" parent="Root/Panel/VBox/Body/ItemsCard/VBox/DetailsPanel/VBox" unique_id=133540518]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="ItemDesc" type="Label" parent="Root/Panel/VBox/Body/ItemsCard/VBox/DetailsPanel/VBox" unique_id=1039485341]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="BtnUse" type="Button" parent="Root/Panel/VBox/Body/ItemsCard/VBox/DetailsPanel/VBox" unique_id=514170243]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 16
+text = "Usar"

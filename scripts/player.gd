@@ -36,11 +36,6 @@ func _ready() -> void:
 	if btn_skill_tree:
 		btn_skill_tree.pressed.connect(_on_skill_tree_button_pressed)
 
-	# Estilo táctil de los botones del HUD
-	UITheme.style_button(btn_open_inventory, UITheme.INVENTORY, 18)
-	UITheme.style_button(btn_skill_tree, UITheme.SKILLS, 18)
-	UITheme.style_button(btn_save_game, UITheme.SAVE, 18)
-
 func _physics_process(_delta: float) -> void:
 	var input_vector := Vector2.ZERO
 	

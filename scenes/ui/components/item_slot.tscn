@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/ItemSlot.gd" id="1_v7xvl"]
+
+[node name="ItemSlot" type="Button" unique_id=445557945]
+custom_minimum_size = Vector2(0, 92)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("1_v7xvl")
+
+[node name="SelectedFrame" type="Panel" parent="." unique_id=1111908528]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"PanelFrameSelected"

@@ -24,7 +24,8 @@ var _tween: Tween
 func _ready() -> void:
 	clip_contents = true
 	pressed.connect(_on_pressed)
-	UITheme.style_button(self, UITheme.TYPE_COLORS.get(skill_type, UITheme.SKILLS))
+	if theme_type_variation == &"":
+		theme_type_variation = UIStyle.TYPE_BUTTON.get(skill_type, &"BtnSkills")
 	_anchor_pivot_to_corner.call_deferred()
 
 # El anillo de combate usa offset_transform con pivote centrado: al crecer, el botón
@@ -103,7 +104,7 @@ func _build_content(skills: Array[Dictionary]) -> void:
 	header.custom_minimum_size = Vector2(0, row_height)
 	header.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UITheme.style_label(header, 20)
+	header.add_theme_font_size_override("font_size", 20)
 	_content.add_child(header)
 
 	if skills.is_empty():
@@ -112,7 +113,8 @@ func _build_content(skills: Array[Dictionary]) -> void:
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.custom_minimum_size = Vector2(0, row_height)
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UITheme.style_label(empty, 14, UITheme.TEXT_SOFT)
+		empty.theme_type_variation = &"LabelSoft"
+		empty.add_theme_font_size_override("font_size", 14)
 		_content.add_child(empty)
 
 	for skill in skills:
@@ -121,14 +123,16 @@ func _build_content(skills: Array[Dictionary]) -> void:
 		btn.tooltip_text = skill.get("description", "")
 		btn.custom_minimum_size = Vector2(0, row_height)
 		btn.disabled = not _can_afford(skill)
-		UITheme.style_button(btn, UITheme.TYPE_COLORS.get(skill_type, UITheme.SKILLS).darkened(0.15), 18)
+		btn.theme_type_variation = UIStyle.TYPE_BUTTON_DARK.get(skill_type, &"BtnSkills")
+		btn.add_theme_font_size_override("font_size", 18)
 		btn.pressed.connect(_choose.bind(skill))
 		_content.add_child(btn)
 
 	var back := Button.new()
 	back.text = "Volver"
 	back.custom_minimum_size = Vector2(0, row_height)
-	UITheme.style_button(back, UITheme.FLEE, 18)
+	back.theme_type_variation = &"BtnFlee"
+	back.add_theme_font_size_override("font_size", 18)
 	back.pressed.connect(collapse)
 	_content.add_child(back)
 

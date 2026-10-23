@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/ResourceBar.gd" id="1_trngl"]
+
+[node name="ResourceBar" type="HBoxContainer" unique_id=792081209]
+theme_override_constants/separation = 10
+script = ExtResource("1_trngl")
+
+[node name="Label" type="Label" parent="." unique_id=1429859035]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Vida 0/0"
+
+[node name="Bar" type="ProgressBar" parent="." unique_id=1153176591]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+show_percentage = false

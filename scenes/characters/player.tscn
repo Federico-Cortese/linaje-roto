@@ -249,16 +249,22 @@ grow_horizontal = 0
 theme_override_constants/separation = 12
 
 [node name="BtnOpenInventory" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1978861757]
+theme_type_variation = &"BtnInventory"
+theme_override_font_sizes/font_size = 18
 custom_minimum_size = Vector2(148, 64)
 layout_mode = 2
 text = "Inventario"
 
 [node name="BtnSkillTree" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1978861801]
+theme_type_variation = &"BtnSkills"
+theme_override_font_sizes/font_size = 18
 custom_minimum_size = Vector2(148, 64)
 layout_mode = 2
 text = "Habilidades"
 
 [node name="BtnSaveGame" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1209494119]
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 18
 custom_minimum_size = Vector2(148, 64)
 layout_mode = 2
 text = "Guardar"

@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/EvolutionCard.gd" id="1_lqe2e"]
+
+[node name="EvolutionCard" type="PanelContainer" unique_id=1015716442]
+size_flags_horizontal = 3
+script = ExtResource("1_lqe2e")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1516838978]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Name" type="Label" parent="VBox" unique_id=1650869824]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Clase"
+
+[node name="Focus" type="Label" parent="VBox" unique_id=729162789]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 13
+text = "Destaca en"
+
+[node name="Description" type="Label" parent="VBox" unique_id=1037111034]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="PassiveName" type="Label" parent="VBox" unique_id=728567516]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 15
+text = "Pasiva:"
+
+[node name="PassiveDesc" type="Label" parent="VBox" unique_id=530012698]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+
+[node name="ChecksTitle" type="Label" parent="VBox" unique_id=292063677]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 13
+text = "Requisitos"
+
+[node name="Checks" type="VBoxContainer" parent="VBox" unique_id=27127153]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Spacer" type="Control" parent="VBox" unique_id=1680717372]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="BtnEvolve" type="Button" parent="VBox" unique_id=1274718286]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 17
+text = "Evolucionar"

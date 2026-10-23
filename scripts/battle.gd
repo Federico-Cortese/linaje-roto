@@ -13,7 +13,6 @@ extends Node2D
 @onready var btn_magic: ExpandableSkillButton = $UILayer/ActionRing/BtnMagic
 @onready var btn_item: Button = $UILayer/ActionRing/BtnItem
 @onready var btn_flee: Button = $UILayer/ActionRing/BtnFlee
-@onready var hud_card: Panel = $UILayer/PlayerHUD/HUDCard
 
 @onready var player_sprite: AnimatedSprite2D = $PlayerMarker/PlayerSprite
 @onready var enemy_sprite: AnimatedSprite2D = $EnemyMarker/EnemySprite
@@ -24,7 +23,6 @@ const FALLBACK_BASIC_TP: int = 10
 # Anillo de acciones: óvalo alrededor del personaje, 5 botones cada 72°
 const RING_RADIUS := Vector2(210, 150)
 const RING_BUTTON_SIZE := Vector2(150, 60)
-const RING_FONT_SIZE: int = 22
 
 # Duraciones de efectos (en turnos del jugador)
 const WAR_CRY_TURNS: int = 4
@@ -51,18 +49,12 @@ func _ready() -> void:
 	health_bar.max_value = CharacterStats.get_max_hp()
 	mana_bar.max_value = CharacterStats.get_max_mp()
 	tp_bar.max_value = CharacterStats.MAX_TP
-	_style_hud()
 	update_hud(false)
 
 	btn_attack.pressed.connect(_on_attack_pressed)
 	btn_item.pressed.connect(_on_item_pressed)
 	btn_flee.pressed.connect(_on_flee_pressed)
 
-	UITheme.style_button(btn_attack, UITheme.ATTACK, RING_FONT_SIZE)
-	UITheme.style_button(btn_item, UITheme.ITEM, RING_FONT_SIZE)
-	UITheme.style_button(btn_flee, UITheme.FLEE, RING_FONT_SIZE)
-	for btn in [btn_techniques, btn_magic]:
-		btn.add_theme_font_size_override("font_size", RING_FONT_SIZE)
 	_layout_ring.call_deferred()
 
 	# Botones expandibles de Técnicas y Magias
@@ -101,9 +93,19 @@ func _animate_bar(bar: ProgressBar, target_value: float, duration: float = 0.4) 
 	var tween := create_tween()
 	tween.tween_property(bar, "value", target_value, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
+# Convierte una posición del mundo a pantalla usando la cámara del combate
+# (no la cámara activa del viewport, que en una transición puede ser otra)
+func _to_screen(world_pos: Vector2) -> Vector2:
+	var camera := get_node_or_null("Camera2D") as Camera2D
+	if camera == null:
+		return get_viewport().get_canvas_transform() * world_pos
+	camera.make_current()
+	var viewport_size := get_viewport().get_visible_rect().size
+	return (world_pos - camera.global_position) * camera.zoom + viewport_size / 2.0
+
 # Coloca los botones en un óvalo alrededor del personaje (en coordenadas de pantalla)
 func _layout_ring() -> void:
-	var center := player_sprite.get_global_transform_with_canvas().origin
+	var center := _to_screen(player_sprite.global_position)
 	var layout := [
 		[btn_techniques, -126.0],
 		[btn_magic, -54.0],
@@ -117,23 +119,6 @@ func _layout_ring() -> void:
 		btn.custom_minimum_size = RING_BUTTON_SIZE
 		btn.size = RING_BUTTON_SIZE
 		btn.position = center + Vector2(cos(angle), sin(angle)) * RING_RADIUS - RING_BUTTON_SIZE / 2.0
-
-# Tarjeta del jugador: fondo, barras redondeadas y números sobre cada barra
-func _style_hud() -> void:
-	hud_card.add_theme_stylebox_override("panel", UITheme.make_panel(UITheme.PANEL_BG.lightened(0.02), UITheme.PANEL_BORDER, 16))
-	var colors := {health_bar: Color("#d84040"), mana_bar: Color("#3a6fd8"), tp_bar: UITheme.TYPE_COLORS["tecnica"]}
-	for bar in colors:
-		bar.add_theme_stylebox_override("background", UITheme.make_box(Color(0, 0, 0, 0.45), 8))
-		bar.add_theme_stylebox_override("fill", UITheme.make_box(colors[bar], 8))
-		var label := Label.new()
-		label.name = "ValueLabel"
-		label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-		label.add_theme_constant_override("outline_size", 4)
-		UITheme.style_label(label, 14)
-		bar.add_child(label)
 
 func _set_bar_text(bar: ProgressBar, prefix: String, value: int) -> void:
 	var label := bar.get_node_or_null("ValueLabel") as Label

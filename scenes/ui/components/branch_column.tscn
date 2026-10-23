@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/BranchColumn.gd" id="1_cwpne"]
+
+[node name="BranchColumn" type="PanelContainer" unique_id=1444144333]
+size_flags_horizontal = 3
+script = ExtResource("1_cwpne")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1745054500]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="VBox" unique_id=1421590245]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Rama · Nv 1"
+horizontal_alignment = 1
+
+[node name="ExpBar" type="ProgressBar" parent="VBox" unique_id=37719029]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="Scroll" type="ScrollContainer" parent="VBox" unique_id=982745618]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Tree" type="VBoxContainer" parent="VBox/Scroll" unique_id=2027688516]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="Soon" type="Label" parent="VBox" unique_id=1807568022]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 16
+text = "Próximamente"
+horizontal_alignment = 1
+vertical_alignment = 1

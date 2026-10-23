@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/SkillNode.gd" id="1_n6n0j"]
+
+[node name="SkillNode" type="Button" unique_id=1386684621]
+custom_minimum_size = Vector2(112, 58)
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 3
+script = ExtResource("1_n6n0j")
+
+[node name="EquippedFrame" type="Panel" parent="." unique_id=2020184588]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"PanelFrameEquipped"
+
+[node name="SelectedFrame" type="Panel" parent="." unique_id=1403628883]
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"PanelFrameSelected"
