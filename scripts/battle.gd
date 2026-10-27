@@ -19,6 +19,8 @@ extends Node2D
 @onready var enemy_name_label: Label = $UILayer/EnemyNameLabel
 @onready var battle_log: Label = $UILayer/BattleLog
 @onready var item_menu = $UILayer/ItemMenu
+@onready var enemy_status_label: Label = get_node_or_null("UILayer/EnemyStatusLabel")
+@onready var player_status_label: Label = get_node_or_null("UILayer/PlayerStatusLabel")
 
 # Valores de respaldo si el catálogo de habilidades no llegó del servidor
 const FALLBACK_BASIC_TP: int = 10
@@ -37,14 +39,11 @@ var current_enemy: EnemyData
 var enemy_current_hp: int
 
 # --- Efectos activos durante esta batalla ---
-# Buffs del jugador: [{ "id", "atk", "def", "tp_per_turn", "turns" }]
-var player_buffs: Array[Dictionary] = []
-# Debuffs del enemigo: { "def": {"amount", "turns"}, "atk": {"amount", "turns"} }
-var enemy_debuffs: Dictionary = {}
-# Veneno sobre el enemigo y sobre el jugador: { "damage", "turns" }
-var enemy_poison: Dictionary = {}
-var player_poison: Dictionary = {}
-var enemy_stunned_turns: int = 0
+# Cada uno: {"type", "amount", "turns", "source"}. Ver CharacterStats.EFFECTS.
+var enemy_effects: Array[Dictionary] = []   # estados sobre el enemigo (veneno, debilitado...)
+var player_effects: Array[Dictionary] = []  # mejoras tuyas (fuerza, escudo...) y males (veneno del enemigo)
+# Último golpe con botín (si mata, da más oro)
+var pending_loot_bonus: int = 0
 var hero_awakened: bool = false
 
 func _ready() -> void:
@@ -188,7 +187,60 @@ func update_hud(animate: bool = true) -> void:
 func set_menu_enabled(is_enabled: bool) -> void:
 	ring_menu.visible = is_enabled
 
-# --- ESTADÍSTICAS EFECTIVAS (con buffs/debuffs) ---
+# --- EFECTOS ACTIVOS ---
+func _effect_total(list: Array[Dictionary], type: String) -> int:
+	var total := 0
+	for e in list:
+		if e["type"] == type:
+			total += int(e["amount"])
+	return total
+
+func _enemy_has(type: String) -> bool:
+	return _effect_total(enemy_effects, type) > 0
+
+func _add_effect(list: Array[Dictionary], type: String, amount: int, turns: int, source: String) -> void:
+	# La misma habilidad no se apila: renueva su efecto. Habilidades distintas sí suman.
+	for e in list:
+		if e["type"] == type and e["source"] == source:
+			e["amount"] = amount
+			e["turns"] = maxi(int(e["turns"]), turns)
+			_refresh_status_labels()
+			return
+	list.append({"type": type, "amount": amount, "turns": turns, "source": source})
+	_refresh_status_labels()
+
+func _cap(type: String, value: int) -> int:
+	return mini(value, int(CharacterStats.CAP_PERCENT.get(type, 999)))
+
+# Texto corto de estados: "Veneno 3 · Debilitado 2" (si dos habilidades dan lo mismo, se muestra una vez)
+func _status_text(list: Array[Dictionary]) -> String:
+	var order: Array[String] = []
+	var turns := {}
+	var shield := 0
+	for e in list:
+		var type: String = e["type"]
+		if type == "escudo":
+			shield += int(e["amount"])
+			continue
+		if not turns.has(type):
+			order.append(type)
+			turns[type] = 0
+		turns[type] = maxi(int(turns[type]), int(e["turns"]))
+	var parts: Array[String] = []
+	if shield > 0:
+		parts.append("Escudo %d" % shield)
+	for type in order:
+		var name: String = "Envenenado" if type == "envenenado" else str(CharacterStats.EFFECTS.get(type, {}).get("name", type))
+		parts.append("%s %d" % [name, int(turns[type])])
+	return "  ·  ".join(parts)
+
+func _refresh_status_labels() -> void:
+	if enemy_status_label:
+		enemy_status_label.text = _status_text(enemy_effects)
+	if player_status_label:
+		player_status_label.text = _status_text(player_effects)
+
+# --- ESTADÍSTICAS EFECTIVAS ---
 # Bonus del bestiario contra la familia del enemigo actual
 func _family_multiplier() -> float:
 	if current_enemy == null:
@@ -196,39 +248,45 @@ func _family_multiplier() -> float:
 	return 1.0 + CharacterStats.get_family_damage_bonus(current_enemy.family) / 100.0
 
 func _player_crit() -> float:
-	return CharacterStats.get_crit_chance() + _get_buff_total("crit")
+	return CharacterStats.get_crit_chance() + _effect_total(player_effects, "critico")
 
 func _player_evasion() -> float:
-	return minf(75.0, CharacterStats.get_evasion() + _get_buff_total("evasion"))
-
-func _get_buff_total(key: String) -> int:
-	var total := 0
-	for buff in player_buffs:
-		total += int(buff.get(key, 0))
-	return total
-
-func _get_debuff(stat: String) -> int:
-	return int(enemy_debuffs.get(stat, {}).get("amount", 0))
+	# Cegado: el enemigo falla más
+	return minf(80.0, CharacterStats.get_evasion() + _effect_total(player_effects, "evasion") + _cap("cegado", _effect_total(enemy_effects, "cegado")))
 
 func _get_enemy_defense() -> int:
 	var base := current_enemy.defense if current_enemy else 2
-	return maxi(0, base - _get_debuff("def"))
+	return maxi(0, int(base * (1.0 - _cap("quebrado", _effect_total(enemy_effects, "quebrado")) / 100.0)))
 
 func _get_enemy_attack() -> int:
 	var base := current_enemy.attack if current_enemy else 10
-	return maxi(1, base - _get_debuff("atk"))
+	return maxi(1, int(base * (1.0 - _cap("debilitado", _effect_total(enemy_effects, "debilitado")) / 100.0)))
 
 func _get_enemy_evasion() -> float:
-	return current_enemy.evasion if current_enemy else 5.0
+	var base := current_enemy.evasion if current_enemy else 5.0
+	return maxf(0.0, base - _effect_total(enemy_effects, "ralentizado"))
+
+# Multiplicador del daño que hacés (fuerza/poder arcano según el tipo, furia, marcado, bestiario)
+func _damage_multiplier(is_magic: bool) -> float:
+	var pct := _effect_total(player_effects, "poder_arcano" if is_magic else "fuerza")
+	pct += _effect_total(player_effects, "furia")
+	pct += _effect_total(enemy_effects, "marcado")
+	return (1.0 + pct / 100.0) * _family_multiplier()
+
+# Multiplicador del daño que recibís (guardia lo baja, furia lo sube)
+func _taken_multiplier() -> float:
+	var guard := _cap("guardia", _effect_total(player_effects, "guardia"))
+	var rage := _effect_total(player_effects, "furia") / 2.0
+	return maxf(0.1, (1.0 - guard / 100.0) * (1.0 + rage / 100.0))
 
 func _enemy_trait() -> String:
 	return current_enemy.trait_type if current_enemy else "none"
 
-func _process_attack(raw_damage: int, target_evasion: float, target_defense: int, attacker_crit: float) -> Dictionary:
-	if randf_range(0.0, 100.0) <= target_evasion:
+func _process_attack(raw_damage: int, target_evasion: float, target_defense: int, attacker_crit: float, sure_hit := false, sure_crit := false) -> Dictionary:
+	if not sure_hit and randf_range(0.0, 100.0) <= target_evasion:
 		return {"damage": 0, "dodged": true, "crit": false}
 
-	var is_crit := randf_range(0.0, 100.0) <= attacker_crit
+	var is_crit := sure_crit or randf_range(0.0, 100.0) <= attacker_crit
 	var final_damage := float(raw_damage) * (1.5 if is_crit else 1.0)
 	# La defensa reduce en porcentaje: 60 de defensa = la mitad del daño
 	var net_damage: int = max(1, int(round(final_damage * DEFENSE_SCALE / (DEFENSE_SCALE + maxi(0, target_defense)))))
@@ -272,112 +330,136 @@ func _use_skill(skill: Dictionary) -> void:
 		return
 
 	_log(str(skill.get("name", "")))
-	_play_player("cast" if CharacterStats.is_support_skill(skill) or skill.get("skill_type", "") == "magia" else "attack")
-	if CharacterStats.is_support_skill(skill):
-		_apply_support_skill(skill)
-	else:
-		_apply_damage_skill(skill)
+	var category := CharacterStats.get_skill_category(skill)
+	_play_player("attack" if category == "ofensiva" and skill.get("skill_type", "") != "magia" else "cast")
+	match category:
+		"ofensiva":
+			_apply_damage_skill(skill)
+		"estado":
+			_apply_status_skill(skill)
+		_:
+			_apply_self_skill(skill)
 
 	CharacterStats.register_skill_use(skill)
+	_refresh_status_labels()
 	update_hud(true)
 	_check_enemy_death()
 
-# Habilidades de daño: uno o varios golpes y su efecto al impactar
+# --- HABILIDADES OFENSIVAS ---
 func _apply_damage_skill(skill: Dictionary) -> void:
 	var hits := maxi(1, int(skill.get("hits", 1)))
 	var is_magic: bool = skill.get("skill_type", "") == "magia"
-	var effect := str(skill.get("effect_type", "none"))
+	var effects := CharacterStats.get_skill_effects(skill)
+	var mods := {}
+	for e in effects:
+		if CharacterStats.EFFECTS[e["type"]]["target"] == "hit":
+			mods[e["type"]] = CharacterStats.get_effect_amount(skill, e)
+
+	# Gasta todos los PT: más daño cuantos más tenías
+	var tp_bonus := 0.0
+	if mods.has("consumir_pt"):
+		var spent := CharacterStats.current_tp
+		CharacterStats.consume_tp(spent)
+		tp_bonus = spent / 100.0 * mods["consumir_pt"] / 100.0
+		if spent > 0:
+			_log("%s consume %d PT" % [skill.get("name", ""), spent])
+
+	pending_loot_bonus = int(mods.get("botin", 0))
 	var landed := 0
 	var total := 0
-
+	var any_crit := false
 	for i in hits:
-		var raw := CharacterStats.get_skill_damage(skill) + _get_buff_total("atk")
-		if is_magic:
-			raw = int(raw * (1.0 + _get_buff_total("magic_pct") / 100.0))
-		raw = int(raw * _family_multiplier())
+		var raw := float(CharacterStats.get_skill_damage(skill))
+		if mods.has("hibrido"):
+			raw += CharacterStats.get_stat_value("magia") * 1.5 * mods["hibrido"] / 100.0
+		raw *= _damage_multiplier(is_magic) * (1.0 + tp_bonus)
+		if mods.has("ejecucion") and current_enemy and enemy_current_hp < current_enemy.max_hp * CharacterStats.EXECUTE_HP_RATIO:
+			raw *= 1.0 + mods["ejecucion"] / 100.0
 		# Resistencia física de algunos enemigos
 		if not is_magic and _enemy_trait() == "physical_resist":
-			raw = int(raw * (1.0 - current_enemy.trait_value / 100.0))
+			raw *= 1.0 - current_enemy.trait_value / 100.0
 		var defense := _get_enemy_defense()
 		if is_magic:
 			defense = int(defense * 0.5) # la magia ignora la mitad de la defensa
-		var result := _process_attack(raw, _get_enemy_evasion(), defense, _player_crit())
+		if mods.has("perforante"):
+			defense = int(defense * (1.0 - mini(100, mods["perforante"]) / 100.0))
+		var result := _process_attack(int(raw), _get_enemy_evasion(), defense, _player_crit(), mods.has("certero"), mods.has("critico_seguro"))
 		if result.dodged:
 			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
 			continue
 		landed += 1
 		total += result.damage
+		any_crit = any_crit or result.crit
 		enemy_current_hp = max(0, enemy_current_hp - result.damage)
 		_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
-		if effect == "lifesteal":
-			CharacterStats.heal(int(result.damage * int(skill.get("effect_value", 0)) / 100.0))
-		elif effect == "mana_drain":
-			_restore_mp(int(result.damage * CharacterStats.get_skill_effect_value(skill) / 100.0))
+		if mods.has("robo_vida"):
+			CharacterStats.heal(int(result.damage * mods["robo_vida"] / 100.0))
+		if mods.has("robo_mana"):
+			_restore_mp(int(result.damage * mods["robo_mana"] / 100.0))
 		if enemy_current_hp <= 0:
 			break
 
 	_animate_bar(enemy_health_bar, enemy_current_hp)
 	if landed == 0:
+		pending_loot_bonus = 0
 		_log("%s esquivó el ataque" % _enemy_name())
 		return
 
-	_log("%s: %d de daño%s" % [skill.get("name", "Ataque"), total, " (%d golpes)" % landed if hits > 1 else ""])
+	_log("%s: %d de daño%s%s" % [skill.get("name", "Ataque"), total, " (%d golpes)" % landed if hits > 1 else "", "  ¡crítico!" if any_crit else ""])
 	# Los PT se generan solo si el ataque impacta
 	CharacterStats.add_generated_tp(int(skill.get("tp_generated", 0)))
-	_apply_on_hit_effect(skill, effect)
+	if enemy_current_hp > 0:
+		_apply_effects(skill, effects, false)
 
-func _apply_on_hit_effect(skill: Dictionary, effect: String) -> void:
-	var power := CharacterStats.get_skill_effect_power(skill)
-	var turns := maxi(1, int(skill.get("effect_turns", 1)))
-	match effect:
-		"debuff_def", "debuff_atk":
-			var stat := "def" if effect == "debuff_def" else "atk"
-			enemy_debuffs[stat] = {"amount": power, "turns": turns}
-			_log("%s pierde %d de %s por %d turnos" % [_enemy_name(), power, "defensa" if stat == "def" else "ataque", turns])
-		"poison":
-			enemy_poison = {"damage": maxi(1, power / 2), "turns": turns}
-			_log("%s queda envenenado" % _enemy_name())
-		"stun":
-			if randf_range(0.0, 100.0) < int(skill.get("effect_value", 0)):
-				enemy_stunned_turns = turns
-				_log("¡%s quedó aturdido!" % _enemy_name())
+# --- HABILIDADES DE ESTADO (sin daño directo) ---
+func _apply_status_skill(skill: Dictionary) -> void:
+	CharacterStats.add_generated_tp(int(skill.get("tp_generated", 0)))
+	_apply_effects(skill, CharacterStats.get_skill_effects(skill), true)
 
-# Habilidades sin daño: buffs y curación
-func _apply_support_skill(skill: Dictionary) -> void:
-	var effect := str(skill.get("effect_type", "none"))
-	var power := CharacterStats.get_skill_effect_power(skill)
-	var turns := maxi(1, int(skill.get("effect_turns", 1)))
-	var tp := int(skill.get("tp_generated", 0))
+# --- POTENCIACIÓN Y RECUPERACIÓN (sobre vos) ---
+func _apply_self_skill(skill: Dictionary) -> void:
+	CharacterStats.add_generated_tp(int(skill.get("tp_generated", 0)))
+	_apply_effects(skill, CharacterStats.get_skill_effects(skill), true)
+	_flash_sprite(player_sprite, Color(0.6, 1.0, 0.6))
 
-	if effect == "mp_restore":
-		var gained := _restore_mp(CharacterStats.get_mp_restore_amount(skill))
-		CharacterStats.add_generated_tp(tp)
-		_log("Recuperaste %d de maná" % gained)
-		_flash_sprite(player_sprite, Color(0.6, 0.8, 1))
-		return
-
-	if effect == "heal":
-		var before := CharacterStats.current_hp
-		CharacterStats.heal(power * 2)
-		CharacterStats.add_generated_tp(tp)
-		_log("Recuperaste %d de vida" % (CharacterStats.current_hp - before))
-		_flash_sprite(player_sprite, Color.GREEN)
-		return
-
-	# Si ya estaba activo se renueva en vez de acumularse; sus PT se reparten en la duración
-	player_buffs = player_buffs.filter(func(b): return b.get("id") != skill.get("id"))
-	player_buffs.append({
-		"id": skill.get("id"),
-		"atk": power if effect in ["buff_atk", "buff_atk_def"] else 0,
-		"def": power if effect in ["buff_def", "buff_atk_def"] else 0,
-		"magic_pct": CharacterStats.get_skill_effect_value(skill) if effect == "buff_magic" else 0,
-		"evasion": CharacterStats.get_skill_effect_value(skill) if effect in ["buff_evasion", "buff_evasion_crit"] else 0,
-		"crit": CharacterStats.get_skill_effect_value(skill) if effect in ["buff_crit", "buff_evasion_crit"] else 0,
-		"tp_per_turn": int(ceil(float(tp) / turns)),
-		"turns": turns,
-	})
-	_log(CharacterStats.describe_skill_effect(skill))
-	_flash_sprite(player_sprite, Color.GREEN)
+# Aplica los efectos con turnos e instantáneos de una habilidad (los de "hit" ya se usaron al pegar)
+func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: bool) -> void:
+	var source := str(skill.get("id", ""))
+	var notes: Array[String] = []
+	for e in effects:
+		var type: String = e["type"]
+		var target: String = CharacterStats.EFFECTS[type]["target"]
+		var amount := CharacterStats.get_effect_amount(skill, e)
+		var turns := maxi(1, int(e.get("turns", 1)))
+		match target:
+			"enemy":
+				if type == "aturdir":
+					if randf_range(0.0, 100.0) < amount:
+						_add_effect(enemy_effects, "aturdir", 1, turns, source)
+						notes.append("¡%s quedó aturdido!" % _enemy_name())
+					else:
+						notes.append("%s resiste el aturdimiento" % _enemy_name())
+				else:
+					_add_effect(enemy_effects, type, amount, turns, source)
+					notes.append(CharacterStats.describe_effect(skill, e))
+			"self":
+				_add_effect(player_effects, type, amount, turns, source)
+				notes.append(CharacterStats.describe_effect(skill, e))
+			"instant":
+				match type:
+					"curar":
+						var before := CharacterStats.current_hp
+						CharacterStats.heal(int(CharacterStats.get_max_hp() * amount / 100.0))
+						notes.append("Recuperaste %d de vida" % (CharacterStats.current_hp - before))
+					"restaurar_mp":
+						notes.append("Recuperaste %d de maná" % _restore_mp(int(CharacterStats.get_max_mp() * amount / 100.0)))
+					"purificar":
+						player_effects = player_effects.filter(func(x): return x["type"] != "envenenado")
+						notes.append("Te limpiaste de males")
+	_refresh_status_labels()
+	if not notes.is_empty() and (announce or notes.size() > 0):
+		await get_tree().create_timer(0.5).timeout
+		_log("  ·  ".join(notes))
 
 func _restore_mp(amount: int) -> int:
 	var before := CharacterStats.current_mp
@@ -387,7 +469,7 @@ func _restore_mp(amount: int) -> int:
 
 # Ataque básico de respaldo si no hay catálogo cargado (ej. al probar la escena suelta)
 func _fallback_basic_attack() -> void:
-	var raw := int((CharacterStats.get_attack() + _get_buff_total("atk")) * _family_multiplier())
+	var raw := int(CharacterStats.get_attack() * _damage_multiplier(false))
 	var result := _process_attack(raw, _get_enemy_evasion(), _get_enemy_defense(), _player_crit())
 	if result.dodged:
 		_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
@@ -400,42 +482,58 @@ func _fallback_basic_attack() -> void:
 	update_hud(true)
 	_check_enemy_death()
 
-# Avanza un turno los efectos del jugador (al comienzo de su turno)
+# Al comienzo de tu turno: regeneración, flujo de maná, veneno del enemigo y duración de tus mejoras
 func _tick_player_effects() -> void:
-	for buff in player_buffs:
-		CharacterStats.add_generated_tp(int(buff.get("tp_per_turn", 0)))
-		buff["turns"] = int(buff["turns"]) - 1
-	player_buffs = player_buffs.filter(func(b): return int(b["turns"]) > 0)
-
-	if not player_poison.is_empty():
-		CharacterStats.take_damage(int(player_poison["damage"]))
-		_log("El veneno te quita %d de vida" % int(player_poison["damage"]))
+	var regen := _effect_total(player_effects, "regeneracion")
+	if regen > 0:
+		CharacterStats.heal(maxi(1, int(CharacterStats.get_max_hp() * regen / 100.0)))
+	var flow := _effect_total(player_effects, "flujo_mana")
+	if flow > 0:
+		_restore_mp(maxi(1, int(CharacterStats.get_max_mp() * flow / 100.0)))
+	var poison := _effect_total(player_effects, "envenenado")
+	if poison > 0:
+		CharacterStats.take_damage(poison)
+		_log("El veneno te quita %d de vida" % poison)
 		_flash_sprite(player_sprite, Color(0.6, 1, 0.4))
-		player_poison["turns"] = int(player_poison["turns"]) - 1
-		if int(player_poison["turns"]) <= 0:
-			player_poison = {}
+	for e in player_effects:
+		e["turns"] = int(e["turns"]) - 1
+	player_effects = player_effects.filter(func(e): return int(e["turns"]) > 0 and (e["type"] != "escudo" or int(e["amount"]) > 0))
+	_refresh_status_labels()
 	update_hud(true)
 
-# Avanza un turno los efectos del enemigo (al comienzo de su turno)
-func _tick_enemy_effects() -> void:
-	for stat in enemy_debuffs.keys():
-		enemy_debuffs[stat]["turns"] = int(enemy_debuffs[stat]["turns"]) - 1
-		if int(enemy_debuffs[stat]["turns"]) <= 0:
-			enemy_debuffs.erase(stat)
+# Al comienzo del turno enemigo: daño de veneno, quemadura, sangrado y maldición vampírica
+func _tick_enemy_dots() -> void:
+	var dot_names := {"veneno": "veneno", "quemadura": "quemadura", "sangrado": "sangrado", "vampirico": "la maldición"}
+	for type in dot_names:
+		var amount := _effect_total(enemy_effects, type)
+		if amount <= 0 or enemy_current_hp <= 0:
+			continue
+		var dmg := amount
+		if type == "sangrado":
+			dmg = maxi(1, int(current_enemy.max_hp * _cap("sangrado", amount) / 100.0)) if current_enemy else amount
+		enemy_current_hp = max(0, enemy_current_hp - dmg)
+		if type == "vampirico":
+			CharacterStats.heal(dmg)
+			update_hud(true)
+		_log("%s sufre %d por %s" % [_enemy_name(), dmg, dot_names[type]])
+		_flash_sprite(enemy_sprite, Color(0.6, 1, 0.4) if type == "veneno" else Color(1, 0.6, 0.3))
 
-	if not enemy_poison.is_empty():
-		enemy_current_hp = max(0, enemy_current_hp - int(enemy_poison["damage"]))
-		_log("%s sufre %d por veneno" % [_enemy_name(), int(enemy_poison["damage"])])
-		_flash_sprite(enemy_sprite, Color(0.6, 1, 0.4))
-		enemy_poison["turns"] = int(enemy_poison["turns"]) - 1
-		if int(enemy_poison["turns"]) <= 0:
-			enemy_poison = {}
-
+	# La quemadura no lo deja regenerarse
 	if _enemy_trait() == "regen" and enemy_current_hp > 0:
-		var amount := maxi(1, int(current_enemy.max_hp * current_enemy.trait_value / 100.0))
-		enemy_current_hp = mini(current_enemy.max_hp, enemy_current_hp + amount)
-		_log("%s se regenera %d" % [_enemy_name(), amount])
+		if _enemy_has("quemadura"):
+			_log("%s no puede regenerarse: se está quemando" % _enemy_name())
+		else:
+			var amount := maxi(1, int(current_enemy.max_hp * current_enemy.trait_value / 100.0))
+			enemy_current_hp = mini(current_enemy.max_hp, enemy_current_hp + amount)
+			_log("%s se regenera %d" % [_enemy_name(), amount])
 	_animate_bar(enemy_health_bar, enemy_current_hp)
+
+# Al final del turno enemigo: los estados duran un turno menos
+func _tick_enemy_durations() -> void:
+	for e in enemy_effects:
+		e["turns"] = int(e["turns"]) - 1
+	enemy_effects = enemy_effects.filter(func(e): return int(e["turns"]) > 0)
+	_refresh_status_labels()
 
 func _on_skill_leveled_up(skill_id: String, new_level: int) -> void:
 	var skill: Dictionary = DataManager.get_skill(skill_id)
@@ -466,11 +564,14 @@ func _victory() -> void:
 		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > level_before else ""])
 		if current_enemy.gold_reward > 0:
 			var gold := int(current_enemy.gold_reward * randf_range(0.8, 1.2)) if not current_enemy.is_boss else current_enemy.gold_reward
+			if pending_loot_bonus > 0:
+				gold = int(gold * (1.0 + pending_loot_bonus / 100.0))
 			CharacterStats.add_gold(gold)
 			await get_tree().create_timer(0.9).timeout
 			_log("Encontraste %d de oro" % gold)
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
+			GameFlow.queue_boss_comment(current_enemy.id)
 		if CharacterStats.record_kill(current_enemy.id):
 			await get_tree().create_timer(1.2).timeout
 			var fam := CharacterStats.get_family_label(current_enemy.family).to_lower()
@@ -523,24 +624,29 @@ func _on_flee_pressed() -> void:
 	GameFlow.return_from_battle()
 
 func _enemy_turn() -> void:
-	_tick_enemy_effects()
+	_tick_enemy_dots()
 	if enemy_current_hp <= 0:
 		await _victory()
 		return
 
-	if enemy_stunned_turns > 0:
-		enemy_stunned_turns -= 1
+	if _enemy_has("aturdir"):
 		_log("%s está aturdido y pierde el turno" % _enemy_name())
 		await get_tree().create_timer(0.6).timeout
 	else:
 		var attacks := 2 if _enemy_trait() == "double_attack" else 1
 		for i in attacks:
-			_enemy_attack_once()
-			if CharacterStats.current_hp <= 0:
+			await _enemy_attack_once()
+			if CharacterStats.current_hp <= 0 or enemy_current_hp <= 0:
 				break
 			if attacks > 1:
 				await get_tree().create_timer(0.35).timeout
 		await get_tree().create_timer(0.6).timeout
+	_tick_enemy_durations()
+
+	# Espinas o contraataque lo pueden haber matado
+	if enemy_current_hp <= 0:
+		await _victory()
+		return
 
 	_check_hero_awakening()
 	if CharacterStats.current_hp <= 0:
@@ -557,24 +663,52 @@ func _enemy_turn() -> void:
 
 func _enemy_attack_once() -> void:
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
-	var player_defense := CharacterStats.get_defense() + _get_buff_total("def")
-	var result := _process_attack(_get_enemy_attack(), _player_evasion(), player_defense, crit)
+	var raw := int(_get_enemy_attack() * _taken_multiplier())
+	var result := _process_attack(raw, _player_evasion(), CharacterStats.get_defense(), crit)
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
-		_log("Esquivaste el ataque")
+		var counter := _effect_total(player_effects, "contraataque")
+		if counter > 0 and enemy_current_hp > 0:
+			var dmg := maxi(1, int(CharacterStats.get_attack() * _damage_multiplier(false) * counter / 100.0))
+			enemy_current_hp = max(0, enemy_current_hp - dmg)
+			_animate_bar(enemy_health_bar, enemy_current_hp)
+			_flash_sprite(enemy_sprite, Color.RED)
+			_log("Esquivaste y contraatacás: %d de daño" % dmg)
+		else:
+			_log("Esquivaste el ataque")
 		return
-	CharacterStats.take_damage(result.damage)
-	_play_player("hurt")
-	_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
-	_log("%s te hace %d de daño%s" % [_enemy_name(), result.damage, " (crítico)" if result.crit else ""])
+	var damage: int = result.damage
+	# El escudo absorbe primero
+	for e in player_effects:
+		if e["type"] == "escudo" and int(e["amount"]) > 0 and damage > 0:
+			var absorbed := mini(int(e["amount"]), damage)
+			e["amount"] = int(e["amount"]) - absorbed
+			damage -= absorbed
+			_log("El escudo absorbe %d" % absorbed)
+	player_effects = player_effects.filter(func(e): return e["type"] != "escudo" or int(e["amount"]) > 0)
+	if damage > 0:
+		CharacterStats.take_damage(damage)
+		_play_player("hurt")
+		_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
+		_log("%s te hace %d de daño%s" % [_enemy_name(), damage, " (crítico)" if result.crit else ""])
+	# Espinas: le devolvés parte del golpe
+	var thorns := _effect_total(player_effects, "espinas")
+	if thorns > 0 and result.damage > 0:
+		var back := maxi(1, int(result.damage * thorns / 100.0))
+		enemy_current_hp = max(0, enemy_current_hp - back)
+		_animate_bar(enemy_health_bar, enemy_current_hp)
+		await get_tree().create_timer(0.3).timeout
+		_log("Le devolvés %d de daño" % back)
 	match _enemy_trait():
 		"poison_attack":
-			player_poison = {"damage": maxi(1, int(_get_enemy_attack() * current_enemy.trait_value / 100.0)), "turns": ENEMY_POISON_TURNS}
+			if damage > 0:
+				_add_effect(player_effects, "envenenado", maxi(1, int(_get_enemy_attack() * current_enemy.trait_value / 100.0)), ENEMY_POISON_TURNS, "enemigo")
 		"tp_steal":
 			var stolen := mini(CharacterStats.current_tp, current_enemy.trait_value)
 			if stolen > 0:
 				CharacterStats.consume_tp(stolen)
 				_log("%s te roba %d PT" % [_enemy_name(), stolen])
+	_refresh_status_labels()
 	update_hud(true)
 
 # El Héroe despierta frente al jefe final si llegaste sin cambiar nunca de clase

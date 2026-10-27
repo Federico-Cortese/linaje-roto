@@ -529,36 +529,176 @@ func get_skill_damage(skill: Dictionary) -> int:
 		base *= _pct("magic_pct")
 	return maxi(1, int(base))
 
-# Efectos que no hacen daño: se aplican sobre uno mismo
-const SUPPORT_EFFECTS: Array[String] = ["buff_atk", "buff_def", "buff_atk_def", "heal", "mp_restore", "buff_magic", "buff_evasion", "buff_crit", "buff_evasion_crit"]
+# --- TIPOS DE HABILIDAD Y EFECTOS ---
+# category: ofensiva | estado | potenciacion | recuperacion
+#   ofensiva: el Poder es el daño; los efectos usan su propio valor.
+#   estado / potenciacion / recuperacion: el Poder es el valor del PRIMER efecto.
+const CATEGORY_LABELS: Dictionary = {"ofensiva": "Ofensiva", "estado": "Efecto de estado", "potenciacion": "Potenciación", "recuperacion": "Recuperación"}
 
-func is_support_skill(skill: Dictionary) -> bool:
-	return SUPPORT_EFFECTS.has(str(skill.get("effect_type", "none")))
+# Efectos que el combate entiende. target: enemy (estado sobre el enemigo), self (mejora tuya con turnos),
+# instant (al momento) y hit (modifica el golpe).
+const EFFECTS: Dictionary = {
+	"veneno": {"name": "Veneno", "target": "enemy"},
+	"quemadura": {"name": "Quemadura", "target": "enemy"},
+	"sangrado": {"name": "Sangrado", "target": "enemy"},
+	"vampirico": {"name": "Maldición vampírica", "target": "enemy"},
+	"debilitado": {"name": "Debilitado", "target": "enemy"},
+	"quebrado": {"name": "Quebrado", "target": "enemy"},
+	"ralentizado": {"name": "Ralentizado", "target": "enemy"},
+	"marcado": {"name": "Marcado", "target": "enemy"},
+	"cegado": {"name": "Cegado", "target": "enemy"},
+	"aturdir": {"name": "Aturdido", "target": "enemy"},
+	"fuerza": {"name": "Fuerza", "target": "self"},
+	"poder_arcano": {"name": "Poder arcano", "target": "self"},
+	"guardia": {"name": "Guardia", "target": "self"},
+	"evasion": {"name": "Evasión", "target": "self"},
+	"critico": {"name": "Crítico", "target": "self"},
+	"furia": {"name": "Furia", "target": "self"},
+	"regeneracion": {"name": "Regeneración", "target": "self"},
+	"flujo_mana": {"name": "Flujo de maná", "target": "self"},
+	"escudo": {"name": "Escudo", "target": "self"},
+	"espinas": {"name": "Espinas", "target": "self"},
+	"contraataque": {"name": "Contraataque", "target": "self"},
+	"curar": {"name": "Curar", "target": "instant"},
+	"restaurar_mp": {"name": "Maná", "target": "instant"},
+	"purificar": {"name": "Purificar", "target": "instant"},
+	"robo_vida": {"name": "Robo de vida", "target": "hit"},
+	"robo_mana": {"name": "Robo de maná", "target": "hit"},
+	"perforante": {"name": "Perforante", "target": "hit"},
+	"ejecucion": {"name": "Ejecución", "target": "hit"},
+	"critico_seguro": {"name": "Siempre crítico", "target": "hit"},
+	"certero": {"name": "Certero", "target": "hit"},
+	"hibrido": {"name": "Híbrido", "target": "hit"},
+	"consumir_pt": {"name": "Gasta PT", "target": "hit"},
+	"botin": {"name": "Botín", "target": "hit"},
+}
+# Topes para que nada se rompa
+const CAP_PERCENT: Dictionary = {"debilitado": 60, "quebrado": 80, "guardia": 70, "aturdir": 90, "cegado": 60, "sangrado": 8}
+const EXECUTE_HP_RATIO: float = 0.35
 
-# Texto corto del efecto para la UI (detalle de habilidad, menú de combate)
-func describe_skill_effect(skill: Dictionary) -> String:
-	var power := get_skill_effect_power(skill)
-	var turns := int(skill.get("effect_turns", 0))
-	var value := int(skill.get("effect_value", 0))
-	var hits := maxi(1, int(skill.get("hits", 1)))
+func get_skill_category(skill: Dictionary) -> String:
+	var c := str(skill.get("category", ""))
+	if CATEGORY_LABELS.has(c):
+		return c
+	# Habilidades viejas sin categoría
 	match str(skill.get("effect_type", "none")):
-		"multi_hit": return "%d golpes" % hits
-		"debuff_def": return "-%d defensa enemiga por %d turnos" % [power, turns]
-		"debuff_atk": return "-%d ataque enemigo por %d turnos" % [power, turns]
-		"buff_atk": return "+%d ataque por %d turnos" % [power, turns]
-		"buff_def": return "+%d defensa por %d turnos" % [power, turns]
-		"buff_atk_def": return "+%d ataque y defensa por %d turnos" % [power, turns]
-		"heal": return "Cura %d de vida" % (power * 2)
-		"poison": return "Veneno: %d de daño por turno, %d turnos" % [maxi(1, power / 2), turns]
-		"stun": return "%d%% de aturdir" % value
-		"lifesteal": return "Roba el %d%% del daño como vida" % value
-		"mana_drain": return "Recuperás maná: %d%% del daño" % get_skill_effect_value(skill)
-		"mp_restore": return "Recupera %d de maná" % get_mp_restore_amount(skill)
-		"buff_magic": return "+%d%% de daño mágico por %d turnos" % [get_skill_effect_value(skill), turns]
-		"buff_evasion": return "+%d%% de evasión por %d turnos" % [get_skill_effect_value(skill), turns]
-		"buff_crit": return "+%d%% de crítico por %d turnos" % [get_skill_effect_value(skill), turns]
-		"buff_evasion_crit": return "+%d%% de evasión y crítico por %d turnos" % [get_skill_effect_value(skill), turns]
-	return "Solo daño" if hits <= 1 else "%d golpes" % hits
+		"buff_atk", "buff_def", "buff_atk_def", "buff_magic", "buff_evasion", "buff_crit", "buff_evasion_crit":
+			return "potenciacion"
+		"heal", "mp_restore":
+			return "recuperacion"
+	return "ofensiva"
+
+# Lista de efectos de la habilidad. Si no es ofensiva, el primero toma su valor del Poder.
+func get_skill_effects(skill: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var raw = skill.get("effects", [])
+	if raw is Array:
+		for e in raw:
+			if e is Dictionary and EFFECTS.has(str(e.get("type", ""))):
+				result.append({"type": str(e["type"]), "value": int(e.get("value", 0)), "turns": int(e.get("turns", 0))})
+	if result.is_empty():
+		result = _legacy_effects(skill)
+	if not result.is_empty() and get_skill_category(skill) != "ofensiva":
+		result[0]["value"] = int(skill.get("power", result[0]["value"]))
+	return result
+
+func _legacy_effects(skill: Dictionary) -> Array[Dictionary]:
+	var v := int(skill.get("effect_value", 0))
+	var t := int(skill.get("effect_turns", 0))
+	var p := int(skill.get("power", 0))
+	var map := {
+		"debuff_def": [["quebrado", 20, t]], "debuff_atk": [["debilitado", 20, t]],
+		"buff_atk": [["fuerza", p, t]], "buff_def": [["guardia", p, t]], "buff_atk_def": [["fuerza", p, t], ["guardia", p, t]],
+		"buff_magic": [["poder_arcano", v, t]], "buff_evasion": [["evasion", v, t]], "buff_crit": [["critico", v, t]],
+		"buff_evasion_crit": [["evasion", v, t], ["critico", v, t]], "heal": [["curar", 25, 0]], "mp_restore": [["restaurar_mp", v, 0]],
+		"poison": [["veneno", maxi(1, p / 2), t]], "stun": [["aturdir", v, maxi(1, t)]], "lifesteal": [["robo_vida", v, 0]], "mana_drain": [["robo_mana", v, 0]],
+	}
+	var result: Array[Dictionary] = []
+	for e in map.get(str(skill.get("effect_type", "none")), []):
+		result.append({"type": e[0], "value": e[1], "turns": e[2]})
+	return result
+
+# Las que no pegan se resuelven sin tirada de daño
+func is_support_skill(skill: Dictionary) -> bool:
+	return get_skill_category(skill) != "ofensiva"
+
+# Valor final de un efecto, mejorado por el nivel de la habilidad (y la estadística en daños por turno y escudos)
+func get_effect_amount(skill: Dictionary, effect: Dictionary) -> int:
+	var mult := get_skill_multiplier(str(skill.get("id", "")))
+	var stat := get_stat_value(str(skill.get("scaling_stat", "fuerza")))
+	var v := float(effect.get("value", 0))
+	var amount: float
+	match str(effect.get("type", "")):
+		"veneno", "vampirico":
+			amount = (v + stat * 0.3) * mult
+		"quemadura":
+			amount = (v + stat * 0.25) * mult
+		"escudo":
+			amount = (v + stat * 1.5) * mult
+		_:
+			amount = v * mult
+	var t := str(effect.get("type", ""))
+	if CAP_PERCENT.has(t):
+		amount = minf(amount, CAP_PERCENT[t])
+	return maxi(0, int(round(amount)))
+
+func get_mp_restore_amount(skill: Dictionary) -> int:
+	for e in get_skill_effects(skill):
+		if e["type"] == "restaurar_mp":
+			return maxi(1, int(get_max_mp() * get_effect_amount(skill, e) / 100.0))
+	return 0
+
+# Texto de un efecto ya calculado (para la UI y el registro de combate)
+func describe_effect(skill: Dictionary, e: Dictionary) -> String:
+	var a := get_effect_amount(skill, e)
+	var turns := int(e.get("turns", 0))
+	var tt := (" · %d t" % turns) if turns > 0 else ""
+	match str(e["type"]):
+		"veneno": return "Veneno %d/turno%s" % [a, tt]
+		"quemadura": return "Quemadura %d/turno, sin regenerar%s" % [a, tt]
+		"sangrado": return "Sangrado %d%% de su vida/turno%s" % [a, tt]
+		"vampirico": return "Le roba %d de vida/turno%s" % [a, tt]
+		"debilitado": return "Debilitado -%d%% de ataque%s" % [a, tt]
+		"quebrado": return "Quebrado -%d%% de defensa%s" % [a, tt]
+		"ralentizado": return "Ralentizado -%d de evasión%s" % [a, tt]
+		"marcado": return "Marcado +%d%% de daño recibido%s" % [a, tt]
+		"cegado": return "Cegado: falla %d%% más%s" % [a, tt]
+		"aturdir": return "%d%% de aturdir%s" % [a, tt]
+		"fuerza": return "+%d%% de daño físico%s" % [a, tt]
+		"poder_arcano": return "+%d%% de daño mágico%s" % [a, tt]
+		"guardia": return "-%d%% de daño recibido%s" % [a, tt]
+		"evasion": return "+%d de evasión%s" % [a, tt]
+		"critico": return "+%d de crítico%s" % [a, tt]
+		"furia": return "+%d%% de daño, pero recibís +%d%%%s" % [a, a / 2, tt]
+		"regeneracion": return "Recuperás %d%% de vida/turno%s" % [a, tt]
+		"flujo_mana": return "Recuperás %d%% de maná/turno%s" % [a, tt]
+		"escudo": return "Escudo de %d%s" % [a, tt]
+		"espinas": return "Devolvés el %d%% del daño%s" % [a, tt]
+		"contraataque": return "Al esquivar contraatacás (%d%%)%s" % [a, tt]
+		"curar": return "Cura %d de vida" % int(get_max_hp() * a / 100.0)
+		"restaurar_mp": return "Recupera %d de maná" % int(get_max_mp() * a / 100.0)
+		"purificar": return "Quita veneno y males"
+		"robo_vida": return "Roba el %d%% del daño como vida" % a
+		"robo_mana": return "Roba el %d%% del daño como maná" % a
+		"perforante": return "Ignora el %d%% de la defensa" % a
+		"ejecucion": return "+%d%% si le queda poca vida" % a
+		"critico_seguro": return "Siempre es crítico"
+		"certero": return "No puede fallar"
+		"hibrido": return "Suma tu Mente al daño"
+		"consumir_pt": return "Gasta todos tus PT: +%d%% de daño cada 100 PT" % a
+		"botin": return "+%d%% de oro si lo mata" % a
+	return str(e["type"])
+
+func describe_skill_effect(skill: Dictionary) -> String:
+	var parts: Array[String] = []
+	var hits := maxi(1, int(skill.get("hits", 1)))
+	if hits > 1:
+		parts.append("%d golpes" % hits)
+	for e in get_skill_effects(skill):
+		parts.append(describe_effect(skill, e))
+	if parts.is_empty():
+		return "Solo daño"
+	return "  ·  ".join(parts)
 
 # Requisitos de una habilidad: nivel de su rama y, si es exclusiva, pertenecer a esa clase (o haberla sido)
 func get_skill_lock_reason(skill: Dictionary) -> String:
@@ -573,19 +713,6 @@ func get_skill_lock_reason(skill: Dictionary) -> String:
 
 func can_use_skill(skill: Dictionary) -> bool:
 	return not skill.is_empty() and get_skill_lock_reason(skill) == ""
-
-# Potencia de buffs/debuffs: (poder base + estadística de escalado x 0.5) x nivel de habilidad.
-# Valor porcentual del efecto (evasión, crítico, % de maná...) mejorado por el nivel de la habilidad
-func get_skill_effect_value(skill: Dictionary) -> int:
-	return int(round(int(skill.get("effect_value", 0)) * get_skill_multiplier(str(skill.get("id", "")))))
-
-func get_mp_restore_amount(skill: Dictionary) -> int:
-	return maxi(1, int(get_max_mp() * get_skill_effect_value(skill) / 100.0))
-
-func get_skill_effect_power(skill: Dictionary) -> int:
-	var skill_id: String = skill.get("id", "")
-	var stat := get_stat_value(skill.get("scaling_stat", "fuerza"))
-	return maxi(1, int((int(skill.get("power", 0)) + stat * 0.5) * get_skill_multiplier(skill_id)))
 
 # Registra un uso; al llegar a USES_PER_SKILL_LEVEL sube de nivel y da exp a la rama.
 func register_skill_use(skill: Dictionary) -> void:
@@ -660,6 +787,8 @@ func unequip_slot(slot: String) -> void:
 		equipment_changed.emit()
 
 # --- RAMAS ---
+const MAX_BRANCH_LEVEL: int = 4
+
 func get_branch_exp_to_next(branch_level: int) -> int:
 	return branch_level + 2
 
@@ -704,8 +833,11 @@ func add_branch_exp(branch: String, amount: int) -> void:
 	if not branches.has(branch):
 		return
 	var data: Dictionary = branches[branch]
+	if int(data["level"]) >= MAX_BRANCH_LEVEL:
+		data["exp"] = 0
+		return
 	data["exp"] = int(data["exp"]) + amount
-	while int(data["exp"]) >= get_branch_exp_to_next(int(data["level"])):
+	while int(data["level"]) < MAX_BRANCH_LEVEL and int(data["exp"]) >= get_branch_exp_to_next(int(data["level"])):
 		data["exp"] = int(data["exp"]) - get_branch_exp_to_next(int(data["level"]))
 		data["level"] = int(data["level"]) + 1
 		branch_leveled_up.emit(branch, data["level"])
@@ -774,7 +906,7 @@ func load_from_dictionary(data: Dictionary) -> void:
 	for branch in BRANCHES:
 		var prefix: String = BRANCH_SAVE_PREFIX[branch]
 		branches[branch] = {
-			"level": maxi(1, int(data.get(prefix + "_level", 1))),
+			"level": clampi(int(data.get(prefix + "_level", 1)), 1, MAX_BRANCH_LEVEL),
 			"exp": int(data.get(prefix + "_exp", 0)),
 		}
 

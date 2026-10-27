@@ -26,6 +26,9 @@ func _ready() -> void:
 	GameFlow.pending_spawn = ""
 	GameFlow.pending_position = null
 	player.last_position = player.global_position
+	var moco := get_node_or_null("Objects/Moco")
+	if moco and moco.has_method("attach_to"):
+		moco.attach_to(player)
 	player.set_camera_limits(Rect2i(0, 0, map_size.x * TILE, map_size.y * TILE))
 	player.show_toast(GameFlow.get_map_name(map_id))
 

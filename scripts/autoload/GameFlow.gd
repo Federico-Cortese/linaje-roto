@@ -76,8 +76,9 @@ func finish_intro() -> void:
 	CharacterStats.set_flag("intro_done", true)
 	save_game(Vector2.ZERO)
 	pending_message = [["Moco", "¡Eh, vos! Sí, vos, el del linaje roto. Despertaste por fin."],
-		["Moco", "Soy Moco. Un slime. No, no peleo. Antes de ir al Bosque, pasá por las tiendas de la plaza y por la taberna."],
-		["Moco", "Ah, y si te acercás a alguien y tocás Hablar (o la tecla E), te habla. Así funciona la gente."]]
+		["Moco", "Soy Moco. Un slime. No, no peleo. Pero desde hoy te sigo a todos lados: alguien tiene que opinar."],
+		["Moco", "Antes de ir al Bosque, pasá por las tiendas de la plaza y por la taberna."],
+		["Moco", "Si te acercás a alguien y tocás Hablar (o la tecla E), te habla. A mí también. Así funciona la gente."]]
 	go_to_map(START_MAP, "start")
 
 func continue_game() -> void:
@@ -102,6 +103,44 @@ func go_to_map(map_id: String, spawn: String = "", position = null) -> void:
 	EncounterManager.exit_zone(EncounterManager.current_zone_id)
 	change_scene(MAPS[map_id]["scene"])
 
+# --- Moco ---
+# Lo que dice Moco cuando le hablás, según dónde estás y qué pasó
+func moco_lines() -> Array:
+	var cs := CharacterStats
+	var beat_king := cs.has_defeated("rey_gelatino")
+	var lines: Array = []
+	match current_map:
+		"raiz_baja":
+			if beat_king:
+				lines = [["Moco", "Todavía no puedo creer que le ganaste al Rey Gelatino. Yo lo intenté una vez. Bah, lo miré feo."],
+					["Moco", "Ahora que tenés un fragmento del Cáliz, en el Inventario, pestaña Evolución, vas a ver qué podés llegar a ser."]]
+			else:
+				lines = [["Moco", "Las tiendas de la plaza venden cosas para cada rama: Orvan acero, Fen varas, Nilo cosas filosas y silenciosas."],
+					["Moco", "Si volvés hecho puré, Bautista te deja dormir en la taberna. Yo duermo en un balde. Es cómodo."],
+					["Moco", "El bosque está al este. Yo te sigo. A una distancia prudente."]]
+		"bosque_susurrante":
+			if beat_king:
+				lines = [["Moco", "El bosque está más tranquilo sin el Rey. Los slimes ahora votan. Es un caos."],
+					["Moco", "Igual seguí cazando: en el Bestiario se ve cuántas veces le ganaste a cada uno."]]
+			else:
+				lines = [["Moco", "En el pasto alto salen enemigos. Por el camino estás más tranquilo."],
+					["Moco", "Si vencés muchas veces al mismo bicho, lo dominás: después les pegás más fuerte a todos los de su familia."],
+					["Moco", "Al final del camino está mi ex rey. Gordo, con corona, cero sentido del humor."]]
+		_:
+			lines = [["Moco", "Yo acá no opino. Bueno, sí. Siempre opino."]]
+	if cs.current_hp < cs.get_max_hp() * 0.35:
+		lines.push_front(["Moco", "Che, estás medio verde. Y no del lindo verde, como yo. Tomate una poción."])
+	return lines
+
+# Lo que dice Moco al volver de vencer a un jefe
+const BOSS_AFTER_LINES: Dictionary = {
+	"rey_gelatino": [
+		["Moco", "¡JA! ¡Le ganaste! ¡Al Rey Gelatino! ¡Mi ex rey!"],
+		["Moco", "Me echó por ser 'demasiado sólido'. ¿Quién es sólido ahora, Majestad? Nadie. Está desparramado."],
+		["Moco", "Ese brillo es un Fragmento del Cáliz. Guardalo bien: con fragmentos se evoluciona."],
+	],
+}
+
 func get_map_name(map_id: String) -> String:
 	return str(MAPS.get(map_id, {}).get("name", map_id))
 
@@ -115,6 +154,10 @@ func start_battle(enemy_id: String, player_position: Vector2) -> void:
 	EncounterManager.last_player_position = player_position
 	EncounterManager.return_map = current_map
 	EncounterManager.start_battle(enemy_id)
+
+func queue_boss_comment(enemy_id: String) -> void:
+	if BOSS_AFTER_LINES.has(enemy_id):
+		pending_message = BOSS_AFTER_LINES[enemy_id].duplicate()
 
 func return_from_battle() -> void:
 	var pos: Vector2 = EncounterManager.last_player_position

@@ -152,6 +152,9 @@ func _build_layers() -> void:
 	player.name = "Player"
 	player.unique_name_in_owner = true
 	objects.add_child(player)
+	var moco: Node = load("res://scenes/world/moco_follower.tscn").instantiate()
+	moco.name = "Moco"
+	objects.add_child(moco)
 	var ui := CanvasLayer.new()
 	ui.name = "UILayer"
 	ui.layer = 10
@@ -252,6 +255,15 @@ func _exit(cx: float, cy: float, h_cells: int, target_map: String, target_spawn:
 	root.add_child(e)
 	e.size = Vector2(T, h_cells * T)
 
+func _moco_trigger(cx: float, cy: float, w_cells: int, h_cells: int, id: String, lines: PackedStringArray) -> void:
+	var t: Area2D = load("res://scenes/world/moco_trigger.tscn").instantiate()
+	t.name = "MocoTrigger_" + id.to_pascal_case()
+	t.position = Vector2(cx * T + T / 2.0, cy * T + T / 2.0)
+	t.trigger_id = id
+	t.size = Vector2(w_cells * T, h_cells * T)
+	t.lines = lines
+	root.add_child(t)
+
 func _danger(x0: int, y0: int, x1: int, y1: int, zone_id: String) -> void:
 	var a := Area2D.new()
 	a.name = "Danger%d" % root.get_child_count()
@@ -330,11 +342,6 @@ func _build_town() -> void:
 	_npc("Orvan", "npc_orvan_frames.tres", 34, 14, {"npc_name": "Maese Orvan", "action": "shop", "shop_id": "forja_orvan", "interact_label": "Comprar"})
 	_npc("Fen", "npc_fen_frames.tres", 35, 25, {"npc_name": "Fen", "action": "shop", "shop_id": "torre_fen", "interact_label": "Comprar"})
 	_npc("Nilo", "npc_nilo_frames.tres", 13, 27, {"npc_name": "Nilo", "action": "shop", "shop_id": "callejon_nilo", "interact_label": "Comprar", "facing": "left"})
-	_npc("Moco", "moco_frames.tres", 42, 15, {"npc_name": "Moco", "action": "talk", "lines": PackedStringArray([
-		"Ese es el Bosque Susurrante. Slimes, hongos que saltan y un lobo con sarna. Encantador.",
-		"En el pasto alto aparecen enemigos. Por el camino, no tanto.",
-		"Al fondo vive el Rey Gelatino, mi ex rey. Me echó por ser 'demasiado sólido'. Si lo vencés, me reiría mucho.",
-		"Consejo de slime: comprá pociones. Y si te ponés un arma de tu rama, pega más."])})
 	_npc("Guardia", "npc_guardia_frames.tres", 43, 19, {"npc_name": "Guardia", "action": "talk", "facing": "left", "lines": PackedStringArray([
 		"Los soldados de la Casa Pura andan revisando aldeas. Buscan 'marginados'.",
 		"Vos tenés cara de mozo de cuadra, nada más. ¿No? Bueno."])})
@@ -408,8 +415,11 @@ func _build_forest() -> void:
 		"npc_name": "Rey Gelatino", "action": "battle", "enemy_id": "rey_gelatino", "interact_label": "Enfrentar",
 		"lines": PackedStringArray([
 			"¡¿Un marginado en MI bosque?!",
-			"Huelo a Moco en vos. Ese traidor se negó a pelear por su rey.",
-			"¡Preparate para ser absorbido!"])})
+			"Moco|Hola, Majestad. Lindo día. ¿Esa corona es nueva? Parece de plástico.",
+			"¡¿MOCO?! ¡Desterrado! ¡Traidor! ¡Demasiado sólido!",
+			"Moco|Prefiero sólido que gelatinoso por dentro. Y por fuera. Y en la personalidad.",
+			"¡Cuando termine con tu amigo, te voy a absorber a vos también!",
+			"Moco|Dale, que yo hago de público. Ah, y apuntale a la panza: ahí no tiene corona."])})
 	boss.sprite_offset = Vector2(0, -12)
 	boss.collision_size = Vector2(24, 10)
 	_prop("signpost", 42, 9, Vector2(6, 4))
@@ -439,6 +449,15 @@ func _build_forest() -> void:
 	_scatter("rock", 10, Vector2(12, 6))
 	_scatter("bush", 14, Vector2(12, 6))
 
+	_moco_trigger(4, 20, 2, 5, "bosque_entrada", PackedStringArray([
+		"Moco|Ah, el Bosque Susurrante. Huele a hongo y a gente que no se baña.",
+		"Moco|Los árboles susurran. Mayormente chismes. Dicen que tenés el linaje roto. No les hagas caso. Bueno, un poco sí.",
+		"Moco|En el pasto alto salen bichos. Yo me quedo atrás, por estrategia. No por miedo."]))
+	_moco_trigger(44, 13, 3, 3, "rey_cerca", PackedStringArray([
+		"Moco|Esperá, esperá. ¿Ves esa mancha verde con corona allá arriba?",
+		"Moco|Ese es el Rey Gelatino. Mi ex rey. Me echó del reino por ser 'demasiado sólido'.",
+		"Moco|Yo le dije que la solidez es una virtud. Me tiró por la ventana. No había ventana. La hizo.",
+		"Moco|Si lo vencés, prometo no opinar por un día entero. Mentira. Pero va a ser lindo verlo."]))
 	_spawn("start", 2, 20)
 	_spawn("from_town", 2, 20)
 	_exit(0, 20, 5, "raiz_baja", "from_forest")

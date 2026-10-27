@@ -218,5 +218,28 @@ offset_bottom = 560.0
 theme_type_variation = &"PanelMain"
 script = ExtResource("7_85hy3")
 
+[node name="EnemyStatusLabel" type="Label" parent="UILayer" unique_id=1293929615]
+offset_left = 640.0
+offset_top = 258.0
+offset_right = 1160.0
+offset_bottom = 284.0
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="PlayerStatusLabel" type="Label" parent="UILayer" unique_id=449837631]
+offset_left = 18.0
+offset_top = 548.0
+offset_right = 438.0
+offset_bottom = 574.0
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+autowrap_mode = 3
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=950328362]
 position = Vector2(642, 359)

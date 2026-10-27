@@ -26,10 +26,11 @@ func refresh_header() -> void:
 	var level := CharacterStats.get_branch_level(branch_id)
 	var exp_now := int(CharacterStats.branches[branch_id]["exp"])
 	var exp_needed := CharacterStats.get_branch_exp_to_next(level)
-	title_label.text = "%s · Nv %d" % [title, level]
-	exp_bar.max_value = exp_needed
-	exp_bar.value = exp_now
-	exp_bar.tooltip_text = "%d / %d puntos de rama (cada nivel que sube una habilidad suma 1)" % [exp_now, exp_needed]
+	var maxed := level >= CharacterStats.MAX_BRANCH_LEVEL
+	title_label.text = "%s · Nv %d%s" % [title, level, " (máx.)" if maxed else ""]
+	exp_bar.max_value = 1 if maxed else exp_needed
+	exp_bar.value = 1 if maxed else exp_now
+	exp_bar.tooltip_text = "Rama al máximo" if maxed else "%d / %d puntos de rama (cada nivel que sube una habilidad suma 1)" % [exp_now, exp_needed]
 
 # Arma las filas (una por nivel de rama requerido, las iniciales al fondo)
 func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
