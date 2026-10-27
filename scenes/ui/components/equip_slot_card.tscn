@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/EquipSlotCard.gd" id="1_u1j7n"]
+
+[node name="EquipSlotCard" type="Button" unique_id=2019234728]
+custom_minimum_size = Vector2(0, 68)
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("1_u1j7n")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1175222168]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="Margin" unique_id=853595340]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="ItemIcon" type="TextureRect" parent="Margin/HBox" unique_id=1277508085]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Margin/HBox" unique_id=554635740]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="SlotName" type="Label" parent="Margin/HBox/Texts" unique_id=605400862]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 12
+text = "Espacio"
+text_overrun_behavior = 3
+
+[node name="ItemName" type="Label" parent="Margin/HBox/Texts" unique_id=440510356]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Vacío"
+text_overrun_behavior = 3
+
+[node name="SelectedFrame" type="Panel" parent="." unique_id=763925582]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"PanelFrameSelected"

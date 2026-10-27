@@ -22,10 +22,21 @@ var classes: Dictionary = {}
 func set_items(new_items: Array) -> void:
 	items = new_items
 	emit_signal("items_updated")
+	# Los bonus del equipo salen del catálogo
+	if CharacterStats:
+		CharacterStats.stats_changed.emit()
 
-func get_item_by_id(item_id: int) -> Dictionary:
+func get_item_by_id(item_id: String) -> Dictionary:
 	for item in items:
-		if int(item.get("id", -1)) == item_id:
+		if item is Dictionary and str(item.get("id", "")) == item_id:
+			return item
+	return {}
+
+# Las partidas viejas guardaban los ítems por nombre
+func find_item_by_name(item_name: String) -> Dictionary:
+	var wanted := item_name.strip_edges().to_lower()
+	for item in items:
+		if item is Dictionary and str(item.get("name", "")).strip_edges().to_lower() == wanted:
 			return item
 	return {}
 

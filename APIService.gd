@@ -84,7 +84,7 @@ func _on_items_completed(result, response_code, headers, body, http_node):
 		if json.parse(body.get_string_from_utf8()) == OK:
 			var items_data = json.get_data()
 			print("APIService: Catálogo de ítems obtenido correctamente")
-			items_loaded.emit(items_data)
+			items_loaded.emit(items_data if items_data is Array else [])
 	else:
 		print("APIService: Error al obtener catálogo de ítems. Código:", response_code)
 		

@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/SkillTreePanel.gd" id="1_vqedt"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/slot_card.tscn" id="2_er433"]
+[ext_resource type="Script" path="res://scripts/ui/components/SlotCard.gd" id="3_eun2n"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/branch_column.tscn" id="4_rue2i"]
+[ext_resource type="Script" path="res://scripts/ui/components/BranchColumn.gd" id="5_2ecxj"]
+
+[node name="SkillTreePanel" type="VBoxContainer" unique_id=405388321]
+visible = false
+theme_override_constants/separation = 8
+script = ExtResource("1_vqedt")
+
+[node name="SlotsBox" type="HBoxContainer" parent="." unique_id=1194611169]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Slot_basic" type="Button" parent="SlotsBox" unique_id=1300684715 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+
+[node name="Slot_technique_1" type="Button" parent="SlotsBox" unique_id=2088261902 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_1"
+label_text = "Técnica 1"
+
+[node name="Slot_technique_2" type="Button" parent="SlotsBox" unique_id=357733398 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_2"
+label_text = "Técnica 2"
+
+[node name="Slot_technique_3" type="Button" parent="SlotsBox" unique_id=927529582 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_3"
+label_text = "Técnica 3"
+
+[node name="Slot_technique_4" type="Button" parent="SlotsBox" unique_id=1742991192 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_4"
+label_text = "Técnica 4"
+
+[node name="Slot_magic_1" type="Button" parent="SlotsBox" unique_id=1964494005 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "magic_1"
+label_text = "Magia 1"
+
+[node name="Slot_magic_2" type="Button" parent="SlotsBox" unique_id=198253610 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "magic_2"
+label_text = "Magia 2"
+
+[node name="Slot_magic_3" type="Button" parent="SlotsBox" unique_id=1580305894 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "magic_3"
+label_text = "Magia 3"
+
+[node name="Slot_magic_4" type="Button" parent="SlotsBox" unique_id=1218998939 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "magic_4"
+label_text = "Magia 4"
+
+[node name="Columns" type="HBoxContainer" parent="." unique_id=946161372]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="ColGuerrero" type="PanelContainer" parent="Columns" unique_id=1444144333 instance=ExtResource("4_rue2i")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("5_2ecxj")
+
+[node name="ColMago" type="PanelContainer" parent="Columns" unique_id=1037971979 instance=ExtResource("4_rue2i")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("5_2ecxj")
+branch_id = "mago"
+title = "Mago"
+
+[node name="ColAsesino" type="PanelContainer" parent="Columns" unique_id=1449115981 instance=ExtResource("4_rue2i")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("5_2ecxj")
+branch_id = "asesino"
+title = "Asesino"
+
+[node name="DetailsPanel" type="PanelContainer" parent="." unique_id=195163985]
+custom_minimum_size = Vector2(0, 104)
+layout_mode = 2
+theme_type_variation = &"PanelDetails"
+
+[node name="VBox" type="VBoxContainer" parent="DetailsPanel" unique_id=2109270787]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailTop" type="HBoxContainer" parent="DetailsPanel/VBox" unique_id=40229956]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DetailName" type="Label" parent="DetailsPanel/VBox/DetailTop" unique_id=124698372]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+
+[node name="DetailInfo" type="Label" parent="DetailsPanel/VBox/DetailTop" unique_id=1413458607]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+
+[node name="DetailDesc" type="Label" parent="DetailsPanel/VBox" unique_id=1911761670]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="DetailStats" type="Label" parent="DetailsPanel/VBox" unique_id=1975413119]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 13
+
+[node name="DetailLock" type="Label" parent="DetailsPanel/VBox" unique_id=1966515998]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelMissing"
+theme_override_font_sizes/font_size = 14
+
+[node name="DetailActions" type="HBoxContainer" parent="DetailsPanel/VBox" unique_id=453342688]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Action1" type="Button" parent="DetailsPanel/VBox/DetailActions" unique_id=1674577847]
+visible = false
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 14
+text = "Equipar"
+
+[node name="Action2" type="Button" parent="DetailsPanel/VBox/DetailActions" unique_id=151329241]
+visible = false
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 14
+text = "Equipar"
+
+[node name="Action3" type="Button" parent="DetailsPanel/VBox/DetailActions" unique_id=1163269064]
+visible = false
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 14
+text = "Equipar"
+
+[node name="Action4" type="Button" parent="DetailsPanel/VBox/DetailActions" unique_id=1256519140]
+visible = false
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 14
+text = "Equipar"

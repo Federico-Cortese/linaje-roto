@@ -4,7 +4,8 @@ signal stats_changed
 signal tp_changed(current_tp: int)
 signal skill_leveled_up(skill_id: String, new_level: int)
 signal branch_leveled_up(branch: String, new_level: int)
-signal equipment_changed
+signal equipment_changed      # habilidades equipadas
+signal gear_changed           # ítems equipados
 signal class_changed(class_id: String)
 signal fragment_obtained(fragment_id: String)
 
@@ -101,34 +102,178 @@ var fragments: Array[String] = []
 # Progreso por habilidad: { skill_id: {"level": int, "uses": int} }
 var skill_progress: Dictionary = {}
 
-# Equipamiento
-var equip_hp: int = 0
-var equip_mp: int = 0
-var equip_attack: int = 0
-var equip_defense: int = 0
+# --- EQUIPAMIENTO ---
+# Espacio -> id del ítem puesto ("" = vacío). Los datos del ítem salen del catálogo (DataManager).
+const EQUIP_SLOTS: Array[String] = ["main_hand", "off_hand", "head", "chest", "legs", "feet", "accessory_1", "accessory_2"]
+const EQUIP_SLOT_LABELS: Dictionary = {
+	"main_hand": "Mano derecha",
+	"off_hand": "Mano izquierda",
+	"head": "Casco",
+	"chest": "Pechera",
+	"legs": "Pantalones",
+	"feet": "Botas",
+	"accessory_1": "Accesorio 1",
+	"accessory_2": "Accesorio 2",
+}
+const OFF_HAND_WEAPON_FACTOR: float = 0.5   # un arma en la mano izquierda pega la mitad
+const OFF_SCALING_FACTOR: float = 0.5       # arma usada con una habilidad de otra estadística
+
+var equipment: Dictionary = {}
+var starter_kit_received: bool = false
+var _equip_cache: Dictionary = {}
+var _equip_cache_valid: bool = false
+
+# Bonus planos del equipo (se calculan solos)
+var equip_hp: int:
+	get: return _equip_sum("hp")
+var equip_mp: int:
+	get: return _equip_sum("mp")
+var equip_defense: int:
+	get: return _equip_sum("def")
+# Ataque del equipo para el ataque básico: mano derecha completa, izquierda a la mitad
+var equip_attack: int:
+	get: return get_weapon_attack("")
 
 func _ready() -> void:
+	DataManager.items_updated.connect(_invalidate_equipment)
 	current_hp = get_max_hp()
 	current_mp = get_max_mp()
 
+func _invalidate_equipment() -> void:
+	_equip_cache_valid = false
+
+func get_equipped_item(slot: String) -> ItemData:
+	if not _equip_cache_valid:
+		_equip_cache.clear()
+		for s in EQUIP_SLOTS:
+			var item_id: String = equipment.get(s, "")
+			if item_id == "":
+				continue
+			var data: Dictionary = DataManager.get_item_by_id(item_id)
+			if not data.is_empty():
+				_equip_cache[s] = ItemData.from_dict(data)
+		_equip_cache_valid = not DataManager.items.is_empty()
+	return _equip_cache.get(slot, null)
+
+func _equip_sum(field: String) -> int:
+	var total := 0
+	for slot in EQUIP_SLOTS:
+		var item := get_equipped_item(slot)
+		if item and not (field == "atk" and item.is_weapon()):
+			total += int(item.get(field))
+	return total
+
+# Ataque que aportan las armas a una habilidad que escala con `scaling`.
+# Arma de la misma estadística: completo. De otra: la mitad. Mano izquierda: la mitad de eso.
+# scaling "" = ataque básico/genérico (no penaliza por estadística).
+func get_weapon_attack(scaling: String) -> int:
+	var wanted := _normalize_stat(scaling)
+	var total := 0.0
+	for slot in ["main_hand", "off_hand"]:
+		var item := get_equipped_item(slot)
+		if item == null or not item.is_weapon():
+			continue
+		var value := float(item.atk)
+		if wanted != "" and _normalize_stat(item.scaling_stat) != wanted:
+			value *= OFF_SCALING_FACTOR
+		if slot == "off_hand":
+			value *= OFF_HAND_WEAPON_FACTOR
+		total += value
+	return int(round(total)) + _equip_sum("atk")
+
+func _normalize_stat(stat: String) -> String:
+	return "magia" if stat == "mente" else stat
+
+func get_equip_stat_bonus(stat_name: String) -> int:
+	match _normalize_stat(stat_name):
+		"fuerza": return _equip_sum("fuerza")
+		"magia": return _equip_sum("mente")
+		"agilidad": return _equip_sum("agilidad")
+	return 0
+
+func get_total_strength() -> int:
+	return strength + get_equip_stat_bonus("fuerza")
+
+func get_total_magic() -> int:
+	return magic + get_equip_stat_bonus("magia")
+
+func get_total_agility() -> int:
+	return agility + get_equip_stat_bonus("agilidad")
+
+# Qué espacios acepta un ítem
+func get_slots_for(item: ItemData) -> Array[String]:
+	match item.equip_slot:
+		"weapon": return ["main_hand", "off_hand"]
+		"shield": return ["off_hand"]
+		"accessory": return ["accessory_1", "accessory_2"]
+		"head", "chest", "legs", "feet": return [item.equip_slot]
+	return []
+
+func get_default_slot_for(item: ItemData) -> String:
+	var slots := get_slots_for(item)
+	if slots.is_empty():
+		return ""
+	if item.equip_slot == "accessory":
+		for s in slots:
+			if equipment.get(s, "") == "":
+				return s
+	return slots[0]
+
+func get_equip_block_reason(item: ItemData, slot: String) -> String:
+	if item == null or item.is_consumable():
+		return "Ese objeto no se puede equipar."
+	if not get_slots_for(item).has(slot):
+		return "Eso no va en %s." % EQUIP_SLOT_LABELS.get(slot, slot).to_lower()
+	if level < item.required_level:
+		return "Necesitás nivel %d para usarlo." % item.required_level
+	return ""
+
+func set_equipment_slot(slot: String, item_id: String) -> void:
+	if not EQUIP_SLOTS.has(slot):
+		return
+	if item_id == "":
+		equipment.erase(slot)
+	else:
+		equipment[slot] = item_id
+	_equip_cache_valid = false
+	current_hp = mini(current_hp, get_max_hp())
+	current_mp = mini(current_mp, get_max_mp())
+	gear_changed.emit()
+	stats_changed.emit()
+
+func has_received_starter_kit() -> bool:
+	return starter_kit_received
+
+func mark_starter_kit_received() -> void:
+	starter_kit_received = true
+
+func _equipment_to_dictionary() -> Dictionary:
+	var result := {}
+	for slot in EQUIP_SLOTS:
+		if equipment.get(slot, "") != "":
+			result[slot] = equipment[slot]
+	if starter_kit_received:
+		result["starter_kit"] = "1"
+	return result
+
 # --- MÉTODOS DE CÁLCULO ---
 func get_max_hp() -> int:
-	return int((50 + (strength * 10) + equip_hp) * _pct("hp_pct"))
+	return int((50 + (get_total_strength() * 10) + equip_hp) * _pct("hp_pct"))
 
 func get_max_mp() -> int:
-	return int((20 + (magic * 8) + equip_mp) * _pct("mp_pct"))
+	return int((20 + (get_total_magic() * 8) + equip_mp) * _pct("mp_pct"))
 
 func get_attack() -> int:
-	return int(((strength * 2) + equip_attack) * _pct("atk_pct"))
+	return int(((get_total_strength() * 2) + equip_attack) * _pct("atk_pct"))
 
 func get_defense() -> int:
-	return int((int((strength * 0.5) + (agility * 0.5)) + equip_defense) * _pct("def_pct"))
+	return int((int((get_total_strength() * 0.5) + (get_total_agility() * 0.5)) + equip_defense) * _pct("def_pct"))
 
 func get_evasion() -> float:
-	return agility * 0.5 + get_passive_bonus("evasion")
+	return get_total_agility() * 0.5 + get_passive_bonus("evasion")
 
 func get_crit_chance() -> float:
-	return (agility * 0.3) + (magic * 0.1) + get_passive_bonus("crit")
+	return (get_total_agility() * 0.3) + (get_total_magic() * 0.1) + get_passive_bonus("crit")
 
 # --- CLASES Y PASIVAS ---
 # Linaje de la clase actual: [clase actual, padre, abuelo, ...]
@@ -238,10 +383,19 @@ func evolve_to(class_id: String) -> bool:
 	stats_changed.emit()
 	return true
 
+# Valor total (base + equipo) de una estadística
 func get_stat_value(stat_name: String) -> int:
 	match stat_name:
 		"fuerza":
-			return strength
+			return get_total_strength()
+		"magia", "mente":
+			return get_total_magic()
+		"agilidad":
+			return get_total_agility()
+	return get_total_strength()
+
+func get_base_stat_value(stat_name: String) -> int:
+	match stat_name:
 		"magia", "mente":
 			return magic
 		"agilidad":
@@ -281,14 +435,14 @@ func get_skill_multiplier(skill_id: String) -> float:
 	return 1.0 + SKILL_LEVEL_BONUS * (get_skill_level(skill_id) - 1)
 
 # Daño bruto de una habilidad: (poder base + estadística de escalado x 1.5) x nivel de habilidad.
-# Las físicas (básico/técnica) suman además el ataque del equipamiento.
+# Suma el ataque de las armas: completo si el arma escala con la misma estadística, la mitad si no.
 func get_skill_damage(skill: Dictionary) -> int:
 	var skill_id: String = skill.get("id", "")
-	var stat := get_stat_value(skill.get("scaling_stat", "fuerza"))
+	var scaling: String = skill.get("scaling_stat", "fuerza")
+	var stat := get_stat_value(scaling)
 	var base := (int(skill.get("power", 0)) + stat * 1.5) * get_skill_multiplier(skill_id)
-	if skill.get("skill_type", "") != "magia":
-		base += equip_attack
-	else:
+	base += get_weapon_attack(scaling)
+	if skill.get("skill_type", "") == "magia":
 		base *= _pct("magic_pct")
 	return maxi(1, int(base))
 
@@ -564,6 +718,18 @@ func load_from_dictionary(data: Dictionary) -> void:
 					"uses": maxi(0, int(entry.get("use_count", 0))),
 				}
 
+	# Equipo puesto (si el server no lo mandó, se deja como está)
+	var saved_equipment = data.get("equipment", null)
+	if saved_equipment is Dictionary:
+		equipment.clear()
+		for slot in EQUIP_SLOTS:
+			var item_id = saved_equipment.get(slot, "")
+			if item_id is String and item_id != "":
+				equipment[slot] = item_id
+		starter_kit_received = saved_equipment.has("starter_kit") or not equipment.is_empty()
+		_equip_cache_valid = false
+		gear_changed.emit()
+
 	# Recalcular la experiencia requerida según el nivel cargado
 	xp_to_next_level = 100
 	for i in range(1, level):
@@ -592,6 +758,7 @@ func to_dictionary() -> Dictionary:
 		"current_tp": current_tp,
 		"skill_progress": _skill_progress_to_array(),
 		"fragments": fragments.duplicate(),
+		"equipment": _equipment_to_dictionary(),
 	}.merged(_equipped_to_dictionary())
 
 func _skill_progress_to_array() -> Array:
@@ -623,6 +790,9 @@ func reset_to_defaults() -> void:
 		branches[branch] = {"level": 1, "exp": 0}
 	skill_progress.clear()
 	fragments.clear()
+	equipment.clear()
+	starter_kit_received = false
+	_equip_cache_valid = false
 	current_tp = 0
 	
 	xp_to_next_level = 100

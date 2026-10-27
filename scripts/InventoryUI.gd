@@ -1,6 +1,10 @@
 extends CanvasLayer
 
-## Inventario y personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
+## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
+##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución
+
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
@@ -25,6 +29,8 @@ const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 @onready var item_name: Label = %ItemName
 @onready var item_desc: Label = %ItemDesc
 @onready var btn_use: Button = %BtnUse
+@onready var tabs: TabContainer = %Tabs
+@onready var evolution_panel = %Evolucion
 
 var selected_index: int = -1
 var _slots: Array = []
@@ -33,9 +39,10 @@ func _ready() -> void:
 	add_to_group("inventory_ui")
 	root.visible = false
 	btn_close.pressed.connect(_close)
-	btn_use.pressed.connect(func():
-		if selected_index >= 0:
-			InventoryManager.use_item(selected_index))
+	btn_use.pressed.connect(_on_use_pressed)
+	for i in TAB_TITLES.size():
+		tabs.set_tab_title(i, TAB_TITLES[i])
+	evolution_panel.evolved.connect(func(_id): update_ui())
 
 	# Las casillas se crean una sola vez; después solo se actualizan
 	for i in InventoryManager.max_slots:
@@ -46,6 +53,7 @@ func _ready() -> void:
 
 	CharacterStats.stats_changed.connect(update_ui)
 	CharacterStats.tp_changed.connect(func(_tp): update_ui())
+	CharacterStats.gear_changed.connect(update_ui)
 	InventoryManager.inventory_updated.connect(update_ui)
 
 func _input(event: InputEvent) -> void:
@@ -60,8 +68,15 @@ func toggle_menu() -> void:
 	else:
 		_open()
 
+# Abre el menú directo en una pestaña (ej. open_tab(Tab.HABILIDADES))
+func open_tab(tab: int) -> void:
+	if not root.visible:
+		_open()
+	tabs.current_tab = tab
+
 func _open() -> void:
 	selected_index = -1
+	evolution_panel.hide_message()
 	update_ui()
 	root.visible = true
 	get_tree().paused = true
@@ -147,17 +162,28 @@ func _refresh_details() -> void:
 	item_name.text = "%s  ·  x%d" % [item.name, int(slot["quantity"])]
 	item_name.theme_type_variation = &""
 
-	var effects: Array[String] = []
-	if item.heal_amount > 0:
-		effects.append("+%d Vida" % item.heal_amount)
-	if item.mana_amount > 0:
-		effects.append("+%d Maná" % item.mana_amount)
-	item_desc.text = item.description if item.description != "" else "Sin descripción."
-	if not effects.is_empty():
-		item_desc.text += "  (%s)" % ", ".join(effects)
+	item_desc.text = item.get_summary() if item.get_summary() != "" else "Sin descripción."
+	btn_use.visible = true
+
+	if item.is_equippable():
+		var target: String = CharacterStats.get_default_slot_for(item)
+		var reason: String = CharacterStats.get_equip_block_reason(item, target)
+		btn_use.text = "Equipar" if reason == "" else reason
+		btn_use.disabled = reason != ""
+		btn_use.tooltip_text = "Se pone en %s. Para elegir otra mano o accesorio usá la pestaña Equipo." % CharacterStats.EQUIP_SLOT_LABELS.get(target, target)
+		return
 
 	var full_hp := CharacterStats.current_hp >= CharacterStats.get_max_hp()
 	var full_mp := CharacterStats.current_mp >= CharacterStats.get_max_mp()
-	btn_use.visible = true
-	btn_use.disabled = (item.heal_amount <= 0 or full_hp) and (item.mana_amount <= 0 or full_mp)
+	btn_use.text = "Usar"
+	btn_use.disabled = (item.hp <= 0 or full_hp) and (item.mp <= 0 or full_mp)
 	btn_use.tooltip_text = "Ya estás al máximo" if btn_use.disabled else ""
+
+func _on_use_pressed() -> void:
+	if selected_index < 0 or selected_index >= InventoryManager.items.size():
+		return
+	var item: ItemData = InventoryManager.items[selected_index]["item"]
+	InventoryManager.use_item(selected_index)
+	if item.is_equippable():
+		selected_index = -1
+		update_ui()

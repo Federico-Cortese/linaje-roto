@@ -1,8 +1,125 @@
 class_name ItemData
 extends Resource
 
+# Un ítem del catálogo (tabla items del backoffice).
+# equip_slot: none | weapon | shield | head | chest | legs | feet | accessory
+# En consumibles (equip_slot = none) hp/mp son lo que recuperan; en equipables, bonus al máximo.
+
+const SLOT_LABELS: Dictionary = {
+	"weapon": "Arma",
+	"shield": "Escudo",
+	"head": "Casco",
+	"chest": "Pechera",
+	"legs": "Pantalones",
+	"feet": "Botas",
+	"accessory": "Accesorio",
+}
+const SCALING_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "agilidad": "Agilidad"}
+
+@export var id: String = ""
 @export var name: String = "Objeto"
 @export var icon: Texture2D
 @export var description: String = ""
-@export var heal_amount: int = 0
-@export var mana_amount: int = 0
+@export var type_name: String = ""
+@export var value: int = 0
+@export var equip_slot: String = "none"
+@export var scaling_stat: String = ""
+@export var required_level: int = 1
+@export var atk: int = 0
+@export var def: int = 0
+@export var fuerza: int = 0
+@export var mente: int = 0
+@export var agilidad: int = 0
+@export var hp: int = 0
+@export var mp: int = 0
+
+# Compatibilidad con el código viejo de pociones
+var heal_amount: int:
+	get: return hp if is_consumable() else 0
+	set(v): hp = v
+var mana_amount: int:
+	get: return mp if is_consumable() else 0
+	set(v): mp = v
+
+static var _icon_cache: Dictionary = {}
+
+static func from_dict(d: Dictionary) -> ItemData:
+	var item := ItemData.new()
+	item.id = str(d.get("id", ""))
+	item.name = str(d.get("name", "Objeto"))
+	item.description = _str_or_empty(d.get("description"))
+	item.value = int(d.get("value", 0))
+	item.equip_slot = _str_or_empty(d.get("equip_slot"))
+	if item.equip_slot == "":
+		item.equip_slot = "none"
+	item.scaling_stat = _str_or_empty(d.get("scaling_stat"))
+	item.required_level = maxi(1, int(d.get("required_level", 1)))
+	for f in ["atk", "def", "fuerza", "mente", "agilidad", "hp", "mp"]:
+		item.set(f, int(d.get(f, 0)))
+	item.icon = _decode_icon(item.id, _str_or_empty(d.get("image")))
+	return item
+
+static func _str_or_empty(v) -> String:
+	return "" if v == null else str(v)
+
+# Las imágenes del backoffice vienen como data URL en base64
+static func _decode_icon(item_id: String, data_url: String) -> Texture2D:
+	if data_url == "":
+		return null
+	if _icon_cache.has(item_id):
+		return _icon_cache[item_id]
+	var comma := data_url.find(",")
+	var b64 := data_url.substr(comma + 1) if comma >= 0 else data_url
+	var bytes := Marshalls.base64_to_raw(b64)
+	var img := Image.new()
+	var err := ERR_FILE_UNRECOGNIZED
+	if data_url.contains("image/png"):
+		err = img.load_png_from_buffer(bytes)
+	elif data_url.contains("image/jpeg") or data_url.contains("image/jpg"):
+		err = img.load_jpg_from_buffer(bytes)
+	elif data_url.contains("image/webp"):
+		err = img.load_webp_from_buffer(bytes)
+	else:
+		err = img.load_png_from_buffer(bytes)
+	var tex: Texture2D = ImageTexture.create_from_image(img) if err == OK else null
+	_icon_cache[item_id] = tex
+	return tex
+
+func is_consumable() -> bool:
+	return equip_slot == "none" or equip_slot == ""
+
+func is_equippable() -> bool:
+	return not is_consumable()
+
+func is_weapon() -> bool:
+	return equip_slot == "weapon"
+
+func get_slot_label() -> String:
+	return SLOT_LABELS.get(equip_slot, "Objeto")
+
+# Líneas cortas de bonus para mostrar en la interfaz
+func get_bonus_lines() -> Array[String]:
+	var lines: Array[String] = []
+	if is_consumable():
+		if hp > 0: lines.append("Recupera %d de vida" % hp)
+		if mp > 0: lines.append("Recupera %d de maná" % mp)
+		return lines
+	if atk > 0: lines.append("Ataque +%d" % atk)
+	if def > 0: lines.append("Defensa +%d" % def)
+	if fuerza > 0: lines.append("Fuerza +%d" % fuerza)
+	if mente > 0: lines.append("Mente +%d" % mente)
+	if agilidad > 0: lines.append("Agilidad +%d" % agilidad)
+	if hp > 0: lines.append("Vida máx. +%d" % hp)
+	if mp > 0: lines.append("Maná máx. +%d" % mp)
+	if is_weapon() and scaling_stat != "":
+		lines.append("Escala con %s" % SCALING_LABELS.get(scaling_stat, scaling_stat))
+	return lines
+
+func get_summary() -> String:
+	var parts := get_bonus_lines()
+	var text := description
+	if not parts.is_empty():
+		text = ("%s\n%s" % [description, " · ".join(parts)]).strip_edges()
+	if is_equippable():
+		text = "%s · Nv %d\n%s" % [get_slot_label(), required_level, text]
+	return text

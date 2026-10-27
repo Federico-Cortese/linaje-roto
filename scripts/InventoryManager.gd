@@ -2,79 +2,201 @@ extends Node
 
 signal inventory_updated
 
+# Cada espacio: {"id": item_id, "item": ItemData, "quantity": int}
 var items: Array[Dictionary] = []
 var max_slots: int = 20
+var _kit_pending: bool = false
+
+# Kit inicial: lo de "equipped" va puesto, el resto a la mochila.
+const STARTER_EQUIPPED: Dictionary = {"main_hand": "espada_oxidada", "chest": "tunica_lino"}
+const STARTER_ITEMS: Dictionary = {"baston_aprendiz": 1, "daga_gastada": 1, "pocion_vida": 3, "pocion_mana": 1}
 
 func _ready() -> void:
-	# Si no hay ítems cargados previa o externamente, colocamos los iniciales
-	if items.size() == 0:
-		_add_default_items()
+	DataManager.items_updated.connect(_resolve_all)
 
-func _add_default_items() -> void:
-	var hp_potion = ItemData.new()
-	hp_potion.name = "Poción de Vida"
-	hp_potion.heal_amount = 30
-	add_item(hp_potion, 3)
+# --- Catálogo ---
+func make_item(item_id: String) -> ItemData:
+	var data: Dictionary = DataManager.get_item_by_id(item_id)
+	if data.is_empty():
+		return null
+	return ItemData.from_dict(data)
 
-func add_item(item_data: ItemData, amount: int = 1) -> bool:
+# Cuando llega (o cambia) el catálogo, se rearman los ItemData con los datos nuevos
+func _resolve_all() -> void:
 	for slot in items:
-		if slot["item"].name == item_data.name:
+		var id: String = slot.get("id", "")
+		if id == "":
+			var data: Dictionary = DataManager.find_item_by_name(slot["item"].name)
+			if data.is_empty():
+				continue
+			id = str(data["id"])
+			slot["id"] = id
+		var fresh := make_item(id)
+		if fresh:
+			slot["item"] = fresh
+	_merge_duplicates()
+	if _kit_pending and not DataManager.items.is_empty():
+		_kit_pending = false
+		give_starter_kit()
+	inventory_updated.emit()
+
+func _merge_duplicates() -> void:
+	var seen := {}
+	var merged: Array[Dictionary] = []
+	for slot in items:
+		var key: String = slot["id"] if slot["id"] != "" else "name:" + slot["item"].name
+		if seen.has(key):
+			seen[key]["quantity"] += slot["quantity"]
+		else:
+			seen[key] = slot
+			merged.append(slot)
+	items = merged
+
+# --- Altas y bajas ---
+func add_item(item_data: ItemData, amount: int = 1) -> bool:
+	var key := item_data.id
+	for slot in items:
+		if (key != "" and slot["id"] == key) or (key == "" and slot["item"].name == item_data.name):
 			slot["quantity"] += amount
 			inventory_updated.emit()
 			return true
-
 	if items.size() < max_slots:
-		items.append({"item": item_data, "quantity": amount})
+		items.append({"id": key, "item": item_data, "quantity": amount})
 		inventory_updated.emit()
 		return true
-
 	return false
 
+func add_item_by_id(item_id: String, amount: int = 1) -> bool:
+	var item := make_item(item_id)
+	return item != null and add_item(item, amount)
+
+func remove_at(index: int, amount: int = 1) -> void:
+	if index < 0 or index >= items.size():
+		return
+	items[index]["quantity"] -= amount
+	if items[index]["quantity"] <= 0:
+		items.remove_at(index)
+	inventory_updated.emit()
+
+func find_index(item_id: String) -> int:
+	for i in items.size():
+		if items[i]["id"] == item_id:
+			return i
+	return -1
+
+func is_full() -> bool:
+	return items.size() >= max_slots
+
+# --- Uso ---
 func use_item(index: int) -> void:
-	if index >= 0 and index < items.size():
-		var slot = items[index]
-		var item: ItemData = slot["item"]
+	if index < 0 or index >= items.size():
+		return
+	var item: ItemData = items[index]["item"]
+	if item.is_equippable():
+		equip_from_inventory(index)
+		return
+	if item.hp > 0:
+		CharacterStats.heal(item.hp)
+	if item.mp > 0:
+		CharacterStats.current_mp = mini(CharacterStats.get_max_mp(), CharacterStats.current_mp + item.mp)
+		CharacterStats.stats_changed.emit()
+	remove_at(index)
 
-		if "heal_amount" in item and item.heal_amount > 0:
-			CharacterStats.heal(item.heal_amount)
-		if "mana_amount" in item and item.mana_amount > 0:
-			CharacterStats.current_mp = min(CharacterStats.get_max_mp(), CharacterStats.current_mp + item.mana_amount)
+# Mejor poción para usar en combate: la que más cura lo que falta (vida primero)
+func get_best_consumable_index() -> int:
+	var missing_hp: int = CharacterStats.get_max_hp() - CharacterStats.current_hp
+	var missing_mp: int = CharacterStats.get_max_mp() - CharacterStats.current_mp
+	var best := -1
+	var best_score := 0.0
+	for i in items.size():
+		var item: ItemData = items[i]["item"]
+		if not item.is_consumable():
+			continue
+		var score: float = mini(item.hp, missing_hp) * 1.0 + mini(item.mp, missing_mp) * 0.8
+		if score > best_score:
+			best_score = score
+			best = i
+	return best
 
-		slot["quantity"] -= 1
-		if slot["quantity"] <= 0:
-			items.remove_at(index)
+# --- Equipar ---
+# Saca 1 de la mochila y lo pone en el espacio. Lo que estaba puesto vuelve a la mochila.
+# Devuelve "" si salió bien, o el motivo si no se pudo.
+func equip_from_inventory(index: int, target_slot: String = "") -> String:
+	if index < 0 or index >= items.size():
+		return "No existe ese objeto."
+	var item: ItemData = items[index]["item"]
+	var slot: String = target_slot if target_slot != "" else CharacterStats.get_default_slot_for(item)
+	var reason: String = CharacterStats.get_equip_block_reason(item, slot)
+	if reason != "":
+		return reason
+	var previous: String = CharacterStats.equipment.get(slot, "")
+	remove_at(index)
+	CharacterStats.set_equipment_slot(slot, item.id)
+	if previous != "":
+		add_item_by_id(previous)
+	inventory_updated.emit()
+	return ""
 
-		inventory_updated.emit()
+func unequip_to_inventory(slot: String) -> String:
+	var current: String = CharacterStats.equipment.get(slot, "")
+	if current == "":
+		return ""
+	if is_full() and find_index(current) < 0:
+		return "La mochila está llena."
+	CharacterStats.set_equipment_slot(slot, "")
+	add_item_by_id(current)
+	return ""
 
+# --- Guardado ---
 func to_array() -> Array:
 	var result := []
 	for slot in items:
-		if slot.has("item") and slot["item"] != null:
-			result.append({
-				"name": slot["item"].name,
-				"heal_amount": slot["item"].heal_amount if "heal_amount" in slot["item"] else 0,
-				"quantity": slot["quantity"]
-			})
+		if slot.get("item") == null:
+			continue
+		var entry := {"quantity": slot["quantity"], "name": slot["item"].name}
+		if slot["id"] != "":
+			entry["id"] = slot["id"]
+		else:
+			entry["heal_amount"] = slot["item"].hp
+		result.append(entry)
 	return result
 
 func from_array(data: Array) -> void:
-	# Si el servidor no devolvió ítems o devolvió un arreglo vacío, devolvemos los iniciales
-	if data.size() == 0:
-		items.clear()
-		_add_default_items()
-		return
-
 	items.clear()
-	for slot_dict in data:
-		if typeof(slot_dict) == TYPE_DICTIONARY and slot_dict.has("name") and slot_dict.has("quantity"):
-			var new_item = ItemData.new()
-			new_item.name = str(slot_dict["name"])
-			if "heal_amount" in new_item:
-				new_item.heal_amount = int(slot_dict.get("heal_amount", 30))
-			
-			items.append({
-				"item": new_item,
-				"quantity": int(slot_dict["quantity"])
-			})
-	
+	for entry in data:
+		if typeof(entry) != TYPE_DICTIONARY or not entry.has("quantity"):
+			continue
+		var qty := int(entry["quantity"])
+		if qty <= 0:
+			continue
+		var item: ItemData = null
+		var id := str(entry.get("id", ""))
+		if id != "":
+			item = make_item(id)
+		if item == null and entry.has("name"):
+			# Partidas viejas guardaban solo el nombre: lo buscamos en el catálogo
+			var found: Dictionary = DataManager.find_item_by_name(str(entry["name"]))
+			if not found.is_empty():
+				item = ItemData.from_dict(found)
+				id = item.id
+		if item == null:
+			item = ItemData.new()
+			item.id = id
+			item.name = str(entry.get("name", "Objeto"))
+			item.hp = int(entry.get("heal_amount", 0))
+		items.append({"id": item.id, "item": item, "quantity": qty})
+	_merge_duplicates()
+	if not CharacterStats.has_received_starter_kit():
+		if DataManager.items.is_empty():
+			_kit_pending = true # se entrega cuando llegue el catálogo
+		else:
+			give_starter_kit()
 	inventory_updated.emit()
+
+func give_starter_kit() -> void:
+	for slot in STARTER_EQUIPPED:
+		if CharacterStats.equipment.get(slot, "") == "":
+			CharacterStats.set_equipment_slot(slot, STARTER_EQUIPPED[slot])
+	for item_id in STARTER_ITEMS:
+		add_item_by_id(item_id, STARTER_ITEMS[item_id])
+	CharacterStats.mark_starter_kit_received()

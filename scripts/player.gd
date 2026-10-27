@@ -6,7 +6,6 @@ extends CharacterBody2D
 
 @onready var animated_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var btn_open_inventory: Button = $PlayerHUD/ActionButtons/BtnOpenInventory
-@onready var btn_skill_tree: Button = $PlayerHUD/ActionButtons/BtnSkillTree
 @onready var btn_save_game: Button = $PlayerHUD/ActionButtons/BtnSaveGame
 
 var last_direction: String = "down"
@@ -32,9 +31,6 @@ func _ready() -> void:
 	
 	if btn_save_game:
 		btn_save_game.pressed.connect(_on_save_button_pressed)
-
-	if btn_skill_tree:
-		btn_skill_tree.pressed.connect(_on_skill_tree_button_pressed)
 
 func _physics_process(_delta: float) -> void:
 	var input_vector := Vector2.ZERO
@@ -93,11 +89,6 @@ func save_to_server() -> void:
 # Los menús a pantalla completa (inventario, habilidades) esconden el HUD del mapa
 func set_hud_visible(is_visible: bool) -> void:
 	$PlayerHUD.visible = is_visible
-
-func _on_skill_tree_button_pressed() -> void:
-	var menu = get_tree().get_first_node_in_group("skill_tree_menu")
-	if menu and menu.has_method("toggle_menu"):
-		menu.toggle_menu()
 
 func _on_save_button_pressed() -> void:
 	print("Guardando datos en el servidor...")

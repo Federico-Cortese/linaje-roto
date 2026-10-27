@@ -1,11 +1,8 @@
-extends CanvasLayer
+extends VBoxContainer
 
-## Menú de Habilidades (fuera de combate). El layout vive en skill_tree_menu.tscn;
-## este script solo carga los datos y actualiza lo que cambia.
-##   Pestaña 1: slots equipados + árbol en 3 columnas (Guerrero, Mago, Asesino)
-##   Pestaña 2: evolución de clase
+## Pestaña "Habilidades" del inventario: slots equipados + árbol en 3 columnas
+## (Guerrero, Mago, Asesino) + detalle. El layout vive en skill_tree_panel.tscn.
 
-const EVOLUTION_CARD := preload("res://scenes/ui/components/evolution_card.tscn")
 const TYPE_LABELS: Dictionary = {"basico": "Básico", "tecnica": "Técnica", "magia": "Magia"}
 const TYPE_ORDER: Array[String] = ["basico", "tecnica", "magia"]
 const STAT_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "mente": "Mente", "agilidad": "Agilidad"}
@@ -14,16 +11,9 @@ const SLOT_LABELS: Dictionary = {
 	"technique_1": "Técnica 1", "technique_2": "Técnica 2", "technique_3": "Técnica 3", "technique_4": "Técnica 4",
 	"magic_1": "Magia 1", "magic_2": "Magia 2", "magic_3": "Magia 3", "magic_4": "Magia 4",
 }
-const FINAL_TIER: int = 3
 
-@onready var root: Control = %Root
-@onready var panel: PanelContainer = %Panel
-@onready var class_label: Label = %ClassLabel
-@onready var btn_close: Button = %BtnClose
-@onready var tabs: TabContainer = %Tabs
 @onready var slots_box: HBoxContainer = %SlotsBox
 @onready var columns: Array = [%ColGuerrero, %ColMago, %ColAsesino]
-
 @onready var detail_name: Label = %DetailName
 @onready var detail_info: Label = %DetailInfo
 @onready var detail_desc: Label = %DetailDesc
@@ -31,29 +21,10 @@ const FINAL_TIER: int = 3
 @onready var detail_lock: Label = %DetailLock
 @onready var detail_actions: HBoxContainer = %DetailActions
 
-@onready var cur_name: Label = %CurName
-@onready var cur_tier: Label = %CurTier
-@onready var cur_desc: Label = %CurDesc
-@onready var cur_path: Label = %CurPath
-@onready var cur_passives_title: Label = %CurPassivesTitle
-@onready var cur_passives: VBoxContainer = %CurPassives
-@onready var evo_message: Label = %EvoMessage
-@onready var evo_hint: Label = %EvoHint
-@onready var evo_options: HBoxContainer = %EvoOptions
-@onready var confirm_dialog: ConfirmationDialog = %ConfirmDialog
-
 var selected_skill_id: String = ""
-var pending_evolution_id: String = ""
 var _action_slots: Array[String] = [] # slot asignado a cada botón de %DetailActions
 
 func _ready() -> void:
-	add_to_group("skill_tree_menu")
-	root.visible = false
-	tabs.set_tab_title(0, "Árbol de habilidades")
-	tabs.set_tab_title(1, "Evolución de clase")
-
-	btn_close.pressed.connect(close_menu)
-	confirm_dialog.confirmed.connect(_confirm_evolution)
 	for card in slots_box.get_children():
 		card.skill_pressed.connect(_select_skill)
 	for column in columns:
@@ -61,58 +32,27 @@ func _ready() -> void:
 	for i in detail_actions.get_child_count():
 		detail_actions.get_child(i).pressed.connect(_on_action_pressed.bind(i))
 
-	CharacterStats.stats_changed.connect(_refresh_if_open)
+	CharacterStats.stats_changed.connect(_refresh_if_visible)
+	CharacterStats.gear_changed.connect(_refresh_if_visible)
 	CharacterStats.equipment_changed.connect(_on_equipment_changed)
-	DataManager.skills_updated.connect(_refresh_if_open)
-	DataManager.classes_updated.connect(_refresh_if_open)
+	DataManager.skills_updated.connect(_refresh_if_visible)
+	DataManager.classes_updated.connect(_refresh_if_visible)
+	visibility_changed.connect(_refresh_if_visible)
 
-func _unhandled_input(event: InputEvent) -> void:
-	if root.visible and event.is_action_pressed("ui_cancel"):
-		close_menu()
-		get_viewport().set_input_as_handled()
+func _refresh_if_visible() -> void:
+	if is_visible_in_tree():
+		refresh()
 
-# --- API pública ---
-func toggle_menu() -> void:
-	if root.visible:
-		close_menu()
-	else:
-		open_menu()
-
-func open_menu() -> void:
-	evo_message.visible = false
-	_refresh_all()
-	root.visible = true
-	get_tree().paused = true
-	get_tree().call_group("player", "set_hud_visible", false)
-	root.modulate.a = 0.0
-	panel.pivot_offset = panel.size / 2.0
-	panel.scale = Vector2(0.92, 0.92)
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(root, "modulate:a", 1.0, 0.15)
-	tween.tween_property(panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-func close_menu() -> void:
-	root.visible = false
-	get_tree().paused = false
-	get_tree().call_group("player", "set_hud_visible", true)
-
-# --- Refrescos ---
-func _refresh_if_open() -> void:
-	if root.visible:
-		_refresh_all()
-
-# Rearma todo: solo al abrir o cuando cambian catálogos/stats
-func _refresh_all() -> void:
-	class_label.text = "Clase: %s" % CharacterStats.get_class_name()
+# Rearma todo: al mostrarse o cuando cambian catálogos/stats
+func refresh() -> void:
 	for column in columns:
 		column.rebuild(_get_branch_skills(column.branch_id), selected_skill_id)
 	_refresh_slots()
 	_refresh_details()
-	_refresh_evolution()
 
 # Equipar/quitar: no hace falta rearmar el árbol, solo marcos y textos
 func _on_equipment_changed() -> void:
-	if not root.visible:
+	if not is_visible_in_tree():
 		return
 	_refresh_slots()
 	for column in columns:
@@ -225,77 +165,3 @@ func _on_action_pressed(index: int) -> void:
 		CharacterStats.unequip_slot(slot)
 	else:
 		CharacterStats.equip_skill(slot, selected_skill_id)
-
-# --- Evolución ---
-func _refresh_evolution() -> void:
-	for child in evo_options.get_children():
-		evo_options.remove_child(child)
-		child.queue_free()
-	for child in cur_passives.get_children():
-		cur_passives.remove_child(child)
-		child.queue_free()
-
-	if DataManager.classes.is_empty():
-		cur_name.text = "Sin datos de clases"
-		cur_tier.text = ""
-		cur_desc.text = "No se cargó el catálogo de clases. ¿Está corriendo el servidor?"
-		cur_path.text = ""
-		cur_passives_title.visible = false
-		evo_hint.visible = false
-		return
-
-	var current := CharacterStats.get_current_class()
-	var tier := int(current.get("tier", 0))
-	cur_name.text = CharacterStats.get_class_name()
-	cur_tier.text = "Evolución %d de %d" % [tier, FINAL_TIER]
-	cur_desc.text = str(current.get("description", ""))
-	cur_path.text = _lineage_path(tier)
-
-	var passives := CharacterStats.get_active_passives()
-	cur_passives_title.visible = not passives.is_empty()
-	for data in passives:
-		var label := Label.new()
-		label.text = "•  %s (%s): %s" % [data.get("passive_name", ""), data.get("name", ""), CharacterStats.describe_passive(data)]
-		label.add_theme_font_size_override("font_size", 14)
-		cur_passives.add_child(label)
-
-	var options := CharacterStats.get_evolution_options()
-	evo_hint.visible = true
-	if tier >= FINAL_TIER or options.is_empty():
-		evo_hint.text = "Llegaste a la evolución final." if tier >= FINAL_TIER else "Todavía no hay evoluciones cargadas para esta clase."
-		evo_hint.theme_type_variation = &"LabelSoft"
-		return
-	evo_hint.text = "Elegí tu próxima evolución. No hay vuelta atrás."
-	evo_hint.theme_type_variation = &""
-	for data in options:
-		var card := EVOLUTION_CARD.instantiate()
-		evo_options.add_child(card)
-		card.setup(data)
-		card.evolve_requested.connect(_ask_evolution)
-
-func _lineage_path(tier: int) -> String:
-	var names: Array[String] = []
-	var lineage := CharacterStats.get_class_lineage()
-	lineage.reverse()
-	for class_id in lineage:
-		names.append(str(DataManager.get_class_data(class_id).get("name", class_id)))
-	for i in maxi(0, FINAL_TIER - tier):
-		names.append("?")
-	return "Camino: " + "  →  ".join(names)
-
-func _ask_evolution(class_id: String) -> void:
-	pending_evolution_id = class_id
-	var data: Dictionary = DataManager.get_class_data(class_id)
-	confirm_dialog.dialog_text = "¿Evolucionar a %s?\nPasiva: %s\n\nUna vez elegida no hay vuelta atrás." % [
-		data.get("name", class_id), CharacterStats.describe_passive(data)]
-	confirm_dialog.popup_centered()
-
-func _confirm_evolution() -> void:
-	if pending_evolution_id == "" or not CharacterStats.evolve_to(pending_evolution_id):
-		return
-	pending_evolution_id = ""
-	# Guardamos enseguida: la evolución es irreversible
-	get_tree().call_group("player", "save_to_server")
-	_refresh_all()
-	evo_message.text = "¡Ahora sos %s!" % CharacterStats.get_class_name()
-	evo_message.visible = true

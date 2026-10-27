@@ -54,6 +54,8 @@ func _ready() -> void:
 		APIService.classes_loaded.connect(DataManager.set_classes)
 	if not APIService.enemies_loaded.is_connected(DataManager.set_enemies):
 		APIService.enemies_loaded.connect(DataManager.set_enemies)
+	if not APIService.items_loaded.is_connected(DataManager.set_items):
+		APIService.items_loaded.connect(DataManager.set_items)
 
 	manual_box.visible = false
 	btn_cancel.visible = false

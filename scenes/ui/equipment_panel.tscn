@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/EquipmentPanel.gd" id="1_fkue4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/equip_slot_card.tscn" id="2_w86ct"]
+[ext_resource type="Script" path="res://scripts/ui/components/EquipSlotCard.gd" id="3_gqhfn"]
+
+[node name="EquipmentPanel" type="HBoxContainer" unique_id=1601206820]
+theme_override_constants/separation = 12
+script = ExtResource("1_fkue4")
+
+[node name="WornCard" type="PanelContainer" parent="." unique_id=886294213]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="WornCard" unique_id=1052343750]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WornTitle" type="Label" parent="WornCard/VBox" unique_id=1194047679]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+text = "Equipo puesto"
+
+[node name="GearSummary" type="Label" parent="WornCard/VBox" unique_id=419179037]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 14
+text = "Ataque 0 · Defensa 0"
+
+[node name="SlotGrid" type="GridContainer" parent="WornCard/VBox" unique_id=193158965]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Slot_main_hand" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=2019234728 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+
+[node name="Slot_off_hand" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=55416908 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "off_hand"
+
+[node name="Slot_head" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=2084952686 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "head"
+
+[node name="Slot_chest" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=430966391 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "chest"
+
+[node name="Slot_legs" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=1599127821 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "legs"
+
+[node name="Slot_feet" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=1907547979 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "feet"
+
+[node name="Slot_accessory_1" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=1493713543 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "accessory_1"
+
+[node name="Slot_accessory_2" type="Button" parent="WornCard/VBox/SlotGrid" unique_id=733352931 instance=ExtResource("2_w86ct")]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnSlotEmpty"
+script = ExtResource("3_gqhfn")
+slot_id = "accessory_2"
+
+[node name="OptionsCard" type="PanelContainer" parent="." unique_id=393518112]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="OptionsCard" unique_id=341792853]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="OptionsTitle" type="Label" parent="OptionsCard/VBox" unique_id=441393243]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+text = "Para mano derecha"
+
+[node name="Scroll" type="ScrollContainer" parent="OptionsCard/VBox" unique_id=999799416]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="OptionList" type="VBoxContainer" parent="OptionsCard/VBox/Scroll" unique_id=1103635787]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DetailsPanel" type="PanelContainer" parent="OptionsCard/VBox" unique_id=542415610]
+custom_minimum_size = Vector2(0, 130)
+layout_mode = 2
+theme_type_variation = &"PanelDetails"
+
+[node name="VBox" type="VBoxContainer" parent="OptionsCard/VBox/DetailsPanel" unique_id=1032916596]
+layout_mode = 2
+
+[node name="GearName" type="Label" parent="OptionsCard/VBox/DetailsPanel/VBox" unique_id=1660145632]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+
+[node name="GearDesc" type="Label" parent="OptionsCard/VBox/DetailsPanel/VBox" unique_id=936817202]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="GearMessage" type="Label" parent="OptionsCard/VBox/DetailsPanel/VBox" unique_id=557598104]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelMissing"
+theme_override_font_sizes/font_size = 13
+
+[node name="Actions" type="HBoxContainer" parent="OptionsCard/VBox/DetailsPanel/VBox" unique_id=198143715]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="BtnUnequip" type="Button" parent="OptionsCard/VBox/DetailsPanel/VBox/Actions" unique_id=752591212]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+theme_type_variation = &"BtnFlee"
+text = "Quitar"
+
+[node name="BtnEquip" type="Button" parent="OptionsCard/VBox/DetailsPanel/VBox/Actions" unique_id=527876049]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+text = "Equipar"

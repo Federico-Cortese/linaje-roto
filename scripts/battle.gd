@@ -403,8 +403,15 @@ func _victory() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _on_item_pressed() -> void:
+	var index := InventoryManager.get_best_consumable_index()
+	if index < 0:
+		_log("No tenés pociones que sirvan ahora")
+		return
 	set_menu_enabled(false)
-	CharacterStats.heal(30)
+	var item: ItemData = InventoryManager.items[index]["item"]
+	InventoryManager.use_item(index)
+	_log("Usaste %s" % item.name)
+	_flash_sprite(player_sprite, Color.GREEN)
 	update_hud(true)
 	await get_tree().create_timer(0.8).timeout
 	_enemy_turn()

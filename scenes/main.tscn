@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" uid="uid://bgnvhfwnvcvmg" path="res://scenes/characters/player.tscn" id="7_tipki"]
 [ext_resource type="PackedScene" uid="uid://c87vmlvernq8c" path="res://scenes/ui/inventory_ui.tscn" id="11_ya4ey"]
 
-[ext_resource type="PackedScene" path="res://scenes/ui/skill_tree_menu.tscn" id="12_sktree"]
 
 [node name="Main" type="Node2D" unique_id=369376748]
 y_sort_enabled = true
@@ -17,4 +16,3 @@ y_sort_enabled = true
 
 [node name="InventoryUI" parent="UILayer" unique_id=2041427888 instance=ExtResource("11_ya4ey")]
 
-[node name="SkillTreeMenu" parent="UILayer" unique_id=1718290451 instance=ExtResource("12_sktree")]
