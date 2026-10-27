@@ -1,6 +1,7 @@
 extends Node
 
 signal game_loaded(save_data: Dictionary)
+signal load_failed(response_code: int)
 signal items_loaded(items_data: Array)
 signal skills_loaded(skills_data: Array)
 signal classes_loaded(classes_data: Array)
@@ -37,6 +38,7 @@ func _on_load_completed(result, response_code, headers, body, http_node):
 			game_loaded.emit(save_data)
 	else:
 		print("APIService: Error al cargar partida. Código:", response_code)
+		load_failed.emit(response_code)
 	
 	http_node.queue_free()
 

@@ -1,37 +1,138 @@
 [gd_scene format=3 uid="uid://b0l46ye01hiw3"]
 
-[ext_resource type="Script" uid="uid://bkibgd52e5apk" path="res://scenes/ui/Login_Menu.gd" id="1_dymoi"]
+[ext_resource type="Script" path="res://scenes/ui/Login_Menu.gd" id="1_o7l7h"]
+[ext_resource type="Texture2D" path="res://assets/Backgrounds/fondobatalla.webp" id="2_3tqko"]
 
-[node name="LoginMenu" type="Control" unique_id=268249202]
+[node name="LoginMenu" type="Control" unique_id=1209661661]
 layout_mode = 3
-anchors_preset = 15
+anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-script = ExtResource("1_dymoi")
+script = ExtResource("1_o7l7h")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1305149565]
+[node name="Background" type="TextureRect" parent="." unique_id=1812607123]
 layout_mode = 0
-offset_right = 884.0
-offset_bottom = 606.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2_3tqko")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="TitleLabel" type="Label" parent="VBoxContainer" unique_id=249573813]
+[node name="Dim" type="ColorRect" parent="." unique_id=208265955]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.035, 0.1, 0.55)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1614164630]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=973390601]
 layout_mode = 2
-text = "Iniciar Sesión"
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/VBox" unique_id=755975602]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGameTitle"
+text = "Linaje Roto"
 horizontal_alignment = 1
 
-[node name="BtnGoogleLogin" type="Button" parent="VBoxContainer" unique_id=1248466852]
+[node name="Subtitle" type="Label" parent="Center/VBox" unique_id=1433920274]
+unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"LabelSubtitle"
+text = "Todo linaje empieza con alguien que no tenía nada."
+horizontal_alignment = 1
+
+[node name="Gap" type="Control" parent="Center/VBox" unique_id=1761014442]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="Center/VBox" unique_id=454458170]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"PanelMain"
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/Card" unique_id=851944387]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnGoogle" type="Button" parent="Center/VBox/Card/VBox" unique_id=131237793]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+theme_type_variation = &"BtnGoogle"
+theme_override_font_sizes/font_size = 21
 text = "Iniciar sesión con Google"
 
-[node name="TokenInput" type="LineEdit" parent="VBoxContainer" unique_id=1892481887]
+[node name="Status" type="Label" parent="Center/VBox/Card/VBox" unique_id=1146681419]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnCancel" type="Button" parent="Center/VBox/Card/VBox" unique_id=1811159942]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"BtnFlee"
+theme_override_font_sizes/font_size = 16
+text = "Cancelar"
+
+[node name="LinkCenter" type="CenterContainer" parent="Center/VBox/Card/VBox" unique_id=403426933]
 layout_mode = 2
 
-[node name="BtnConfirmToken" type="Button" parent="VBoxContainer" unique_id=2066915168]
+[node name="ManualToggle" type="LinkButton" parent="Center/VBox/Card/VBox/LinkCenter" unique_id=574076977]
+unique_name_in_owner = true
 layout_mode = 2
-text = "Ingresar al Juego"
+text = "¿Problemas? Ingresar código manualmente"
+underline = 1
 
-[node name="StatusLabel" type="Label" parent="VBoxContainer" unique_id=1470202208]
+[node name="ManualBox" type="VBoxContainer" parent="Center/VBox/Card/VBox" unique_id=283326775]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
-text = "Texto:"
+theme_override_constants/separation = 8
+
+[node name="TokenInput" type="LineEdit" parent="Center/VBox/Card/VBox/ManualBox" unique_id=312976349]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+placeholder_text = "Pegá acá el código del navegador"
+secret = true
+
+[node name="BtnConfirmToken" type="Button" parent="Center/VBox/Card/VBox/ManualBox" unique_id=1666174389]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 17
+text = "Entrar"
+
+[node name="Version" type="Label" parent="." unique_id=626179532]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -112.0
+offset_top = -35.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 13
+text = "v0.1 · Wasabi"
