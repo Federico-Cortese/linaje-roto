@@ -20,7 +20,7 @@ scale = Vector2(4, 4)
 texture = ExtResource("2_d2ft2")
 
 [node name="PlayerMarker" type="Marker2D" parent="." unique_id=569433183]
-position = Vector2(330, 520)
+position = Vector2(500, 520)
 scale = Vector2(4, 4)
 
 [node name="PlayerSprite" type="AnimatedSprite2D" parent="PlayerMarker" unique_id=2062225832]

@@ -23,7 +23,7 @@ extends Node2D
 const FALLBACK_BASIC_TP: int = 10
 
 # Anillo de acciones: óvalo alrededor del personaje, 5 botones cada 72°
-const RING_RADIUS := Vector2(210, 150)
+const RING_RADIUS := Vector2(210, 130)
 const RING_BUTTON_SIZE := Vector2(150, 60)
 
 # El Héroe despierta cuando la vida baja de este porcentaje frente al jefe final
@@ -140,7 +140,10 @@ func _to_screen(world_pos: Vector2) -> Vector2:
 
 # Coloca los botones en un óvalo alrededor del personaje (en coordenadas de pantalla)
 func _layout_ring() -> void:
-	var center := _to_screen(player_sprite.global_position)
+	# Centro en el cuerpo del personaje (no en los pies)
+	var center := _to_screen(player_sprite.to_global(player_sprite.offset))
+	var hud_card := get_node_or_null("UILayer/PlayerHUD/HUDCard") as Control
+	var hud_rect := hud_card.get_global_rect().grow(10) if hud_card else Rect2()
 	var layout := [
 		[btn_techniques, -126.0],
 		[btn_magic, -54.0],
@@ -154,6 +157,9 @@ func _layout_ring() -> void:
 		btn.custom_minimum_size = RING_BUTTON_SIZE
 		btn.size = RING_BUTTON_SIZE
 		btn.position = center + Vector2(cos(angle), sin(angle)) * RING_RADIUS - RING_BUTTON_SIZE / 2.0
+		# Nunca encima del cuadro de vida/maná/PT: si choca, sube hasta quedar arriba
+		if hud_card and Rect2(btn.position, RING_BUTTON_SIZE).intersects(hud_rect):
+			btn.position.y = hud_rect.position.y - RING_BUTTON_SIZE.y
 
 func _set_bar_text(bar: ProgressBar, prefix: String, value: int) -> void:
 	var label := bar.get_node_or_null("ValueLabel") as Label
