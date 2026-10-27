@@ -130,6 +130,7 @@ func set_save_data(data: Dictionary) -> void:
 		CharacterStats.load_from_dictionary(data)
 	var inventory = data.get("inventory_data", [])
 	InventoryManager.from_array(inventory if inventory is Array else [])
+	QuestManager.load_from(data.get("quests", {}))
 
 	emit_signal("save_data_updated", current_save_data)
 

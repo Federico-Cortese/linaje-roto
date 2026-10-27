@@ -9,6 +9,7 @@ signal toast(text: String)
 const MAPS: Dictionary = {
 	"raiz_baja": {"scene": "res://scenes/maps/raiz_baja.tscn", "name": "Raíz Baja"},
 	"bosque_susurrante": {"scene": "res://scenes/maps/bosque_susurrante.tscn", "name": "Bosque Susurrante"},
+	"pantano_lodazal": {"scene": "res://scenes/maps/pantano_lodazal.tscn", "name": "Pantano Lodazal"},
 }
 const START_MAP: String = "raiz_baja"
 const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
@@ -67,6 +68,7 @@ func go_to_title() -> void:
 func new_game() -> void:
 	CharacterStats.reset_to_defaults()
 	InventoryManager.reset()
+	QuestManager.reset()
 	EncounterManager.last_player_position = Vector2.ZERO
 	CharacterStats.set_flag("map", START_MAP)
 	save_game(Vector2.ZERO)
@@ -126,6 +128,14 @@ func moco_lines() -> Array:
 				lines = [["Moco", "En el pasto alto salen enemigos. Por el camino estás más tranquilo."],
 					["Moco", "Si vencés muchas veces al mismo bicho, lo dominás: después les pegás más fuerte a todos los de su familia."],
 					["Moco", "Al final del camino está mi ex rey. Gordo, con corona, cero sentido del humor."]]
+		"pantano_lodazal":
+			if cs.has_defeated("bruja_cenagosa"):
+				lines = [["Moco", "Sin la Bruja, el pantano está más lindo. Sigue siendo barro, pero barro feliz."],
+					["Moco", "Ilse dice que ahora quizás duerma. Yo la vi bostezar. Es un avance."]]
+			else:
+				lines = [["Moco", "Las ranas envenenan. Si te ponés verde, y no del lindo, tomá algo."],
+					["Moco", "Los espantapájaros resisten los golpes: magia o paciencia. Yo tengo paciencia. Bah, no."],
+					["Moco", "Ilse vive en la casita de la entrada. Si tiene un ! en la cabeza, tiene trabajo para vos."]]
 		_:
 			lines = [["Moco", "Yo acá no opino. Bueno, sí. Siempre opino."]]
 	if cs.current_hp < cs.get_max_hp() * 0.35:
@@ -138,6 +148,11 @@ const BOSS_AFTER_LINES: Dictionary = {
 		["Moco", "¡JA! ¡Le ganaste! ¡Al Rey Gelatino! ¡Mi ex rey!"],
 		["Moco", "Me echó por ser 'demasiado sólido'. ¿Quién es sólido ahora, Majestad? Nadie. Está desparramado."],
 		["Moco", "Ese brillo es un Fragmento del Cáliz. Guardalo bien: con fragmentos se evoluciona."],
+	],
+	"bruja_cenagosa": [
+		["Moco", "¡Se derritió! Bueno, se embarró. En el pantano no se nota la diferencia."],
+		["Moco", "Otro Fragmento del Cáliz. Tu linaje roto está cada vez menos roto. Un poco pegado con barro, pero bueno."],
+		["Moco", "Andá a contarle a Ilse. Capaz que esta noche duerme. Capaz que nosotros también."],
 	],
 }
 
@@ -192,6 +207,7 @@ func rest() -> void:
 func save_game(player_position = null) -> void:
 	var data := CharacterStats.to_dictionary()
 	data["inventory_data"] = InventoryManager.to_array()
+	data["quests"] = QuestManager.to_dictionary()
 	var pos: Vector2 = player_position if player_position is Vector2 else _player_position()
 	data["position_x"] = int(pos.x)
 	data["position_y"] = int(pos.y)

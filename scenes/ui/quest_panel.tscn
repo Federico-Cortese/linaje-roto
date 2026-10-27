@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/QuestPanel.gd" id="1_s7cfj"]
+
+[node name="QuestPanel" type="HBoxContainer" unique_id=1552505436]
+theme_override_constants/separation = 12
+script = ExtResource("1_s7cfj")
+
+[node name="ListCard" type="PanelContainer" parent="." unique_id=178541758]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="ListCard" unique_id=1787072164]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FilterBox" type="HBoxContainer" parent="ListCard/VBox" unique_id=1369034544]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnEncurso" type="Button" parent="ListCard/VBox/FilterBox" unique_id=933142083]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 15
+text = "En curso"
+
+[node name="BtnParareclamar" type="Button" parent="ListCard/VBox/FilterBox" unique_id=100934143]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 15
+text = "Para reclamar"
+
+[node name="BtnCompletadas" type="Button" parent="ListCard/VBox/FilterBox" unique_id=1027704721]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 15
+text = "Completadas"
+
+[node name="Scroll" type="ScrollContainer" parent="ListCard/VBox" unique_id=511641719]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="ListCard/VBox/Scroll" unique_id=134476931]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="ListCard/VBox" unique_id=305389608]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="DetailCard" type="PanelContainer" parent="." unique_id=1048176546]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="DetailCard" unique_id=2128998414]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuestName" type="Label" parent="DetailCard/VBox" unique_id=903013301]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 22
+
+[node name="QuestGiver" type="Label" parent="DetailCard/VBox" unique_id=1170110436]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+
+[node name="QuestDesc" type="Label" parent="DetailCard/VBox" unique_id=1099076212]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="QuestGoal" type="Label" parent="DetailCard/VBox" unique_id=1584391553]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="GoalBar" type="ProgressBar" parent="DetailCard/VBox" unique_id=1424993086]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_type_variation = &"BarXP"
+show_percentage = false
+
+[node name="QuestReward" type="Label" parent="DetailCard/VBox" unique_id=1567347527]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="DetailCard/VBox" unique_id=1663585609]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="QuestState" type="Label" parent="DetailCard/VBox" unique_id=1929227612]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3

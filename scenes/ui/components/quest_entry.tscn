@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/QuestEntry.gd" id="1_tbd8w"]
+
+[node name="QuestEntry" type="Button" unique_id=2076590248]
+custom_minimum_size = Vector2(0, 58)
+size_flags_horizontal = 3
+theme_type_variation = &"BtnItem"
+script = ExtResource("1_tbd8w")
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=607230109]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="Texts" type="VBoxContainer" parent="Margin" unique_id=792108174]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="QuestName" type="Label" parent="Margin/Texts" unique_id=709929125]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Misión"
+text_overrun_behavior = 3
+
+[node name="SubLabel" type="Label" parent="Margin/Texts" unique_id=727350212]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 12
+text_overrun_behavior = 3
+
+[node name="SelectedFrame" type="Panel" parent="." unique_id=1091267786]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"PanelFrameSelected"

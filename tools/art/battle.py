@@ -3,30 +3,50 @@ import math
 from lib import *
 from chars import SIDE, PLAYER_PAL
 
-def player_battle():
+def player_battle(weapon="sword"):
+    """6 cuadros 32x28: quieto, quieto, preparar, golpe, golpeado, lanzar magia."""
     base = from_ascii(SIDE, PLAYER_PAL, 16)
-    frames = []
-    def frame(body_dy=0, sword=None, tint=None, dx=0):
+    BLADE = {"sword": (P["iron_l"], P["iron_d"], 9), "dagger": (P["iron_l"], P["iron_d"], 5), "staff": (P["wood_l"], P["wood"], 13)}
+    light, dark, length = BLADE[weapon]
+
+    def draw_weapon(img, pose, dx, dy):
+        if weapon == "staff":
+            if pose == "rest":
+                for i in range(length):
+                    px(img, 19 + dx, 6 + dy + i, light if i % 4 else dark)
+                shade_ellipse(img, 19.5 + dx, 5 + dy, 2.5, 2.5, P["purple"], P["purple_l"], P["purple_d"])
+            elif pose == "up":
+                for i in range(length):
+                    px(img, 13 + dx - i // 4, 16 + dy - i, light)
+                shade_ellipse(img, 10 + dx, 3 + dy, 2.5, 2.5, P["purple"], P["purple_l"], P["purple_d"])
+            else:  # golpe / magia: bastón hacia adelante con el orbe brillando
+                for i in range(length):
+                    px(img, 18 + dx + i, 16 + dy - i // 3, light)
+                shade_ellipse(img, 31 + dx, 11 + dy, 3, 3, P["purple_l"], P["white"], P["purple"])
+            return
+        if pose == "rest":
+            for i in range(length):
+                px(img, 17 + dx + i // 2, 16 + dy + i, light if i < length - 2 else dark)
+            hline(img, 15 + dx, 16 + dy, 5 if weapon == "sword" else 3, P["gold_d"])
+        elif pose == "up":
+            for i in range(length + 1):
+                px(img, 12 + dx - i // 3, 14 + dy - i, light)
+                px(img, 13 + dx - i // 3, 14 + dy - i, dark)
+            hline(img, 10 + dx, 15 + dy, 5 if weapon == "sword" else 3, P["gold_d"])
+        else:
+            n = 12 if weapon == "sword" else 7
+            for i in range(n):
+                px(img, 19 + dx + i, 16 + dy - i // 4, light)
+                px(img, 19 + dx + i, 17 + dy - i // 4, dark)
+            vline(img, 18 + dx, 14 + dy, 5, P["gold_d"])
+
+    def frame(body_dy=0, pose="rest", tint=None, dx=0, glow=False):
         img = canvas(32, 28)
         img.alpha_composite(base, (6 + dx, 3 + body_dy))
-        if sword == "rest":
-            # espada apoyada, punta abajo-adelante
-            for i in range(9):
-                px(img, 17 + dx + i // 2, 16 + body_dy + i, P["iron_l"] if i < 7 else P["iron_d"])
-            hline(img, 15 + dx, 16 + body_dy, 5, P["gold_d"])
-        elif sword == "up":
-            for i in range(10):
-                px(img, 12 + dx - i // 3, 14 + body_dy - i, P["iron_l"])
-                px(img, 13 + dx - i // 3, 14 + body_dy - i, P["iron_d"])
-            hline(img, 10 + dx, 15 + body_dy, 5, P["gold_d"])
-        elif sword == "slash":
-            for i in range(12):
-                px(img, 19 + dx + i, 16 + body_dy - i // 4, P["iron_l"])
-                px(img, 19 + dx + i, 17 + body_dy - i // 4, P["iron_d"])
-            vline(img, 18 + dx, 14 + body_dy, 5, P["gold_d"])
-            # estela
-            for i in range(10):
-                px(img, 22 + i, 8 + i // 2, P["white"] if i % 2 else P["foam"])
+        draw_weapon(img, pose, dx, body_dy)
+        if glow:
+            for (x, y) in ((24, 6), (27, 9), (22, 3), (28, 4)):
+                px(img, x + dx, y, P["gold_l"])
         img = outline(img)
         if tint:
             for y in range(img.height):
@@ -35,12 +55,11 @@ def player_battle():
                     if c[3] > 0:
                         img.putpixel((x, y), (min(255, c[0] + 90), c[1] // 2, c[2] // 2, c[3]))
         return img
-    frames.append(frame(0, "rest"))
-    frames.append(frame(1, "rest"))
-    frames.append(frame(0, "up", dx=-1))
-    frames.append(frame(0, "slash", dx=2))
-    frames.append(frame(0, "rest", tint=True, dx=-2))
-    return sheet(frames, 5)  # idle, idle, ataque1, ataque2, golpeado
+    frames = [
+        frame(0, "rest"), frame(1, "rest"), frame(0, "up", dx=-1), frame(0, "strike", dx=2),
+        frame(0, "rest", tint=True, dx=-2), frame(-1, "strike" if weapon == "staff" else "up", glow=True),
+    ]
+    return sheet(frames, 6)
 
 def slime(rx=11, ry=8, w=32, h=24, crown=False, colors=("slime", "slime_l", "slime_d")):
     frames = []
@@ -188,7 +207,8 @@ def portrait():
     return bg
 
 def build():
-    save(player_battle(), "battle/player_battle.png")
+    for w in ("sword", "staff", "dagger"):
+        save(player_battle(w), f"battle/player_battle_{w}.png")
     save(slime(), "battle/enemy_slime.png")
     save(mushroom(), "battle/enemy_hongo_saltarin.png")
     save(wolf(), "battle/enemy_lobo_sarnoso.png")

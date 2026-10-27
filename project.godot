@@ -25,6 +25,7 @@ APIService="*uid://dy0nbmsejio4h"
 GameFlow="*res://scripts/autoload/GameFlow.gd"
 Dialog="*res://scenes/ui/dialog_box.tscn"
 Shop="*res://scenes/ui/shop_ui.tscn"
+QuestManager="*res://scripts/autoload/QuestManager.gd"
 
 [display]
 

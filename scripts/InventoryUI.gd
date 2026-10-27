@@ -1,10 +1,10 @@
 extends CanvasLayer
 
 ## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
-##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario
+##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones
 
-enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO }
-const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario"]
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
@@ -172,6 +172,10 @@ func _refresh_details() -> void:
 		btn_use.text = "Equipar" if reason == "" else reason
 		btn_use.disabled = reason != ""
 		btn_use.tooltip_text = "Se pone en %s. Para elegir otra mano o accesorio usá la pestaña Equipo." % CharacterStats.EQUIP_SLOT_LABELS.get(target, target)
+		return
+
+	if item.is_material():
+		btn_use.visible = false
 		return
 
 	var full_hp := CharacterStats.current_hp >= CharacterStats.get_max_hp()

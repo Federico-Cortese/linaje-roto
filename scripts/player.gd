@@ -39,6 +39,8 @@ func _ready() -> void:
 	CharacterStats.gold_changed.connect(func(_g): _refresh_hud())
 	APIService.game_saved.connect(_on_game_saved)
 	GameFlow.toast.connect(show_toast)
+	QuestManager.quest_ready.connect(func(id):
+		show_toast("¡Misión cumplida: %s! Volvé a reclamarla" % QuestManager.get_quest(id).get("name", id)))
 	_refresh_hud()
 
 func _physics_process(_delta: float) -> void:

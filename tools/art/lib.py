@@ -3,8 +3,7 @@ import os
 import random
 from PIL import Image
 
-import pathlib
-OUT = str(pathlib.Path(__file__).resolve().parents[2] / "assets" / "art")
+OUT = str(__import__("pathlib").Path(__file__).resolve().parents[2] / "assets" / "art")
 
 def hexc(h, a=255):
     h = h.lstrip("#")
@@ -38,6 +37,11 @@ P = {
     "green": hexc("4fae55"), "green_l": hexc("86d47a"), "green_d": hexc("34793c"),
     "white": hexc("f4f1ea"), "black": hexc("1d1626"),
     "slime": hexc("6cd36b"), "slime_l": hexc("a8f08f"), "slime_d": hexc("3e9a4c"), "slime_dd": hexc("2a6e3a"),
+    "sgrass": hexc("6b7a3a"), "sgrass_l": hexc("84924a"), "sgrass_d": hexc("55612d"), "sgrass_dd": hexc("424c23"),
+    "mud": hexc("5e4a34"), "mud_l": hexc("75603f"), "mud_d": hexc("49392a"),
+    "bog": hexc("3f5c4b"), "bog_l": hexc("5a7d63"), "bog_d": hexc("2d4538"), "bog_foam": hexc("8fae8a"),
+    "reed": hexc("8a8a44"), "reed_l": hexc("a9a85a"), "reed_d": hexc("66662f"),
+    "witch": hexc("7fae5c"), "witch_d": hexc("5d8a44"),
     "cream": hexc("f3e3c3"), "brown": hexc("7a4a2a"), "brown_l": hexc("9c6439"), "brown_d": hexc("57321b"),
 }
 
@@ -52,8 +56,8 @@ def save(img, rel):
 
 def px(img, x, y, c):
     if 0 <= x < img.width and 0 <= y < img.height and c is not None:
-        if len(c) == 4 and c[3] < 255 and c[3] > 0:
-            base = img.getpixel((x, y))
+        base = img.getpixel((x, y))
+        if len(c) == 4 and c[3] < 255 and c[3] > 0 and base[3] > 0:
             a = c[3] / 255.0
             c = (int(base[0] * (1 - a) + c[0] * a), int(base[1] * (1 - a) + c[1] * a), int(base[2] * (1 - a) + c[2] * a), max(base[3], c[3]))
         img.putpixel((x, y), c)

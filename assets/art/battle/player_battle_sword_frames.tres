@@ -1,0 +1,96 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/battle/player_battle_sword.png" id="1_7q5ap"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x6kv0"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(64, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j6egl"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(96, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oecn7"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(96, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_83c4r"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(160, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xfk70"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(160, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x05h5"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(0, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xvmgp"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(128, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d3qiy"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(128, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_m4wf6"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(0, 0, 32, 28)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wquqf"]
+atlas = ExtResource("1_7q5ap")
+region = Rect2(32, 0, 32, 28)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x6kv0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j6egl")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oecn7")
+}],
+"loop": 0,
+"name": &"attack",
+"speed": 9.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_83c4r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xfk70")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x05h5")
+}],
+"loop": 0,
+"name": &"cast",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xvmgp")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d3qiy")
+}],
+"loop": 0,
+"name": &"hurt",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_m4wf6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wquqf")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]

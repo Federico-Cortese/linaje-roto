@@ -24,6 +24,8 @@ extends Resource
 @export var drops_fragment: bool = false
 @export var gold_reward: int = 0
 @export var family: String = "bestia"
+## Botín: [{"item_id", "chance", "min_qty", "max_qty"}]
+@export var drops: Array = []
 
 static func from_dict(data: Dictionary) -> EnemyData:
 	var e := EnemyData.new()
@@ -45,6 +47,8 @@ static func from_dict(data: Dictionary) -> EnemyData:
 	e.drops_fragment = bool(data.get("drops_fragment", false))
 	e.gold_reward = int(data.get("gold_reward", 0))
 	e.family = str(data.get("family", "bestia"))
+	var raw_drops = data.get("drops", [])
+	e.drops = raw_drops if raw_drops is Array else []
 	# Sprite: el del backoffice (ruta res://) o el del juego por id (assets/art/battle/enemy_<id>.png).
 	# La hoja tiene 2 cuadros en fila.
 	var sprite_path := str(data.get("sprite", ""))

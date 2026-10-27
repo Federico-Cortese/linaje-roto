@@ -12,6 +12,7 @@ const SLOT_LABELS: Dictionary = {
 	"chest": "Pechera",
 	"legs": "Pantalones",
 	"feet": "Botas",
+	"material": "Material",
 	"accessory": "Accesorio",
 }
 const SCALING_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "agilidad": "Agilidad"}
@@ -100,8 +101,12 @@ static func _decode_icon(item_id: String, data_url: String) -> Texture2D:
 func is_consumable() -> bool:
 	return equip_slot == "none" or equip_slot == ""
 
+# Materiales: los sueltan los enemigos; sirven para misiones y para vender
+func is_material() -> bool:
+	return equip_slot == "material"
+
 func is_equippable() -> bool:
-	return not is_consumable()
+	return not is_consumable() and not is_material()
 
 func is_weapon() -> bool:
 	return equip_slot == "weapon"
@@ -134,6 +139,8 @@ func get_summary() -> String:
 		text = ("%s\n%s" % [description, " · ".join(parts)]).strip_edges()
 	if is_equippable():
 		text = "%s · Nv %d\n%s" % [get_slot_label(), required_level, text]
+	elif is_material():
+		text = "Material · se usa en misiones o se vende\n%s" % text
 	return text
 
 # Diferencia de estadísticas contra otro ítem (ej. lo que tenés puesto): "+3 ATQ  -1 DEF"

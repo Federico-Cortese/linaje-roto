@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/ui/EvolutionPanel.gd" id="11_cyqv3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/bestiary_panel.tscn" id="12_t28gt"]
 [ext_resource type="Script" path="res://scripts/ui/BestiaryPanel.gd" id="13_grg3b"]
+[ext_resource type="PackedScene" path="res://scenes/ui/quest_panel.tscn" id="14_g4q4h"]
+[ext_resource type="Script" path="res://scripts/ui/QuestPanel.gd" id="15_cyqv3"]
 
 [node name="InventoryUI" type="CanvasLayer" unique_id=1947230147]
 process_mode = 3
@@ -341,3 +343,11 @@ layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("13_grg3b")
 metadata/_tab_index = 4
+
+[node name="Misiones" type="HBoxContainer" parent="Root/Panel/VBox/Tabs" unique_id=1552505436 instance=ExtResource("14_g4q4h")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+script = ExtResource("15_cyqv3")
+metadata/_tab_index = 5

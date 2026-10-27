@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/world/NPC.gd" id="1_1oqjc"]
 [ext_resource type="SpriteFrames" path="res://assets/art/characters/npc_aldeano_frames.tres" id="2_ts6vr"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/quest_marks.png" id="3_qmark"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_davfq"]
 size = Vector2(12, 8)
@@ -18,3 +19,10 @@ offset = Vector2(0, -12)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=97217843]
 position = Vector2(0, -3)
 shape = SubResource("RectangleShape2D_davfq")
+
+[node name="QuestMark" type="Sprite2D" parent="." unique_id=611897004]
+visible = false
+z_index = 5
+position = Vector2(0, -34)
+texture = ExtResource("3_qmark")
+hframes = 3

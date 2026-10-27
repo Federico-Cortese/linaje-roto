@@ -11,6 +11,7 @@ const CH := "res://assets/art/characters/"
 var W: int
 var H: int
 var forest := false
+var swamp := false
 var terr: Array = []      # [y][x] "g" pasto, "p" camino, "s" piedra, "w" agua
 var tall: Array = []      # [y][x] bool pasto alto
 var used: Array = []      # [y][x] bool ocupado por un objeto (para no apilar)
@@ -21,6 +22,7 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_build_town()
 	_build_forest()
+	_build_swamp()
 	print("GEN MAPS OK")
 	get_tree().quit()
 
@@ -29,6 +31,7 @@ func _init_map(w: int, h: int, is_forest: bool, map_id: String, seed_value: int)
 	W = w
 	H = h
 	forest = is_forest
+	swamp = map_id == "pantano_lodazal"
 	rng.seed = seed_value
 	terr = []
 	tall = []
@@ -85,7 +88,7 @@ func _cell(x: int, y: int) -> String:
 func _vertex_has(vx: int, vy: int, t: String) -> bool:
 	var cells := [_cell(vx - 1, vy - 1), _cell(vx, vy - 1), _cell(vx - 1, vy), _cell(vx, vy)]
 	if t == "w":
-		return cells.count("w") == 4
+		return cells.count("w") + cells.count("b") == 4
 	return cells.has(t)
 
 func _build_layers() -> void:
@@ -97,6 +100,8 @@ func _build_layers() -> void:
 	detail.name = "Detail"
 	detail.tile_set = ts
 	var rows := {"p": 2 if forest else 0, "w": 3 if forest else 1, "s": 4}
+	if swamp:
+		rows = {"p": 6, "w": 7, "s": 4}
 	for y in H:
 		for x in W:
 			var chosen := ""
@@ -114,11 +119,21 @@ func _build_layers() -> void:
 			if chosen == "":
 				var r := rng.randf()
 				var v := 0 if r < 0.82 else (1 if r < 0.94 else 2)
-				ground.set_cell(Vector2i(x, y), 0, Vector2i(v + (4 if forest else 0), 5))
+				if swamp:
+					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, 8))
+				else:
+					ground.set_cell(Vector2i(x, y), 0, Vector2i(v + (4 if forest else 0), 5))
+			elif swamp and chosen == "w" and mask == 15 and terr[y][x] == "w" and rng.randf() < 0.07:
+				ground.set_cell(Vector2i(x, y), 0, Vector2i(4, 8)) # nenúfar
 			else:
 				ground.set_cell(Vector2i(x, y), 0, Vector2i(mask, rows[chosen]))
 			if tall[y][x]:
-				detail.set_cell(Vector2i(x, y), 0, Vector2i(7 if forest else 3, 5))
+				if swamp:
+					detail.set_cell(Vector2i(x, y), 0, Vector2i(3, 8))
+				else:
+					detail.set_cell(Vector2i(x, y), 0, Vector2i(7 if forest else 3, 5))
+			if terr[y][x] == "b":
+				detail.set_cell(Vector2i(x, y), 0, Vector2i(5, 8)) # pasarela
 	root.add_child(ground)
 	root.add_child(detail)
 
@@ -226,6 +241,9 @@ func _building(name: String, door_x: int, door_y: int) -> void:
 
 func _tree(cx: int, cy: int, kind := "") -> void:
 	var name := kind if kind != "" else (("pine" if rng.randf() < 0.6 else "tree") if forest else ("tree" if rng.randf() < 0.7 else "tree2"))
+	if swamp and kind == "":
+		var r := rng.randf()
+		name = "dead_tree" if r < 0.45 else ("dead_tree2" if r < 0.8 else "pine")
 	_prop(name, cx, cy, Vector2(10, 6))
 	_mark(cx, cy, 2, 2)
 
@@ -336,13 +354,13 @@ func _build_town() -> void:
 	_building("house_home2", 40, 13)
 
 	# NPCs
-	_npc("Bautista", "npc_bautista_frames.tres", 24, 12, {"npc_name": "Bautista", "action": "rest", "rest_cost": 15,
+	_npc("Bautista", "npc_bautista_frames.tres", 24, 12, {"npc_name": "Bautista", "quest_giver": "bautista", "action": "rest", "rest_cost": 15,
 		"lines": PackedStringArray(["Bienvenido a La Raíz Tranquila, la única taberna de Raíz Baja.", "Si venís del bosque hecho puré, una noche acá te deja como nuevo."])})
-	_npc("Mirta", "npc_mirta_frames.tres", 14, 16, {"npc_name": "Doña Mirta", "action": "shop", "shop_id": "almacen_mirta", "interact_label": "Comprar"})
-	_npc("Orvan", "npc_orvan_frames.tres", 34, 14, {"npc_name": "Maese Orvan", "action": "shop", "shop_id": "forja_orvan", "interact_label": "Comprar"})
-	_npc("Fen", "npc_fen_frames.tres", 35, 25, {"npc_name": "Fen", "action": "shop", "shop_id": "torre_fen", "interact_label": "Comprar"})
-	_npc("Nilo", "npc_nilo_frames.tres", 13, 27, {"npc_name": "Nilo", "action": "shop", "shop_id": "callejon_nilo", "interact_label": "Comprar", "facing": "left"})
-	_npc("Guardia", "npc_guardia_frames.tres", 43, 19, {"npc_name": "Guardia", "action": "talk", "facing": "left", "lines": PackedStringArray([
+	_npc("Mirta", "npc_mirta_frames.tres", 14, 16, {"npc_name": "Doña Mirta", "quest_giver": "mirta", "action": "shop", "shop_id": "almacen_mirta", "interact_label": "Comprar"})
+	_npc("Orvan", "npc_orvan_frames.tres", 34, 14, {"npc_name": "Maese Orvan", "quest_giver": "orvan", "action": "shop", "shop_id": "forja_orvan", "interact_label": "Comprar"})
+	_npc("Fen", "npc_fen_frames.tres", 35, 25, {"npc_name": "Fen", "quest_giver": "fen", "action": "shop", "shop_id": "torre_fen", "interact_label": "Comprar"})
+	_npc("Nilo", "npc_nilo_frames.tres", 13, 27, {"npc_name": "Nilo", "quest_giver": "nilo", "action": "shop", "shop_id": "callejon_nilo", "interact_label": "Comprar", "facing": "left"})
+	_npc("Guardia", "npc_guardia_frames.tres", 43, 19, {"npc_name": "Guardia", "quest_giver": "guardia", "action": "talk", "facing": "left", "lines": PackedStringArray([
 		"Los soldados de la Casa Pura andan revisando aldeas. Buscan 'marginados'.",
 		"Vos tenés cara de mozo de cuadra, nada más. ¿No? Bueno."])})
 	_npc("Aldeana", "npc_aldeana_frames.tres", 25, 19, {"npc_name": "Aldeana", "action": "talk", "lines": PackedStringArray([
@@ -397,6 +415,7 @@ func _build_forest() -> void:
 	_hline(30, 44, 27)
 	_vline(44, 9, 27)
 	_hline(44, 51, 9)
+	_hline(44, 55, 27)
 	_ellipse(24.0, 32.0, 5.0, 3.0, "w")
 	_ellipse(9.0, 7.0, 3.0, 2.0, "w")
 	# pasto alto (acá aparecen enemigos)
@@ -435,8 +454,9 @@ func _build_forest() -> void:
 		if y < 17 or y > 23:
 			_tree(0, y)
 			_tree(2, y + 1)
-		_tree(W - 1, y)
-		_tree(W - 3, y + 1)
+		if y < 24 or y > 30:
+			_tree(W - 1, y)
+			_tree(W - 3, y + 1)
 	# árboles sueltos, troncos, piedras y arbustos
 	for i in 420:
 		var x := rng.randi_range(3, W - 4)
@@ -461,4 +481,100 @@ func _build_forest() -> void:
 	_spawn("start", 2, 20)
 	_spawn("from_town", 2, 20)
 	_exit(0, 20, 5, "raiz_baja", "from_forest")
+	_prop("signpost", 52, 25, Vector2(6, 4))
+	_moco_trigger(50, 27, 2, 4, "camino_pantano", PackedStringArray([
+		"Moco|Para allá está el Pantano Lodazal. Huele a rana mojada y a decisiones malas.",
+		"Moco|Ahí los bichos son más duros. Si todavía no le ganaste al Rey Gelatino, yo lo pensaría dos veces. Bah, tres."]))
+	_spawn("from_swamp", 53, 27)
+	_exit(55, 27, 5, "pantano_lodazal", "from_forest")
 	_save_map("res://scenes/maps/bosque_susurrante.tscn")
+
+# ---------------- Pantano Lodazal ----------------
+func _build_swamp() -> void:
+	_init_map(50, 38, false, "pantano_lodazal", 303)
+	# senderos de barro
+	_hline(0, 14, 19)
+	_vline(9, 15, 19)
+	_vline(14, 8, 19)
+	_hline(14, 26, 8)
+	_vline(26, 8, 12)
+	# lagunas del pantano
+	_ellipse(30.0, 20.0, 9.5, 7.0, "w")
+	_ellipse(11.0, 31.0, 6.0, 3.5, "w")
+	_ellipse(41.0, 6.0, 5.0, 3.0, "w")
+	_ellipse(46.0, 33.0, 4.0, 3.0, "w")
+	# pasarelas sobre el agua
+	_vline(26, 13, 27, "b")
+	_hline(27, 39, 20, "b")
+	_vline(26, 28, 32)
+	_hline(26, 44, 32)
+	_vline(44, 21, 32)
+	_hline(40, 46, 20)
+	# claro de la bruja
+	_ellipse(46.0, 19.0, 3.5, 3.0, "p")
+	# juncos altos (acá aparecen enemigos)
+	var patches := [[2, 22, 8, 27], [16, 11, 22, 16], [29, 2, 35, 6], [33, 28, 41, 31], [2, 2, 10, 7], [16, 20, 20, 30]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "pantano_lodazal")
+
+	# casa de Ilse, cerca de la entrada
+	_building("house_ilse", 9, 14)
+	_npc("Ilse", "npc_ilse_frames.tres", 11, 16, {"npc_name": "Ilse", "action": "talk", "quest_giver": "ilse", "facing": "left",
+		"lines": PackedStringArray([
+			"Hola. Soy Ilse. Vivo acá desde la Quiebra. No, no duermo. Gracias por preguntar.",
+			"El pantano antes era un jardín. Después llegó la Bruja Cenagosa y todo se volvió barro."])})
+	_prop("cauldron", 6, 16, Vector2(14, 6))
+	_prop("toadstools", 12, 13)
+
+	# la Bruja Cenagosa
+	for y in range(15, 23):
+		for x in range(42, 50):
+			used[y][x] = true
+	var witch := _npc("BrujaCenagosa", "res://assets/art/objects/bruja_frames.tres", 46, 19, {
+		"npc_name": "Bruja Cenagosa", "action": "battle", "enemy_id": "bruja_cenagosa", "interact_label": "Enfrentar", "facing": "left",
+		"lines": PackedStringArray([
+			"Vaya, vaya. Un linaje roto chapoteando en mi barro.",
+			"Moco|Buenas, señora. Lindo caldero. ¿Eso que hierve es sopa o es el último que vino?",
+			"Un slime que habla. Te voy a usar de gelatina para el postre.",
+			"Moco|Eso dijo el Rey Gelatino. Ahora es un charco con opiniones.",
+			"El fragmento del Cáliz es MÍO. Lo que se rompe, se queda roto.",
+			"Moco|Cuidado con sus maldiciones: te bajan el daño. Si tenés con qué limpiarte, usalo."])})
+	witch.sprite_offset = Vector2(0, -28)
+	witch.collision_size = Vector2(26, 10)
+	_prop("cauldron", 44, 18, Vector2(14, 6))
+	_prop("toadstools", 48, 21)
+
+	# borde de árboles secos (hueco al oeste para volver al bosque)
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		_tree(x + 1, H - 1)
+	for y in range(3, H - 1, 2):
+		if y < 16 or y > 22:
+			_tree(0, y)
+		_tree(W - 1, y)
+	for i in 300:
+		var x := rng.randi_range(3, W - 4)
+		var y := rng.randi_range(3, H - 3)
+		if _free(x, y, 3, 2):
+			_tree(x, y)
+			_mark(x, y, 3, 2)
+	_scatter("reeds", 18)
+	_scatter("toadstools", 10)
+	_scatter("rock", 6, Vector2(12, 6))
+	_scatter("stump", 5, Vector2(10, 5))
+
+	_moco_trigger(3, 19, 2, 5, "pantano_entrada", PackedStringArray([
+		"Moco|El Pantano Lodazal. Acá el barro te llega a las rodillas. A mí me llega a todo.",
+		"Moco|En los juncos salen ranas venenosas, mosquitos enormes y espantapájaros que caminan solos.",
+		"Moco|Los espantapájaros aguantan los golpes. Con magia se queman lindo. Digo, se derrotan."]))
+	_moco_trigger(40, 20, 2, 3, "bruja_cerca", PackedStringArray([
+		"Moco|¿Sentís ese olor a caldo de sapo? Es la Bruja Cenagosa.",
+		"Moco|Dicen que guarda un fragmento del Cáliz. Y que maldice a todo el que le cae mal. O sea, a todos.",
+		"Moco|Llevá pociones. Muchas. Yo llevo opiniones, que pesan menos."]))
+	_spawn("start", 2, 19)
+	_spawn("from_forest", 2, 19)
+	_exit(0, 19, 5, "bosque_susurrante", "from_swamp")
+	_save_map("res://scenes/maps/pantano_lodazal.tscn")

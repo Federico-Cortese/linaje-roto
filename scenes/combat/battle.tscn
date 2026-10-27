@@ -2,13 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/battle.gd" id="1_t81kl"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/bg_forest.png" id="2_d2ft2"]
-[ext_resource type="SpriteFrames" path="res://assets/art/battle/player_battle_frames.tres" id="3_t81kl"]
+[ext_resource type="SpriteFrames" path="res://assets/art/battle/player_battle_sword_frames.tres" id="3_85hy3"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/portrait.png" id="4_42a6d"]
+[ext_resource type="Script" path="res://scripts/combat/BattleFX.gd" id="4_nbo3i"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_item_menu.tscn" id="6_42a6d"]
 [ext_resource type="Script" path="res://scripts/ui/BattleItemMenu.gd" id="7_85hy3"]
 [ext_resource type="Script" path="res://scripts/ui/ExpandableSkillButton.gd" id="7_expbtn"]
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_d2ft2"]
+[sub_resource type="SpriteFrames" id="SpriteFrames_1gep8"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t81kl"]
 bg_color = Color(1, 0, 0, 1)
@@ -22,11 +23,11 @@ scale = Vector2(4, 4)
 texture = ExtResource("2_d2ft2")
 
 [node name="PlayerMarker" type="Marker2D" parent="." unique_id=569433183]
-position = Vector2(500, 520)
+position = Vector2(330, 520)
 scale = Vector2(4, 4)
 
 [node name="PlayerSprite" type="AnimatedSprite2D" parent="PlayerMarker" unique_id=2062225832]
-sprite_frames = ExtResource("3_t81kl")
+sprite_frames = ExtResource("3_85hy3")
 animation = &"idle"
 offset = Vector2(0, -14)
 
@@ -35,7 +36,7 @@ position = Vector2(900, 520)
 scale = Vector2(4, 4)
 
 [node name="EnemySprite" type="AnimatedSprite2D" parent="EnemyMarker" unique_id=187646806]
-sprite_frames = SubResource("SpriteFrames_d2ft2")
+sprite_frames = SubResource("SpriteFrames_1gep8")
 
 [node name="EnemyHealthBar" type="ProgressBar" parent="EnemyMarker" unique_id=1926283513]
 offset_left = -16.0
@@ -46,6 +47,10 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/fill = SubResource("StyleBoxFlat_t81kl")
 show_percentage = false
+
+[node name="FX" type="Node2D" parent="." unique_id=735813298 node_paths=PackedStringArray("camera")]
+script = ExtResource("4_nbo3i")
+camera = NodePath("../Camera2D")
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=656080624]
 follow_viewport_scale = 3.0

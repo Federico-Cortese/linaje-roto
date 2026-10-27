@@ -14,12 +14,15 @@ extends StaticBody2D
 @export var enemy_id: String = ""
 @export var interact_label: String = "Hablar"
 @export var facing: String = "down"
+## Si da misiones: su id en el backoffice (pestaña Misiones, "Quién la da")
+@export var quest_giver: String = ""
 ## Apariencia (si queda vacía usa la de la escena)
 @export var frames: SpriteFrames
 @export var sprite_offset: Vector2 = Vector2(0, -12)
 @export var collision_size: Vector2 = Vector2(12, 8)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var quest_mark: Sprite2D = $QuestMark
 
 var _busy := false
 
@@ -36,6 +39,52 @@ func _ready() -> void:
 		queue_free()
 		return
 	_face(facing)
+	quest_mark.position = Vector2(0, sprite_offset.y * 2 - 10)
+	QuestManager.quests_changed.connect(_refresh_mark)
+	CharacterStats.stats_changed.connect(_refresh_mark)
+	_refresh_mark()
+	# la marca flota un poco
+	var t := create_tween().set_loops()
+	t.tween_property(quest_mark, "offset", Vector2(0, -2), 0.5).set_trans(Tween.TRANS_SINE)
+	t.tween_property(quest_mark, "offset", Vector2.ZERO, 0.5).set_trans(Tween.TRANS_SINE)
+
+# ! amarillo: tiene una misión para vos · ? amarillo: ya la cumpliste · ? gris: la estás haciendo
+func _refresh_mark() -> void:
+	if quest_giver == "":
+		quest_mark.visible = false
+		return
+	var mark := QuestManager.marker_for(quest_giver)
+	quest_mark.visible = mark != ""
+	quest_mark.frame = {"available": 0, "ready": 1, "active": 2}.get(mark, 0)
+
+# Habla de sus misiones. Devuelve true si hubo algo que decir.
+func _handle_quests() -> bool:
+	if quest_giver == "":
+		return false
+	var ids := QuestManager.quests_of(quest_giver)
+	for id in ids:
+		if QuestManager.get_status(id) == "ready":
+			var q := QuestManager.get_quest(id)
+			await Dialog.say(npc_name, str(q.get("complete_text", "¡Gracias!")))
+			var rewards := QuestManager.claim(id)
+			if rewards != "":
+				await Dialog.say("", "Misión completada: %s\nRecompensa: %s" % [q.get("name", id), rewards])
+			return true
+	for id in ids:
+		if QuestManager.get_status(id) == "available":
+			var q := QuestManager.get_quest(id)
+			var choice: int = await Dialog.ask(npc_name, "%s\n\n%s  ·  Recompensa: %s" % [q.get("offer_text", q.get("description", "")), QuestManager.objective_text(id), QuestManager.reward_text(id)],
+				["Aceptar misión", "Ahora no"])
+			if choice == 0:
+				QuestManager.accept(id)
+				await Dialog.say("", "Misión aceptada: %s. La ves en Inventario → Misiones." % q.get("name", id))
+			return true
+	for id in ids:
+		if QuestManager.get_status(id) == "active":
+			var q := QuestManager.get_quest(id)
+			await Dialog.say(npc_name, "%s\n(%s)" % [q.get("progress_text", "¿Ya está?"), QuestManager.objective_text(id)])
+			return true
+	return false
 
 func _face(direction: String) -> void:
 	if sprite.sprite_frames.has_animation("idle_" + direction):
@@ -53,11 +102,12 @@ func interact(player: Node2D) -> void:
 	else:
 		_face("down" if dir.y > 0 else "up")
 
+	var talked_quest: bool = await _handle_quests()
 	match action:
 		"shop":
 			var shop: Dictionary = DataManager.get_shop(shop_id)
 			var greeting := str(shop.get("greeting", "")) if not shop.is_empty() else ""
-			if greeting != "":
+			if greeting != "" and not talked_quest:
 				await Dialog.say(npc_name, greeting)
 			elif not lines.is_empty():
 				await Dialog.say_lines(_as_pairs(lines))
@@ -66,7 +116,7 @@ func interact(player: Node2D) -> void:
 			else:
 				await Shop.open(shop_id)
 		"rest":
-			if not lines.is_empty():
+			if not lines.is_empty() and not talked_quest:
 				await Dialog.say_lines(_as_pairs(lines))
 			var choice: int = await Dialog.ask(npc_name, "¿Querés descansar? Cama limpia, sopa tibia: %d de oro." % rest_cost,
 				["Descansar (%d oro)" % rest_cost, "No, gracias"])
@@ -81,7 +131,8 @@ func interact(player: Node2D) -> void:
 				await Dialog.say_lines(_as_pairs(lines))
 			GameFlow.start_battle(enemy_id, player.global_position + (player.global_position - global_position).normalized() * 8.0)
 		_:
-			await Dialog.say_lines(_as_pairs(lines))
+			if not talked_quest:
+				await Dialog.say_lines(_as_pairs(lines))
 	_face(facing)
 	_busy = false
 

@@ -21,6 +21,10 @@ extends Node2D
 @onready var item_menu = $UILayer/ItemMenu
 @onready var enemy_status_label: Label = get_node_or_null("UILayer/EnemyStatusLabel")
 @onready var player_status_label: Label = get_node_or_null("UILayer/PlayerStatusLabel")
+@onready var fx = $FX
+@onready var player_marker: Node2D = $PlayerMarker
+@onready var enemy_marker: Node2D = $EnemyMarker
+@onready var background: Sprite2D = $BattleBackground
 
 # Valores de respaldo si el catálogo de habilidades no llegó del servidor
 const FALLBACK_BASIC_TP: int = 10
@@ -34,6 +38,24 @@ const HERO_AWAKEN_HP_RATIO: float = 0.3
 # Veneno que aplican los enemigos con poison_attack
 const ENEMY_POISON_TURNS: int = 3
 const DEFENSE_SCALE: float = 60.0
+# Sprite de combate según con qué escala tu arma principal
+const WEAPON_FRAMES: Dictionary = {
+	"fuerza": "res://assets/art/battle/player_battle_sword_frames.tres",
+	"magia": "res://assets/art/battle/player_battle_staff_frames.tres",
+	"agilidad": "res://assets/art/battle/player_battle_dagger_frames.tres",
+}
+# Fondo de combate según la zona
+const ZONE_BACKGROUNDS: Dictionary = {
+	"pantano_lodazal": "res://assets/art/battle/bg_swamp.png",
+}
+# Efecto visual de cada estado
+const STATUS_FX: Dictionary = {
+	"veneno": "poison", "quemadura": "burst_fire", "sangrado": "hit_enemy", "vampirico": "curse",
+	"debilitado": "debuff", "quebrado": "debuff", "ralentizado": "debuff", "marcado": "debuff", "cegado": "debuff",
+	"aturdir": "stun", "escudo": "shield", "regeneracion": "heal", "flujo_mana": "mana",
+	"curar": "heal", "restaurar_mp": "mana", "purificar": "heal",
+	"envenenado": "poison", "maldito": "curse",
+}
 
 var current_enemy: EnemyData
 var enemy_current_hp: int
@@ -47,6 +69,7 @@ var pending_loot_bonus: int = 0
 var hero_awakened: bool = false
 
 func _ready() -> void:
+	_setup_visuals()
 	player_sprite.play("idle")
 	player_sprite.animation_finished.connect(func(): player_sprite.play("idle"))
 
@@ -93,6 +116,43 @@ func _sheet_frames(texture: Texture2D, count: int) -> SpriteFrames:
 		atlas.region = Rect2(i * w, 0, w, texture.get_height())
 		frames.add_frame("idle", atlas)
 	return frames
+
+func _setup_visuals() -> void:
+	var weapon: ItemData = CharacterStats.get_equipped_item("main_hand")
+	var scaling := "fuerza"
+	if weapon and weapon.scaling_stat != "":
+		scaling = weapon.scaling_stat.to_lower()
+		if scaling.begins_with("agi") or scaling.begins_with("des"):
+			scaling = "agilidad"
+		elif scaling.begins_with("mag") or scaling.begins_with("int") or scaling.begins_with("men"):
+			scaling = "magia"
+	player_sprite.sprite_frames = load(WEAPON_FRAMES.get(scaling, WEAPON_FRAMES["fuerza"]))
+	var zone := EncounterManager.current_zone_id
+	if current_enemy_zone() != "":
+		zone = current_enemy_zone()
+	if ZONE_BACKGROUNDS.has(zone):
+		background.texture = load(ZONE_BACKGROUNDS[zone])
+
+func current_enemy_zone() -> String:
+	var e: EnemyData = EncounterManager.current_enemy
+	return e.zone_id if e and "zone_id" in e else ""
+
+# Centro de cada luchador en el mundo (para ubicar efectos)
+func _enemy_center() -> Vector2:
+	return enemy_sprite.to_global(enemy_sprite.offset)
+
+func _player_center() -> Vector2:
+	return player_sprite.to_global(player_sprite.offset)
+
+func _enemy_top() -> Vector2:
+	var h := float(current_enemy.sprite.get_height()) if current_enemy and current_enemy.sprite else 24.0
+	return enemy_marker.to_global(Vector2(0, -h * 0.6))
+
+func _status_fx(type: String, on_enemy: bool) -> void:
+	if STATUS_FX.has(type):
+		fx.play(STATUS_FX[type], _enemy_center() if on_enemy else _player_center())
+	elif CharacterStats.EFFECTS.has(type) and CharacterStats.EFFECTS[type]["target"] == "self":
+		fx.play("buff", _player_center())
 
 func _play_player(anim: String) -> void:
 	if player_sprite.sprite_frames and player_sprite.sprite_frames.has_animation(anim):
@@ -230,7 +290,7 @@ func _status_text(list: Array[Dictionary]) -> String:
 	if shield > 0:
 		parts.append("Escudo %d" % shield)
 	for type in order:
-		var name: String = "Envenenado" if type == "envenenado" else str(CharacterStats.EFFECTS.get(type, {}).get("name", type))
+		var name: String = {"envenenado": "Envenenado", "maldito": "Maldito"}.get(type, str(CharacterStats.EFFECTS.get(type, {}).get("name", type)))
 		parts.append("%s %d" % [name, int(turns[type])])
 	return "  ·  ".join(parts)
 
@@ -271,7 +331,8 @@ func _damage_multiplier(is_magic: bool) -> float:
 	var pct := _effect_total(player_effects, "poder_arcano" if is_magic else "fuerza")
 	pct += _effect_total(player_effects, "furia")
 	pct += _effect_total(enemy_effects, "marcado")
-	return (1.0 + pct / 100.0) * _family_multiplier()
+	var cursed := mini(60, _effect_total(player_effects, "maldito"))
+	return (1.0 + pct / 100.0) * (1.0 - cursed / 100.0) * _family_multiplier()
 
 # Multiplicador del daño que recibís (guardia lo baja, furia lo sube)
 func _taken_multiplier() -> float:
@@ -329,12 +390,19 @@ func _use_skill(skill: Dictionary) -> void:
 		set_menu_enabled(true)
 		return
 
+	set_menu_enabled(false)
 	_log(str(skill.get("name", "")))
 	var category := CharacterStats.get_skill_category(skill)
-	_play_player("attack" if category == "ofensiva" and skill.get("skill_type", "") != "magia" else "cast")
+	var is_magic: bool = skill.get("skill_type", "") == "magia"
+	_play_player("attack" if category == "ofensiva" and not is_magic else "cast")
 	match category:
 		"ofensiva":
-			_apply_damage_skill(skill)
+			if is_magic:
+				await get_tree().create_timer(0.15).timeout
+				await fx.projectile(_magic_fx(skill, "orb"), _player_center() + Vector2(40, -10), _enemy_center())
+			else:
+				await fx.lunge(player_marker, Vector2.RIGHT, 110.0)
+			await _apply_damage_skill(skill)
 		"estado":
 			_apply_status_skill(skill)
 		_:
@@ -344,6 +412,13 @@ func _use_skill(skill: Dictionary) -> void:
 	_refresh_status_labels()
 	update_hud(true)
 	_check_enemy_death()
+
+# Las magias con quemadura se ven de fuego; el resto, arcanas
+func _magic_fx(skill: Dictionary, kind: String) -> String:
+	for e in CharacterStats.get_skill_effects(skill):
+		if e["type"] == "quemadura":
+			return kind + "_fire"
+	return kind + "_magic"
 
 # --- HABILIDADES OFENSIVAS ---
 func _apply_damage_skill(skill: Dictionary) -> void:
@@ -384,9 +459,19 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		if mods.has("perforante"):
 			defense = int(defense * (1.0 - mini(100, mods["perforante"]) / 100.0))
 		var result := _process_attack(int(raw), _get_enemy_evasion(), defense, _player_crit(), mods.has("certero"), mods.has("critico_seguro"))
+		if i > 0:
+			await get_tree().create_timer(0.16).timeout
 		if result.dodged:
 			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
+			fx.number(_enemy_top(), "Esquiva", Color(0.8, 0.8, 0.9))
 			continue
+		fx.play(_magic_fx(skill, "burst") if is_magic else "slash", _enemy_center())
+		if not is_magic:
+			fx.play("hit_enemy", _enemy_center() + Vector2(randf_range(-20, 20), randf_range(-20, 20)))
+		fx.number(_enemy_top(), str(result.damage) + ("!" if result.crit else ""), Color(1, 0.85, 0.3) if result.crit else Color.WHITE, result.crit)
+		if result.crit:
+			fx.shake(10.0, 0.25)
+		_knockback(enemy_sprite, 1.0)
 		landed += 1
 		total += result.damage
 		any_crit = any_crit or result.crit
@@ -394,6 +479,7 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
 		if mods.has("robo_vida"):
 			CharacterStats.heal(int(result.damage * mods["robo_vida"] / 100.0))
+			fx.play("heal", _player_center())
 		if mods.has("robo_mana"):
 			_restore_mp(int(result.damage * mods["robo_mana"] / 100.0))
 		if enemy_current_hp <= 0:
@@ -436,25 +522,30 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 				if type == "aturdir":
 					if randf_range(0.0, 100.0) < amount:
 						_add_effect(enemy_effects, "aturdir", 1, turns, source)
+						_status_fx("aturdir", true)
 						notes.append("¡%s quedó aturdido!" % _enemy_name())
 					else:
 						notes.append("%s resiste el aturdimiento" % _enemy_name())
 				else:
 					_add_effect(enemy_effects, type, amount, turns, source)
+					_status_fx(type, true)
 					notes.append(CharacterStats.describe_effect(skill, e))
 			"self":
 				_add_effect(player_effects, type, amount, turns, source)
+				_status_fx(type, false)
 				notes.append(CharacterStats.describe_effect(skill, e))
 			"instant":
+				_status_fx(type, false)
 				match type:
 					"curar":
 						var before := CharacterStats.current_hp
 						CharacterStats.heal(int(CharacterStats.get_max_hp() * amount / 100.0))
 						notes.append("Recuperaste %d de vida" % (CharacterStats.current_hp - before))
+						fx.number(_player_center() + Vector2(0, -70), "+%d" % (CharacterStats.current_hp - before), Color(0.45, 0.95, 0.5))
 					"restaurar_mp":
 						notes.append("Recuperaste %d de maná" % _restore_mp(int(CharacterStats.get_max_mp() * amount / 100.0)))
 					"purificar":
-						player_effects = player_effects.filter(func(x): return x["type"] != "envenenado")
+						player_effects = player_effects.filter(func(x): return not x["type"] in ["envenenado", "maldito"])
 						notes.append("Te limpiaste de males")
 	_refresh_status_labels()
 	if not notes.is_empty() and (announce or notes.size() > 0):
@@ -494,6 +585,8 @@ func _tick_player_effects() -> void:
 	if poison > 0:
 		CharacterStats.take_damage(poison)
 		_log("El veneno te quita %d de vida" % poison)
+		fx.play("poison", _player_center())
+		fx.number(_player_center() + Vector2(0, -70), str(poison), Color(0.6, 1, 0.4))
 		_flash_sprite(player_sprite, Color(0.6, 1, 0.4))
 	for e in player_effects:
 		e["turns"] = int(e["turns"]) - 1
@@ -516,6 +609,8 @@ func _tick_enemy_dots() -> void:
 			CharacterStats.heal(dmg)
 			update_hud(true)
 		_log("%s sufre %d por %s" % [_enemy_name(), dmg, dot_names[type]])
+		_status_fx(type, true)
+		fx.number(_enemy_top(), str(dmg), Color(0.6, 1, 0.4) if type == "veneno" else Color(1, 0.6, 0.3))
 		_flash_sprite(enemy_sprite, Color(0.6, 1, 0.4) if type == "veneno" else Color(1, 0.6, 0.3))
 
 	# La quemadura no lo deja regenerarse
@@ -553,6 +648,10 @@ func _check_enemy_death() -> void:
 func _victory() -> void:
 	set_menu_enabled(false)
 	await get_tree().create_timer(0.4).timeout
+	var fade := create_tween()
+	fade.tween_property(enemy_sprite, "modulate", Color(1, 1, 1, 0), 0.5)
+	fade.parallel().tween_property(enemy_sprite, "scale", Vector2(1.2, 0.6), 0.5)
+	await fade.finished
 	enemy_sprite.visible = false
 	if enemy_health_bar:
 		enemy_health_bar.visible = false
@@ -569,6 +668,7 @@ func _victory() -> void:
 			CharacterStats.add_gold(gold)
 			await get_tree().create_timer(0.9).timeout
 			_log("Encontraste %d de oro" % gold)
+		await _roll_drops()
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
 			GameFlow.queue_boss_comment(current_enemy.id)
@@ -583,6 +683,24 @@ func _victory() -> void:
 	if current_enemy and current_enemy.is_boss:
 		GameFlow.save_game(EncounterManager.last_player_position)
 	GameFlow.return_from_battle()
+
+# Botín: cada ítem se tira por separado
+func _roll_drops() -> void:
+	var found: Array[String] = []
+	for d in current_enemy.drops:
+		if not d is Dictionary:
+			continue
+		if randf_range(0.0, 100.0) >= float(d.get("chance", 0)):
+			continue
+		var qty := randi_range(int(d.get("min_qty", 1)), maxi(int(d.get("min_qty", 1)), int(d.get("max_qty", 1))))
+		var item := InventoryManager.make_item(str(d.get("item_id", "")))
+		if item and InventoryManager.add_item(item, qty):
+			found.append("%s x%d" % [item.name, qty] if qty > 1 else item.name)
+		elif item:
+			found.append("%s (no entra en la mochila)" % item.name)
+	if not found.is_empty():
+		await get_tree().create_timer(1.0).timeout
+		_log("Botín: " + ", ".join(found))
 
 func _on_item_pressed() -> void:
 	if not item_menu.has_consumables():
@@ -610,6 +728,11 @@ func _on_item_chosen(index: int) -> void:
 	_log("Usaste %s%s" % [item.name, (" (%s)" % ", ".join(parts)) if not parts.is_empty() else ""])
 	_play_player("cast")
 	_flash_sprite(player_sprite, Color.GREEN)
+	if CharacterStats.current_hp > hp_before:
+		fx.play("heal", _player_center())
+		fx.number(_player_center() + Vector2(0, -70), "+%d" % (CharacterStats.current_hp - hp_before), Color(0.45, 0.95, 0.5))
+	if CharacterStats.current_mp > mp_before:
+		fx.play("mana", _player_center())
 	update_hud(true)
 	await get_tree().create_timer(0.8).timeout
 	_enemy_turn()
@@ -662,17 +785,21 @@ func _enemy_turn() -> void:
 	set_menu_enabled(true)
 
 func _enemy_attack_once() -> void:
+	await fx.lunge(enemy_marker, Vector2.LEFT, 110.0)
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
 	var raw := int(_get_enemy_attack() * _taken_multiplier())
 	var result := _process_attack(raw, _player_evasion(), CharacterStats.get_defense(), crit)
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
+		fx.number(_player_center() + Vector2(0, -70), "Esquiva", Color(0.8, 0.8, 0.9))
 		var counter := _effect_total(player_effects, "contraataque")
 		if counter > 0 and enemy_current_hp > 0:
 			var dmg := maxi(1, int(CharacterStats.get_attack() * _damage_multiplier(false) * counter / 100.0))
 			enemy_current_hp = max(0, enemy_current_hp - dmg)
 			_animate_bar(enemy_health_bar, enemy_current_hp)
 			_flash_sprite(enemy_sprite, Color.RED)
+			fx.play("slash", _enemy_center())
+			fx.number(_enemy_top(), str(dmg), Color.WHITE)
 			_log("Esquivaste y contraatacás: %d de daño" % dmg)
 		else:
 			_log("Esquivaste el ataque")
@@ -685,17 +812,23 @@ func _enemy_attack_once() -> void:
 			e["amount"] = int(e["amount"]) - absorbed
 			damage -= absorbed
 			_log("El escudo absorbe %d" % absorbed)
+			fx.play("shield", _player_center())
 	player_effects = player_effects.filter(func(e): return e["type"] != "escudo" or int(e["amount"]) > 0)
 	if damage > 0:
 		CharacterStats.take_damage(damage)
 		_play_player("hurt")
 		_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
+		fx.play("hit", _player_center())
+		fx.number(_player_center() + Vector2(0, -70), str(damage) + ("!" if result.crit else ""), Color(1, 0.45, 0.4), result.crit)
+		fx.shake(12.0 if result.crit else 5.0, 0.25 if result.crit else 0.15)
+		_knockback(player_sprite, -1.0)
 		_log("%s te hace %d de daño%s" % [_enemy_name(), damage, " (crítico)" if result.crit else ""])
 	# Espinas: le devolvés parte del golpe
 	var thorns := _effect_total(player_effects, "espinas")
 	if thorns > 0 and result.damage > 0:
 		var back := maxi(1, int(result.damage * thorns / 100.0))
 		enemy_current_hp = max(0, enemy_current_hp - back)
+		fx.number(_enemy_top(), str(back), Color.WHITE)
 		_animate_bar(enemy_health_bar, enemy_current_hp)
 		await get_tree().create_timer(0.3).timeout
 		_log("Le devolvés %d de daño" % back)
@@ -703,6 +836,12 @@ func _enemy_attack_once() -> void:
 		"poison_attack":
 			if damage > 0:
 				_add_effect(player_effects, "envenenado", maxi(1, int(_get_enemy_attack() * current_enemy.trait_value / 100.0)), ENEMY_POISON_TURNS, "enemigo")
+				_status_fx("envenenado", false)
+		"curse":
+			if damage > 0:
+				_add_effect(player_effects, "maldito", current_enemy.trait_value, 2, "enemigo")
+				_status_fx("maldito", false)
+				_log("%s te maldice: hacés menos daño" % _enemy_name())
 		"tp_steal":
 			var stolen := mini(CharacterStats.current_tp, current_enemy.trait_value)
 			if stolen > 0:
@@ -735,6 +874,12 @@ func _log(text: String) -> void:
 		battle_log.text = text
 		battle_log.modulate.a = 1.0
 	print("[COMBATE] ", text)
+
+# Retroceso corto al recibir un golpe
+func _knockback(sprite: Node2D, dir: float) -> void:
+	var t := create_tween()
+	t.tween_property(sprite, "position:x", 3.0 * dir, 0.05)
+	t.tween_property(sprite, "position:x", 0.0, 0.12)
 
 func _flash_sprite(sprite: CanvasItem, color: Color) -> void:
 	var tween = create_tween()

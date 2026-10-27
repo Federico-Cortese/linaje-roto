@@ -95,6 +95,8 @@ func use_item(index: int) -> void:
 	if item.is_equippable():
 		equip_from_inventory(index)
 		return
+	if item.is_material():
+		return
 	if item.hp > 0:
 		CharacterStats.heal(item.hp)
 	if item.mp > 0:
@@ -202,6 +204,32 @@ func reset() -> void:
 	else:
 		give_starter_kit()
 	inventory_updated.emit()
+
+# Cantidad total de un ítem en la mochila
+func count_item(item_id: String) -> int:
+	var total := 0
+	for slot in items:
+		if slot["id"] == item_id:
+			total += int(slot["quantity"])
+	return total
+
+# Saca `amount` unidades de un ítem (para entregar materiales en misiones)
+func remove_item_by_id(item_id: String, amount: int) -> bool:
+	if count_item(item_id) < amount:
+		return false
+	var left := amount
+	for i in range(items.size() - 1, -1, -1):
+		if left <= 0:
+			break
+		if items[i]["id"] != item_id:
+			continue
+		var take := mini(left, int(items[i]["quantity"]))
+		items[i]["quantity"] = int(items[i]["quantity"]) - take
+		left -= take
+		if int(items[i]["quantity"]) <= 0:
+			items.remove_at(i)
+	inventory_updated.emit()
+	return true
 
 # Precio de venta: la mitad del valor (mínimo 1)
 func get_sell_price(item: ItemData) -> int:

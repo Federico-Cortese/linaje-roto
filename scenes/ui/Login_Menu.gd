@@ -58,6 +58,8 @@ func _ready() -> void:
 		APIService.items_loaded.connect(DataManager.set_items)
 	if not APIService.shops_loaded.is_connected(DataManager.set_shops):
 		APIService.shops_loaded.connect(DataManager.set_shops)
+	if not APIService.quests_loaded.is_connected(QuestManager.set_quests):
+		APIService.quests_loaded.connect(QuestManager.set_quests)
 
 	manual_box.visible = false
 	btn_cancel.visible = false
@@ -147,6 +149,7 @@ func _login_with_token(token: String) -> void:
 	APIService.fetch_classes()
 	APIService.fetch_enemies()
 	APIService.fetch_shops()
+	APIService.fetch_quests()
 	APIService.load_game()
 
 func _on_confirm_token_pressed() -> void:

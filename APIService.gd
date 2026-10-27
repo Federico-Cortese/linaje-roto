@@ -7,6 +7,7 @@ signal skills_loaded(skills_data: Array)
 signal classes_loaded(classes_data: Array)
 signal enemies_loaded(enemies_data: Array)
 signal shops_loaded(shops_data: Array)
+signal quests_loaded(quests_data: Array)
 signal game_saved(ok: bool)
 
 var jwt_token: String = ""
@@ -162,3 +163,16 @@ func fetch_shops() -> void:
 			print("APIService: Error al obtener tiendas. Código:", response_code)
 		http_request.queue_free())
 	http_request.request(base_url + "/shops", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+
+# --- CARGAR MISIONES ---
+func fetch_quests() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(func(_result, response_code, _headers, body):
+		if response_code == 200:
+			var data = JSON.parse_string(body.get_string_from_utf8())
+			quests_loaded.emit(data if data is Array else [])
+		else:
+			print("APIService: Error al obtener misiones. Código:", response_code)
+		http_request.queue_free())
+	http_request.request(base_url + "/quests", ["Content-Type: application/json"], HTTPClient.METHOD_GET)

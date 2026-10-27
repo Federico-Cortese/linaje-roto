@@ -36,7 +36,11 @@ const BRANCH_SAVE_PREFIX: Dictionary = {"guerrero": "warrior", "mago": "mage", "
 # Experiencia y Nivel
 var level: int = 1
 var current_xp: int = 0
-var xp_to_next_level: int = 100
+var xp_to_next_level: int = 50
+
+# XP para pasar del nivel L al L+1: sube suave (50, 123, 209, 303 ... ~1000 en el nivel 10)
+static func xp_for_level(lvl: int) -> int:
+	return int(round(50.0 * pow(maxi(1, lvl), 1.3)))
 var stat_points: int = 0
 
 # Atributos Primarios
@@ -111,7 +115,7 @@ var _default_equipped_skills: Dictionary = {}
 # Bestiario: veces que venciste a cada enemigo { "slime": 12 }
 var bestiary: Dictionary = {}
 const FAMILY_LABELS: Dictionary = {
-	"slime": "Slimes", "planta": "Plantas", "bestia": "Bestias", "humano": "Humanos",
+	"slime": "Slimes", "planta": "Plantas", "bestia": "Bestias", "humano": "Humanos", "insecto": "Insectos",
 	"no_muerto": "No muertos", "constructo": "Constructos", "dragon": "Dragones", "magico": "Seres mágicos",
 }
 
@@ -286,6 +290,7 @@ func record_kill(enemy_id: String) -> bool:
 	var was := is_mastered(enemy_id)
 	bestiary[enemy_id] = get_kills(enemy_id) + 1
 	bestiary_changed.emit()
+	QuestManager.on_enemy_killed(enemy_id)
 	if not was and is_mastered(enemy_id):
 		enemy_mastered.emit(enemy_id)
 		return true
@@ -884,7 +889,7 @@ func add_xp(amount: int) -> void:
 		current_xp -= xp_to_next_level
 		level += 1
 		stat_points += 3
-		xp_to_next_level = int(xp_to_next_level * 1.5)
+		xp_to_next_level = xp_for_level(level)
 		current_hp = get_max_hp()
 		current_mp = get_max_mp()
 	stats_changed.emit()
@@ -970,9 +975,7 @@ func load_from_dictionary(data: Dictionary) -> void:
 		gear_changed.emit()
 
 	# Recalcular la experiencia requerida según el nivel cargado
-	xp_to_next_level = 100
-	for i in range(1, level):
-		xp_to_next_level = int(xp_to_next_level * 1.5)
+	xp_to_next_level = xp_for_level(level)
 
 	current_hp = get_max_hp()
 	current_mp = get_max_mp()
@@ -1046,7 +1049,7 @@ func reset_to_defaults() -> void:
 	equipment_changed.emit()
 	gold_changed.emit(gold)
 	
-	xp_to_next_level = 100
+	xp_to_next_level = xp_for_level(1)
 	current_hp = get_max_hp()
 	current_mp = get_max_mp()
 	stats_changed.emit()

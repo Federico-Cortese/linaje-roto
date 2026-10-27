@@ -187,6 +187,16 @@ def add_apron(color):
             hline(img, 5, 13, 6, P["outline"]) if False else None
     return f
 
+def add_dark_circles():
+    """Ojeras de no dormir desde la Quiebra."""
+    def f(img, view):
+        if view == "down":
+            for x in (5, 10):
+                px(img, x, 10, P["purple_d"])
+        elif view == "right":
+            px(img, 11, 10, P["purple_d"])
+    return f
+
 def combine(*fs):
     def f(img, view):
         for g in fs:
@@ -205,6 +215,7 @@ NPCS = {
     "aldeano": (palette(hair="gold_d", hair_d="wood_d", cloth="roof_o", cloth_d="roof_o_d", pants="wood_d", pants_d="wood_dd"), None),
     "aldeana": (palette(hair="red_d", hair_d="brown_d", cloth="blue_l", cloth_d="blue", pants="blue_d", pants_d="roof_b_d"), None),
     "guardia": (palette(hair="iron_d", hair_d="iron_dd", cloth="iron", cloth_d="iron_d", pants="iron_dd", pants_d="outline"), None),
+    "ilse": (palette(hair="white", hair_d="stone_l", cloth="roof_b", cloth_d="roof_b_d", pants="roof_b_d", pants_d="outline"), add_dark_circles()),
 }
 
 def make_moco():
