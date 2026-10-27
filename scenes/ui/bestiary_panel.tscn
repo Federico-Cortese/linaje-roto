@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/BestiaryPanel.gd" id="1_306cv"]
+
+[node name="BestiaryPanel" type="HBoxContainer" unique_id=803170164]
+theme_override_constants/separation = 12
+script = ExtResource("1_306cv")
+
+[node name="ListCard" type="PanelContainer" parent="." unique_id=184702074]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="ListCard" unique_id=1919596519]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="ListCard/VBox" unique_id=1516767065]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+text = "Bestiario"
+
+[node name="BonusLabel" type="Label" parent="ListCard/VBox" unique_id=161734219]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Scroll" type="ScrollContainer" parent="ListCard/VBox" unique_id=1071829335]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="ListCard/VBox/Scroll" unique_id=1981765121]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DetailCard" type="PanelContainer" parent="." unique_id=1914370274]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"PanelCard"
+
+[node name="VBox" type="VBoxContainer" parent="DetailCard" unique_id=1050787065]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PortraitFrame" type="PanelContainer" parent="DetailCard/VBox" unique_id=1189391860]
+custom_minimum_size = Vector2(0, 170)
+layout_mode = 2
+theme_type_variation = &"PanelInset"
+
+[node name="Portrait" type="TextureRect" parent="DetailCard/VBox/PortraitFrame" unique_id=1296468257]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnemyName" type="Label" parent="DetailCard/VBox" unique_id=1786101568]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 22
+
+[node name="EnemyInfo" type="Label" parent="DetailCard/VBox" unique_id=1403501297]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+
+[node name="EnemyDesc" type="Label" parent="DetailCard/VBox" unique_id=1508393712]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="EnemyStats" type="Label" parent="DetailCard/VBox" unique_id=2101762450]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Spacer" type="Control" parent="DetailCard/VBox" unique_id=1094532915]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MasteryBar" type="ProgressBar" parent="DetailCard/VBox" unique_id=319080408]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+theme_type_variation = &"BarXP"
+show_percentage = false
+
+[node name="MasteryLabel" type="Label" parent="DetailCard/VBox" unique_id=1683778666]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3

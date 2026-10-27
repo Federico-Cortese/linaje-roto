@@ -9,6 +9,8 @@ signal gear_changed           # ítems equipados
 signal class_changed(class_id: String)
 signal fragment_obtained(fragment_id: String)
 signal gold_changed(gold: int)
+signal bestiary_changed
+signal enemy_mastered(enemy_id: String)
 
 # --- PUNTOS DE TÉCNICA (PT) ---
 const MAX_TP: int = 200
@@ -105,6 +107,13 @@ const STARTING_GOLD: int = 60
 var gold: int = STARTING_GOLD
 var story_flags: Dictionary = {}
 var _default_equipped_skills: Dictionary = {}
+
+# Bestiario: veces que venciste a cada enemigo { "slime": 12 }
+var bestiary: Dictionary = {}
+const FAMILY_LABELS: Dictionary = {
+	"slime": "Slimes", "planta": "Plantas", "bestia": "Bestias", "humano": "Humanos",
+	"no_muerto": "No muertos", "constructo": "Constructos", "dragon": "Dragones", "magico": "Seres mágicos",
+}
 
 # Progreso por habilidad: { skill_id: {"level": int, "uses": int} }
 var skill_progress: Dictionary = {}
@@ -260,6 +269,41 @@ func spend_gold(amount: int) -> bool:
 	gold -= amount
 	gold_changed.emit(gold)
 	return true
+
+# --- BESTIARIO ---
+func get_kills(enemy_id: String) -> int:
+	return int(bestiary.get(enemy_id, 0))
+
+func get_mastery_kills(enemy: Dictionary) -> int:
+	return maxi(1, int(enemy.get("mastery_kills", 10)))
+
+func is_mastered(enemy_id: String) -> bool:
+	var data: Dictionary = DataManager.get_enemy(enemy_id)
+	return not data.is_empty() and get_kills(enemy_id) >= get_mastery_kills(data)
+
+# Suma una victoria. Devuelve true si con esta lo dominaste.
+func record_kill(enemy_id: String) -> bool:
+	var was := is_mastered(enemy_id)
+	bestiary[enemy_id] = get_kills(enemy_id) + 1
+	bestiary_changed.emit()
+	if not was and is_mastered(enemy_id):
+		enemy_mastered.emit(enemy_id)
+		return true
+	return false
+
+# % extra de daño contra una familia: suma el bonus de cada enemigo dominado de esa familia
+func get_family_damage_bonus(family: String) -> int:
+	var total := 0
+	for enemy_id in bestiary.keys():
+		var data: Dictionary = DataManager.get_enemy(str(enemy_id))
+		if data.is_empty() or str(data.get("family", "")) != family:
+			continue
+		if get_kills(str(enemy_id)) >= get_mastery_kills(data):
+			total += int(data.get("mastery_bonus", 10))
+	return total
+
+func get_family_label(family: String) -> String:
+	return FAMILY_LABELS.get(family, family.capitalize())
 
 # --- BANDERAS DE HISTORIA ---
 func get_flag(key: String, default_value = null):
@@ -773,6 +817,12 @@ func load_from_dictionary(data: Dictionary) -> void:
 	gold = maxi(0, int(data.get("gold", STARTING_GOLD)))
 	var flags = data.get("story_flags", {})
 	story_flags = flags.duplicate(true) if flags is Dictionary else {}
+	bestiary.clear()
+	var saved_bestiary = data.get("bestiary", {})
+	if saved_bestiary is Dictionary:
+		for k in saved_bestiary:
+			bestiary[str(k)] = maxi(0, int(saved_bestiary[k]))
+	bestiary_changed.emit()
 	gold_changed.emit(gold)
 
 	# Equipo puesto (si el server no lo mandó, se deja como está)
@@ -818,6 +868,7 @@ func to_dictionary() -> Dictionary:
 		"equipment": _equipment_to_dictionary(),
 		"gold": gold,
 		"story_flags": story_flags.duplicate(true),
+		"bestiary": bestiary.duplicate(),
 	}.merged(_equipped_to_dictionary())
 
 func _skill_progress_to_array() -> Array:
@@ -855,6 +906,8 @@ func reset_to_defaults() -> void:
 	current_tp = 0
 	gold = STARTING_GOLD
 	story_flags = {}
+	bestiary.clear()
+	bestiary_changed.emit()
 	if not _default_equipped_skills.is_empty():
 		equipped_skills = _default_equipped_skills.duplicate()
 	gear_changed.emit()

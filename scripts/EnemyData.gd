@@ -23,6 +23,7 @@ extends Resource
 @export var is_final_boss: bool = false
 @export var drops_fragment: bool = false
 @export var gold_reward: int = 0
+@export var family: String = "bestia"
 
 static func from_dict(data: Dictionary) -> EnemyData:
 	var e := EnemyData.new()
@@ -43,6 +44,7 @@ static func from_dict(data: Dictionary) -> EnemyData:
 	e.is_final_boss = bool(data.get("is_final_boss", false))
 	e.drops_fragment = bool(data.get("drops_fragment", false))
 	e.gold_reward = int(data.get("gold_reward", 0))
+	e.family = str(data.get("family", "bestia"))
 	# Sprite: el del backoffice (ruta res://) o el del juego por id (assets/art/battle/enemy_<id>.png).
 	# La hoja tiene 2 cuadros en fila.
 	var sprite_path := str(data.get("sprite", ""))

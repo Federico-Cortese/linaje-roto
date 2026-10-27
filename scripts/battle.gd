@@ -18,6 +18,7 @@ extends Node2D
 @onready var enemy_sprite: AnimatedSprite2D = $EnemyMarker/EnemySprite
 @onready var enemy_name_label: Label = $UILayer/EnemyNameLabel
 @onready var battle_log: Label = $UILayer/BattleLog
+@onready var item_menu = $UILayer/ItemMenu
 
 # Valores de respaldo si el catálogo de habilidades no llegó del servidor
 const FALLBACK_BASIC_TP: int = 10
@@ -61,6 +62,8 @@ func _ready() -> void:
 
 	btn_attack.pressed.connect(_on_attack_pressed)
 	btn_item.pressed.connect(_on_item_pressed)
+	item_menu.item_chosen.connect(_on_item_chosen)
+	item_menu.cancelled.connect(_on_item_menu_cancelled)
 	btn_flee.pressed.connect(_on_flee_pressed)
 
 	_layout_ring.call_deferred()
@@ -118,6 +121,9 @@ func _setup_enemy() -> void:
 
 	if current_enemy:
 		enemy_name_label.text = "%s  ·  Nv %d" % [current_enemy.name, current_enemy.level]
+		var bonus := CharacterStats.get_family_damage_bonus(current_enemy.family)
+		if bonus > 0:
+			enemy_name_label.text += "  ·  +%d%% daño" % bonus
 		enemy_name_label.theme_type_variation = &"LabelGold" if current_enemy.is_boss else &"LabelSubtitle"
 		_log("¡Apareció %s!" % current_enemy.name if not current_enemy.is_boss else "¡%s te corta el paso!" % current_enemy.name)
 	else:
@@ -183,6 +189,12 @@ func set_menu_enabled(is_enabled: bool) -> void:
 	ring_menu.visible = is_enabled
 
 # --- ESTADÍSTICAS EFECTIVAS (con buffs/debuffs) ---
+# Bonus del bestiario contra la familia del enemigo actual
+func _family_multiplier() -> float:
+	if current_enemy == null:
+		return 1.0
+	return 1.0 + CharacterStats.get_family_damage_bonus(current_enemy.family) / 100.0
+
 func _player_crit() -> float:
 	return CharacterStats.get_crit_chance() + _get_buff_total("crit")
 
@@ -282,6 +294,7 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		var raw := CharacterStats.get_skill_damage(skill) + _get_buff_total("atk")
 		if is_magic:
 			raw = int(raw * (1.0 + _get_buff_total("magic_pct") / 100.0))
+		raw = int(raw * _family_multiplier())
 		# Resistencia física de algunos enemigos
 		if not is_magic and _enemy_trait() == "physical_resist":
 			raw = int(raw * (1.0 - current_enemy.trait_value / 100.0))
@@ -374,7 +387,7 @@ func _restore_mp(amount: int) -> int:
 
 # Ataque básico de respaldo si no hay catálogo cargado (ej. al probar la escena suelta)
 func _fallback_basic_attack() -> void:
-	var raw := CharacterStats.get_attack() + _get_buff_total("atk")
+	var raw := int((CharacterStats.get_attack() + _get_buff_total("atk")) * _family_multiplier())
 	var result := _process_attack(raw, _get_enemy_evasion(), _get_enemy_defense(), _player_crit())
 	if result.dodged:
 		_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
@@ -458,6 +471,10 @@ func _victory() -> void:
 			_log("Encontraste %d de oro" % gold)
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
+		if CharacterStats.record_kill(current_enemy.id):
+			await get_tree().create_timer(1.2).timeout
+			var fam := CharacterStats.get_family_label(current_enemy.family).to_lower()
+			_log("¡Dominaste a %s! Ahora hacés +%d%% de daño a %s" % [current_enemy.name, CharacterStats.get_family_damage_bonus(current_enemy.family), fam])
 		if current_enemy.drops_fragment and CharacterStats.add_fragment(current_enemy.id):
 			await get_tree().create_timer(1.2).timeout
 			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
@@ -467,14 +484,30 @@ func _victory() -> void:
 	GameFlow.return_from_battle()
 
 func _on_item_pressed() -> void:
-	var index := InventoryManager.get_best_consumable_index()
-	if index < 0:
-		_log("No tenés pociones que sirvan ahora")
+	if not item_menu.has_consumables():
+		_log("No tenés objetos para usar")
 		return
 	set_menu_enabled(false)
+	item_menu.open()
+
+func _on_item_menu_cancelled() -> void:
+	set_menu_enabled(true)
+
+func _on_item_chosen(index: int) -> void:
+	if index < 0 or index >= InventoryManager.items.size():
+		set_menu_enabled(true)
+		return
 	var item: ItemData = InventoryManager.items[index]["item"]
+	var hp_before := CharacterStats.current_hp
+	var mp_before := CharacterStats.current_mp
 	InventoryManager.use_item(index)
-	_log("Usaste %s" % item.name)
+	var parts: Array[String] = []
+	if CharacterStats.current_hp > hp_before:
+		parts.append("+%d vida" % (CharacterStats.current_hp - hp_before))
+	if CharacterStats.current_mp > mp_before:
+		parts.append("+%d maná" % (CharacterStats.current_mp - mp_before))
+	_log("Usaste %s%s" % [item.name, (" (%s)" % ", ".join(parts)) if not parts.is_empty() else ""])
+	_play_player("cast")
 	_flash_sprite(player_sprite, Color.GREEN)
 	update_hud(true)
 	await get_tree().create_timer(0.8).timeout

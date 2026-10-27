@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/BattleItemMenu.gd" id="1_pqv1q"]
+
+[node name="BattleItemMenu" type="PanelContainer" unique_id=1805466273]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -230.0
+offset_top = 90.0
+offset_right = 230.0
+offset_bottom = 560.0
+theme_type_variation = &"PanelMain"
+script = ExtResource("1_pqv1q")
+
+[node name="VBox" type="VBoxContainer" parent="." unique_id=505265673]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBox" unique_id=533138208]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Objetos"
+
+[node name="Hint" type="Label" parent="VBox" unique_id=1039153294]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Usar un objeto gasta tu turno."
+
+[node name="Scroll" type="ScrollContainer" parent="VBox" unique_id=1593794473]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="VBox/Scroll" unique_id=91355399]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="EmptyLabel" type="Label" parent="VBox" unique_id=417399976]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 15
+text = "No tenés pociones ni consumibles."
+
+[node name="BtnBack" type="Button" parent="VBox" unique_id=1306702767]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"BtnFlee"
+theme_override_font_sizes/font_size = 18
+text = "Volver"

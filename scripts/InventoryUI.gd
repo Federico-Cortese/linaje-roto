@@ -1,10 +1,10 @@
 extends CanvasLayer
 
 ## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
-##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución
+##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario
 
-enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION }
-const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución"]
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
