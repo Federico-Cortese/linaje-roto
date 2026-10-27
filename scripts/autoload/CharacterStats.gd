@@ -8,6 +8,7 @@ signal equipment_changed      # habilidades equipadas
 signal gear_changed           # ítems equipados
 signal class_changed(class_id: String)
 signal fragment_obtained(fragment_id: String)
+signal gold_changed(gold: int)
 
 # --- PUNTOS DE TÉCNICA (PT) ---
 const MAX_TP: int = 200
@@ -99,6 +100,12 @@ const PASSIVE_LABELS: Dictionary = {
 # Fragmentos del Cáliz obtenidos (ids de los jefes vencidos)
 var fragments: Array[String] = []
 
+# Oro y banderas de historia ({"map": "raiz_baja", "intro_done": true, "defeated": [...]})
+const STARTING_GOLD: int = 60
+var gold: int = STARTING_GOLD
+var story_flags: Dictionary = {}
+var _default_equipped_skills: Dictionary = {}
+
 # Progreso por habilidad: { skill_id: {"level": int, "uses": int} }
 var skill_progress: Dictionary = {}
 
@@ -135,6 +142,7 @@ var equip_attack: int:
 	get: return get_weapon_attack("")
 
 func _ready() -> void:
+	_default_equipped_skills = equipped_skills.duplicate()
 	DataManager.items_updated.connect(_invalidate_equipment)
 	current_hp = get_max_hp()
 	current_mp = get_max_mp()
@@ -240,6 +248,37 @@ func set_equipment_slot(slot: String, item_id: String) -> void:
 	current_mp = mini(current_mp, get_max_mp())
 	gear_changed.emit()
 	stats_changed.emit()
+
+# --- ORO ---
+func add_gold(amount: int) -> void:
+	gold = maxi(0, gold + amount)
+	gold_changed.emit(gold)
+
+func spend_gold(amount: int) -> bool:
+	if gold < amount:
+		return false
+	gold -= amount
+	gold_changed.emit(gold)
+	return true
+
+# --- BANDERAS DE HISTORIA ---
+func get_flag(key: String, default_value = null):
+	return story_flags.get(key, default_value)
+
+func set_flag(key: String, value) -> void:
+	story_flags[key] = value
+
+func has_defeated(enemy_id: String) -> bool:
+	var list = story_flags.get("defeated", [])
+	return list is Array and list.has(enemy_id)
+
+func mark_defeated(enemy_id: String) -> void:
+	var list = story_flags.get("defeated", [])
+	if not list is Array:
+		list = []
+	if not list.has(enemy_id):
+		list.append(enemy_id)
+	story_flags["defeated"] = list
 
 func has_received_starter_kit() -> bool:
 	return starter_kit_received
@@ -447,7 +486,7 @@ func get_skill_damage(skill: Dictionary) -> int:
 	return maxi(1, int(base))
 
 # Efectos que no hacen daño: se aplican sobre uno mismo
-const SUPPORT_EFFECTS: Array[String] = ["buff_atk", "buff_def", "buff_atk_def", "heal"]
+const SUPPORT_EFFECTS: Array[String] = ["buff_atk", "buff_def", "buff_atk_def", "heal", "mp_restore", "buff_magic", "buff_evasion", "buff_crit", "buff_evasion_crit"]
 
 func is_support_skill(skill: Dictionary) -> bool:
 	return SUPPORT_EFFECTS.has(str(skill.get("effect_type", "none")))
@@ -469,6 +508,12 @@ func describe_skill_effect(skill: Dictionary) -> String:
 		"poison": return "Veneno: %d de daño por turno, %d turnos" % [maxi(1, power / 2), turns]
 		"stun": return "%d%% de aturdir" % value
 		"lifesteal": return "Roba el %d%% del daño como vida" % value
+		"mana_drain": return "Recuperás maná: %d%% del daño" % get_skill_effect_value(skill)
+		"mp_restore": return "Recupera %d de maná" % get_mp_restore_amount(skill)
+		"buff_magic": return "+%d%% de daño mágico por %d turnos" % [get_skill_effect_value(skill), turns]
+		"buff_evasion": return "+%d%% de evasión por %d turnos" % [get_skill_effect_value(skill), turns]
+		"buff_crit": return "+%d%% de crítico por %d turnos" % [get_skill_effect_value(skill), turns]
+		"buff_evasion_crit": return "+%d%% de evasión y crítico por %d turnos" % [get_skill_effect_value(skill), turns]
 	return "Solo daño" if hits <= 1 else "%d golpes" % hits
 
 # Requisitos de una habilidad: nivel de su rama y, si es exclusiva, pertenecer a esa clase (o haberla sido)
@@ -486,6 +531,13 @@ func can_use_skill(skill: Dictionary) -> bool:
 	return not skill.is_empty() and get_skill_lock_reason(skill) == ""
 
 # Potencia de buffs/debuffs: (poder base + estadística de escalado x 0.5) x nivel de habilidad.
+# Valor porcentual del efecto (evasión, crítico, % de maná...) mejorado por el nivel de la habilidad
+func get_skill_effect_value(skill: Dictionary) -> int:
+	return int(round(int(skill.get("effect_value", 0)) * get_skill_multiplier(str(skill.get("id", "")))))
+
+func get_mp_restore_amount(skill: Dictionary) -> int:
+	return maxi(1, int(get_max_mp() * get_skill_effect_value(skill) / 100.0))
+
 func get_skill_effect_power(skill: Dictionary) -> int:
 	var skill_id: String = skill.get("id", "")
 	var stat := get_stat_value(skill.get("scaling_stat", "fuerza"))
@@ -718,6 +770,11 @@ func load_from_dictionary(data: Dictionary) -> void:
 					"uses": maxi(0, int(entry.get("use_count", 0))),
 				}
 
+	gold = maxi(0, int(data.get("gold", STARTING_GOLD)))
+	var flags = data.get("story_flags", {})
+	story_flags = flags.duplicate(true) if flags is Dictionary else {}
+	gold_changed.emit(gold)
+
 	# Equipo puesto (si el server no lo mandó, se deja como está)
 	var saved_equipment = data.get("equipment", null)
 	if saved_equipment is Dictionary:
@@ -759,6 +816,8 @@ func to_dictionary() -> Dictionary:
 		"skill_progress": _skill_progress_to_array(),
 		"fragments": fragments.duplicate(),
 		"equipment": _equipment_to_dictionary(),
+		"gold": gold,
+		"story_flags": story_flags.duplicate(true),
 	}.merged(_equipped_to_dictionary())
 
 func _skill_progress_to_array() -> Array:
@@ -794,6 +853,13 @@ func reset_to_defaults() -> void:
 	starter_kit_received = false
 	_equip_cache_valid = false
 	current_tp = 0
+	gold = STARTING_GOLD
+	story_flags = {}
+	if not _default_equipped_skills.is_empty():
+		equipped_skills = _default_equipped_skills.duplicate()
+	gear_changed.emit()
+	equipment_changed.emit()
+	gold_changed.emit(gold)
 	
 	xp_to_next_level = 100
 	current_hp = get_max_hp()

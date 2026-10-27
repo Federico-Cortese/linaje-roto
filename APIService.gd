@@ -6,6 +6,8 @@ signal items_loaded(items_data: Array)
 signal skills_loaded(skills_data: Array)
 signal classes_loaded(classes_data: Array)
 signal enemies_loaded(enemies_data: Array)
+signal shops_loaded(shops_data: Array)
+signal game_saved(ok: bool)
 
 var jwt_token: String = ""
 var base_url: String = "http://localhost:8080/api"
@@ -66,6 +68,7 @@ func _on_save_completed(result, response_code, headers, body, http_node):
 		print("APIService: Partida guardada correctamente en el servidor")
 	else:
 		print("APIService: Error al guardar partida. Código:", response_code)
+	game_saved.emit(response_code == 200)
 		
 	http_node.queue_free()
 
@@ -146,3 +149,16 @@ func _on_enemies_completed(result, response_code, headers, body, http_node):
 	else:
 		print("APIService: Error al obtener catálogo de enemigos. Código:", response_code)
 	http_node.queue_free()
+
+# --- CARGAR TIENDAS ---
+func fetch_shops() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(func(_result, response_code, _headers, body):
+		if response_code == 200:
+			var data = JSON.parse_string(body.get_string_from_utf8())
+			shops_loaded.emit(data if data is Array else [])
+		else:
+			print("APIService: Error al obtener tiendas. Código:", response_code)
+		http_request.queue_free())
+	http_request.request(base_url + "/shops", ["Content-Type: application/json"], HTTPClient.METHOD_GET)

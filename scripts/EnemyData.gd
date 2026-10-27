@@ -22,6 +22,7 @@ extends Resource
 @export var is_boss: bool = false
 @export var is_final_boss: bool = false
 @export var drops_fragment: bool = false
+@export var gold_reward: int = 0
 
 static func from_dict(data: Dictionary) -> EnemyData:
 	var e := EnemyData.new()
@@ -41,7 +42,15 @@ static func from_dict(data: Dictionary) -> EnemyData:
 	e.is_boss = bool(data.get("is_boss", false))
 	e.is_final_boss = bool(data.get("is_final_boss", false))
 	e.drops_fragment = bool(data.get("drops_fragment", false))
+	e.gold_reward = int(data.get("gold_reward", 0))
+	# Sprite: el del backoffice (ruta res://) o el del juego por id (assets/art/battle/enemy_<id>.png).
+	# La hoja tiene 2 cuadros en fila.
 	var sprite_path := str(data.get("sprite", ""))
+	var by_id := "res://assets/art/battle/enemy_%s.png" % e.id
 	if sprite_path != "" and ResourceLoader.exists(sprite_path):
 		e.sprite = load(sprite_path)
+	elif ResourceLoader.exists(by_id):
+		e.sprite = load(by_id)
+	else:
+		e.sprite = load("res://assets/art/battle/enemy_slime.png")
 	return e

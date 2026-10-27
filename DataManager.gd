@@ -4,6 +4,7 @@ signal items_updated
 signal skills_updated
 signal classes_updated
 signal enemies_updated
+signal shops_updated
 signal save_data_updated(save_data: Dictionary)
 
 var items: Array = []
@@ -17,6 +18,9 @@ var enemies: Dictionary = {}
 
 # Catálogo de clases indexado por id: { "marginado": {...}, "escudero": {...} }
 var classes: Dictionary = {}
+
+# Tiendas indexadas por id: { "forja_orvan": {name, keeper, greeting, items: [{item_id, price}]} }
+var shops: Dictionary = {}
 
 # --- GESTIÓN DE ÍTEMS ---
 func set_items(new_items: Array) -> void:
@@ -76,6 +80,17 @@ func get_zone_enemies(zone_id: String, include_bosses: bool = false) -> Array[Di
 			result.append(data)
 	return result
 
+# --- TIENDAS ---
+func set_shops(new_shops: Array) -> void:
+	shops.clear()
+	for raw in new_shops:
+		if raw is Dictionary and raw.has("id"):
+			shops[str(raw["id"])] = raw
+	emit_signal("shops_updated")
+
+func get_shop(shop_id: String) -> Dictionary:
+	return shops.get(shop_id, {})
+
 # --- GESTIÓN DE CLASES ---
 const CLASS_INT_FIELDS: Array[String] = ["tier", "passive_value", "req_level", "req_branch_level", "req_fuerza", "req_magia", "req_agilidad"]
 
@@ -113,7 +128,9 @@ func set_save_data(data: Dictionary) -> void:
 	# Sincronizamos las estadísticas del personaje si CharacterStats está disponible
 	if CharacterStats:
 		CharacterStats.load_from_dictionary(data)
-		
+	var inventory = data.get("inventory_data", [])
+	InventoryManager.from_array(inventory if inventory is Array else [])
+
 	emit_signal("save_data_updated", current_save_data)
 
 func get_save_data() -> Dictionary:

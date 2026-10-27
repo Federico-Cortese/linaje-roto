@@ -54,6 +54,7 @@ func _ready() -> void:
 	CharacterStats.stats_changed.connect(update_ui)
 	CharacterStats.tp_changed.connect(func(_tp): update_ui())
 	CharacterStats.gear_changed.connect(update_ui)
+	CharacterStats.gold_changed.connect(func(_g): update_ui())
 	InventoryManager.inventory_updated.connect(update_ui)
 
 func _input(event: InputEvent) -> void:
@@ -103,7 +104,7 @@ func update_ui() -> void:
 # --- Personaje ---
 func _refresh_character() -> void:
 	var cs := CharacterStats
-	level_label.text = "Nivel %d  ·  %s" % [cs.level, cs.get_class_name()]
+	level_label.text = "Nivel %d  ·  %s  ·  %d oro" % [cs.level, cs.get_class_name(), cs.gold]
 	points_label.text = "%d puntos para repartir" % cs.stat_points if cs.stat_points > 0 else ""
 	xp_bar.max_value = cs.xp_to_next_level
 	xp_bar.value = cs.current_xp

@@ -5,7 +5,6 @@ extends HBoxContainer
 ## El layout vive en equipment_panel.tscn.
 
 const EQUIP_OPTION := preload("res://scenes/ui/components/equip_option.tscn")
-const DIFF_FIELDS: Array = [["atk", "ATQ"], ["def", "DEF"], ["fuerza", "FUE"], ["mente", "MEN"], ["agilidad", "AGI"], ["hp", "VID"], ["mp", "MAN"]]
 
 @onready var gear_summary: Label = %GearSummary
 @onready var slot_grid: GridContainer = %SlotGrid
@@ -75,7 +74,7 @@ func _refresh_options() -> void:
 		var row := EQUIP_OPTION.instantiate()
 		option_list.add_child(row)
 		var reason: String = "Nivel %d" % item.required_level if CharacterStats.level < item.required_level else ""
-		row.setup(i, item, int(entry["quantity"]), _diff_text(item, current), reason)
+		row.setup(i, item, int(entry["quantity"]), item.diff_text(current), reason)
 		row.set_selected(i == selected_option)
 		row.option_pressed.connect(_select_option)
 		count += 1
@@ -85,17 +84,6 @@ func _refresh_options() -> void:
 		empty.text = "No tenés nada para este espacio."
 		empty.theme_type_variation = &"LabelSoft"
 		option_list.add_child(empty)
-
-func _diff_text(item: ItemData, current: ItemData) -> String:
-	var parts: Array[String] = []
-	for pair in DIFF_FIELDS:
-		var field: String = pair[0]
-		var delta := int(item.get(field)) - (int(current.get(field)) if current else 0)
-		if delta != 0:
-			parts.append("%s%d %s" % ["+" if delta > 0 else "", delta, pair[1]])
-	if item.is_weapon() and item.scaling_stat != "":
-		parts.append("escala %s" % ItemData.SCALING_LABELS.get(item.scaling_stat, item.scaling_stat))
-	return "  ".join(parts)
 
 # --- Detalle y acciones ---
 func _refresh_details() -> void:

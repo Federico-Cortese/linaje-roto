@@ -1,263 +1,117 @@
 [gd_scene format=3 uid="uid://bgnvhfwnvcvmg"]
 
-[ext_resource type="Script" uid="uid://b2dfk36dhx7vc" path="res://scripts/Player.gd" id="1_atpat"]
-[ext_resource type="Texture2D" uid="uid://tasid3wun1lo" path="res://assets/player/Knight/SeparateAnim/Idle.png" id="2_kqtwu"]
-[ext_resource type="Texture2D" uid="uid://dr5j6g3c21gsb" path="res://assets/player/Knight/SeparateAnim/Special1.png" id="3_6eyoc"]
-[ext_resource type="Texture2D" uid="uid://o6olbscbcl7d" path="res://assets/player/Knight/SeparateAnim/Special2.png" id="4_eojnx"]
-[ext_resource type="Texture2D" uid="uid://bgfq4182sh64x" path="res://assets/player/Knight/SeparateAnim/Walk.png" id="5_qgnko"]
+[ext_resource type="Script" path="res://scripts/Player.gd" id="1_dyp2m"]
+[ext_resource type="SpriteFrames" path="res://assets/art/characters/player_frames.tres" id="2_atpat"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/resource_bar.tscn" id="3_kqtwu"]
+[ext_resource type="Script" path="res://scripts/ui/components/ResourceBar.gd" id="4_6eyoc"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_yewv4"]
-atlas = ExtResource("2_kqtwu")
-region = Rect2(0, 0, 16, 16)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_eojnx"]
+size = Vector2(10, 6)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_sugp2"]
-atlas = ExtResource("2_kqtwu")
-region = Rect2(32, 0, 16, 16)
+[node name="Player" type="CharacterBody2D" unique_id=954794378]
+motion_mode = 1
+script = ExtResource("1_dyp2m")
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_jyhfs"]
-atlas = ExtResource("2_kqtwu")
-region = Rect2(48, 0, 16, 16)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=768158459]
+sprite_frames = ExtResource("2_atpat")
+animation = &"idle_down"
+offset = Vector2(0, -12)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_tbgi4"]
-atlas = ExtResource("2_kqtwu")
-region = Rect2(16, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jscy8"]
-atlas = ExtResource("3_6eyoc")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_pm3ni"]
-atlas = ExtResource("4_eojnx")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_tefeu"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(0, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_o6xl0"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(0, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_tipki"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(0, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_85g3d"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(0, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_choun"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(32, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_ya4ey"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(32, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_eb6dy"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(32, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_trceg"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(32, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_a8y0u"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(48, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jkv2x"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(48, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_jbj1t"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(48, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_muem4"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(48, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_dp3eg"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(16, 0, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_0ld40"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(16, 16, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_gqmmt"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(16, 32, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_yc10j"]
-atlas = ExtResource("5_qgnko")
-region = Rect2(16, 48, 16, 16)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_0l27c"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_yewv4")
-}],
-"loop": 1,
-"name": &"idle_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_sugp2")
-}],
-"loop": 1,
-"name": &"idle_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jyhfs")
-}],
-"loop": 1,
-"name": &"idle_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tbgi4")
-}],
-"loop": 1,
-"name": &"idle_up",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jscy8")
-}],
-"loop": 1,
-"name": &"special_1",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_pm3ni")
-}],
-"loop": 1,
-"name": &"special_2",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tefeu")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_o6xl0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_tipki")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_85g3d")
-}],
-"loop": 1,
-"name": &"walk_down",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_choun")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_ya4ey")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_eb6dy")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_trceg")
-}],
-"loop": 1,
-"name": &"walk_left",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_a8y0u")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jkv2x")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_jbj1t")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_muem4")
-}],
-"loop": 1,
-"name": &"walk_right",
-"speed": 5.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_dp3eg")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_0ld40")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_gqmmt")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_yc10j")
-}],
-"loop": 1,
-"name": &"walk_up",
-"speed": 5.0
-}]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_y5fic"]
-size = Vector2(16, 2.5)
-
-[node name="Player" type="CharacterBody2D" unique_id=83132203]
-y_sort_enabled = true
-script = ExtResource("1_atpat")
-speed = null
-encounter_chance = null
-distance_threshold = null
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1094466238]
-sprite_frames = SubResource("SpriteFrames_0l27c")
-animation = &"special_1"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=988038744]
-position = Vector2(0, -4)
-shape = SubResource("RectangleShape2D_y5fic")
-
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1313137853]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1587977613]
 position = Vector2(0, -3)
+shape = SubResource("RectangleShape2D_eojnx")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=735986317]
+position = Vector2(0, -8)
 zoom = Vector2(3, 3)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
 
-[node name="PlayerHUD" type="CanvasLayer" parent="." unique_id=789318469]
+[node name="PlayerHUD" type="CanvasLayer" parent="." unique_id=2039033937]
+layer = 5
 
-[node name="ActionButtons" type="VBoxContainer" parent="PlayerHUD" unique_id=1978861800]
+[node name="InfoPanel" type="PanelContainer" parent="PlayerHUD" unique_id=709644753]
+custom_minimum_size = Vector2(300, 0)
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+theme_type_variation = &"PanelHUD"
+
+[node name="VBox" type="VBoxContainer" parent="PlayerHUD/InfoPanel" unique_id=408268119]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="InfoLabel" type="Label" parent="PlayerHUD/InfoPanel/VBox" unique_id=207800605]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Nv 1 · Marginado"
+
+[node name="HPBar" type="HBoxContainer" parent="PlayerHUD/InfoPanel/VBox" unique_id=792081209 instance=ExtResource("3_kqtwu")]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("4_6eyoc")
+
+[node name="GoldLabel" type="Label" parent="PlayerHUD/InfoPanel/VBox" unique_id=377108212]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 16
+text = "0 oro"
+
+[node name="ActionButtons" type="VBoxContainer" parent="PlayerHUD" unique_id=667808446]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -164.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 248.0
-grow_horizontal = 0
-theme_override_constants/separation = 12
+offset_left = -172.0
+offset_top = 20.0
+offset_right = -20.0
+theme_override_constants/separation = 10
 
-[node name="BtnOpenInventory" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1978861757]
+[node name="BtnOpenInventory" type="Button" parent="PlayerHUD/ActionButtons" unique_id=978374002]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 64)
+layout_mode = 2
 theme_type_variation = &"BtnInventory"
 theme_override_font_sizes/font_size = 18
-custom_minimum_size = Vector2(148, 64)
-layout_mode = 2
 text = "Inventario"
 
-[node name="BtnSaveGame" type="Button" parent="PlayerHUD/ActionButtons" unique_id=1209494119]
-theme_type_variation = &"BtnSave"
-theme_override_font_sizes/font_size = 18
+[node name="BtnSaveGame" type="Button" parent="PlayerHUD/ActionButtons" unique_id=503274517]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(148, 64)
 layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 18
 text = "Guardar"
+
+[node name="BtnInteract" type="Button" parent="PlayerHUD" unique_id=2102399793]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 64)
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -110.0
+offset_top = -96.0
+offset_right = 110.0
+offset_bottom = -32.0
+theme_type_variation = &"BtnGold"
+theme_override_font_sizes/font_size = 20
+text = "Hablar"
+
+[node name="ToastLabel" type="Label" parent="PlayerHUD" unique_id=457653716]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 24.0
+offset_right = 300.0
+offset_bottom = 64.0
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 6
+horizontal_alignment = 1

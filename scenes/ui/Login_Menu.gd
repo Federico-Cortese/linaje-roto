@@ -56,6 +56,8 @@ func _ready() -> void:
 		APIService.enemies_loaded.connect(DataManager.set_enemies)
 	if not APIService.items_loaded.is_connected(DataManager.set_items):
 		APIService.items_loaded.connect(DataManager.set_items)
+	if not APIService.shops_loaded.is_connected(DataManager.set_shops):
+		APIService.shops_loaded.connect(DataManager.set_shops)
 
 	manual_box.visible = false
 	btn_cancel.visible = false
@@ -144,6 +146,7 @@ func _login_with_token(token: String) -> void:
 	APIService.fetch_skills()
 	APIService.fetch_classes()
 	APIService.fetch_enemies()
+	APIService.fetch_shops()
 	APIService.load_game()
 
 func _on_confirm_token_pressed() -> void:
@@ -155,7 +158,7 @@ func _on_confirm_token_pressed() -> void:
 
 func _on_game_loaded(save_data: Dictionary) -> void:
 	DataManager.set_save_data(save_data)
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	GameFlow.go_to_title()
 
 func _on_load_failed(response_code: int) -> void:
 	btn_google.disabled = false

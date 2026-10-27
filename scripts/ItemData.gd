@@ -56,8 +56,20 @@ static func from_dict(d: Dictionary) -> ItemData:
 	item.required_level = maxi(1, int(d.get("required_level", 1)))
 	for f in ["atk", "def", "fuerza", "mente", "agilidad", "hp", "mp"]:
 		item.set(f, int(d.get(f, 0)))
-	item.icon = _decode_icon(item.id, _str_or_empty(d.get("image")))
+	item.icon = _find_icon(item.id, item.equip_slot, _str_or_empty(d.get("image")))
 	return item
+
+# Ícono: primero el del juego (assets/art/items/<id>.png), después el del backoffice,
+# y si no hay ninguno, uno genérico según el espacio de equipo.
+static func _find_icon(item_id: String, slot: String, data_url: String) -> Texture2D:
+	var local := "res://assets/art/items/%s.png" % item_id
+	if ResourceLoader.exists(local):
+		return load(local)
+	var from_db := _decode_icon(item_id, data_url)
+	if from_db:
+		return from_db
+	var generic := "res://assets/art/items/_%s.png" % (slot if slot != "" else "none")
+	return load(generic) if ResourceLoader.exists(generic) else null
 
 static func _str_or_empty(v) -> String:
 	return "" if v == null else str(v)
@@ -123,3 +135,17 @@ func get_summary() -> String:
 	if is_equippable():
 		text = "%s · Nv %d\n%s" % [get_slot_label(), required_level, text]
 	return text
+
+# Diferencia de estadísticas contra otro ítem (ej. lo que tenés puesto): "+3 ATQ  -1 DEF"
+const DIFF_FIELDS: Array = [["atk", "ATQ"], ["def", "DEF"], ["fuerza", "FUE"], ["mente", "MEN"], ["agilidad", "AGI"], ["hp", "VID"], ["mp", "MAN"]]
+
+func diff_text(current: ItemData) -> String:
+	var parts: Array[String] = []
+	for pair in DIFF_FIELDS:
+		var field: String = pair[0]
+		var delta := int(get(field)) - (int(current.get(field)) if current else 0)
+		if delta != 0:
+			parts.append("%s%d %s" % ["+" if delta > 0 else "", delta, pair[1]])
+	if is_weapon() and scaling_stat != "":
+		parts.append("escala %s" % SCALING_LABELS.get(scaling_stat, scaling_stat))
+	return "  ".join(parts)

@@ -1,0 +1,160 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/ShopUI.gd" id="1_ygcrn"]
+
+[node name="ShopUI" type="CanvasLayer" unique_id=177249557]
+layer = 40
+script = ExtResource("1_ygcrn")
+
+[node name="Root" type="Control" parent="." unique_id=1123927950]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="Root" unique_id=506542386]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="Panel" type="PanelContainer" parent="Root" unique_id=561171977]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 30.0
+offset_right = -40.0
+offset_bottom = -30.0
+theme_type_variation = &"PanelMain"
+
+[node name="Margin" type="MarginContainer" parent="Root/Panel" unique_id=877954169]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/Margin" unique_id=2126495483]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Root/Panel/Margin/VBox" unique_id=430060897]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Titles" type="VBoxContainer" parent="Root/Panel/Margin/VBox/Header" unique_id=1626967430]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleLabel" type="Label" parent="Root/Panel/Margin/VBox/Header/Titles" unique_id=1552931876]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Tienda"
+
+[node name="KeeperLabel" type="Label" parent="Root/Panel/Margin/VBox/Header/Titles" unique_id=699986332]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Atiende"
+
+[node name="Spacer" type="Control" parent="Root/Panel/Margin/VBox/Header" unique_id=542353988]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="GoldLabel" type="Label" parent="Root/Panel/Margin/VBox/Header" unique_id=1053785930]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 22
+text = "0 oro"
+vertical_alignment = 1
+
+[node name="BtnClose" type="Button" parent="Root/Panel/Margin/VBox/Header" unique_id=1354896837]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 48)
+layout_mode = 2
+theme_type_variation = &"BtnFlee"
+theme_override_font_sizes/font_size = 20
+text = "X"
+
+[node name="Tabs" type="HBoxContainer" parent="Root/Panel/Margin/VBox" unique_id=64639243]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnBuyTab" type="Button" parent="Root/Panel/Margin/VBox/Tabs" unique_id=883857886]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 46)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 18
+text = "Comprar"
+
+[node name="BtnSellTab" type="Button" parent="Root/Panel/Margin/VBox/Tabs" unique_id=314586045]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 46)
+layout_mode = 2
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 18
+text = "Vender"
+
+[node name="Body" type="HBoxContainer" parent="Root/Panel/Margin/VBox" unique_id=1888541011]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="ListCard" type="PanelContainer" parent="Root/Panel/Margin/VBox/Body" unique_id=1147602149]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.4
+theme_type_variation = &"PanelCard"
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Panel/Margin/VBox/Body/ListCard" unique_id=79833223]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Root/Panel/Margin/VBox/Body/ListCard/Scroll" unique_id=947343142]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DetailsCard" type="PanelContainer" parent="Root/Panel/Margin/VBox/Body" unique_id=945587402]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PanelDetails"
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/Margin/VBox/Body/DetailsCard" unique_id=119120652]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ItemName" type="Label" parent="Root/Panel/Margin/VBox/Body/DetailsCard/VBox" unique_id=562985664]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelGold"
+theme_override_font_sizes/font_size = 20
+
+[node name="ItemDesc" type="Label" parent="Root/Panel/Margin/VBox/Body/DetailsCard/VBox" unique_id=1653665958]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+
+[node name="MessageLabel" type="Label" parent="Root/Panel/Margin/VBox/Body/DetailsCard/VBox" unique_id=38183510]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelOk"
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+
+[node name="BtnAction" type="Button" parent="Root/Panel/Margin/VBox/Body/DetailsCard/VBox" unique_id=1993822585]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 18
+text = "Comprar"

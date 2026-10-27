@@ -1,0 +1,163 @@
+extends Node
+
+## Flujo del juego: menú principal, partida nueva/continuar, cambio de mapas,
+## volver del combate y guardar. Los mapas viven en res://scenes/maps/.
+
+signal map_changed(map_id: String)
+signal toast(text: String)
+
+const MAPS: Dictionary = {
+	"raiz_baja": {"scene": "res://scenes/maps/raiz_baja.tscn", "name": "Raíz Baja"},
+	"bosque_susurrante": {"scene": "res://scenes/maps/bosque_susurrante.tscn", "name": "Bosque Susurrante"},
+}
+const START_MAP: String = "raiz_baja"
+const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
+const INTRO_SCENE: String = "res://scenes/ui/intro.tscn"
+const BATTLE_SCENE: String = "res://scenes/combat/battle.tscn"
+const DEFEAT_GOLD_LOSS: float = 0.1
+
+var current_map: String = ""
+# A dónde poner al jugador cuando cargue el próximo mapa: un Marker2D (spawn) o una posición
+var pending_spawn: String = ""
+var pending_position = null
+# Mensaje para mostrar al llegar al mapa (ej. después de perder un combate)
+var pending_message: Array = []
+
+var _fade: ColorRect
+var _busy: bool = false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.05, 0.04, 0.08, 0.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+
+# --- Transiciones ---
+func change_scene(path: String) -> void:
+	if _busy:
+		return
+	_busy = true
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", 1.0, 0.25)
+	await t.finished
+	get_tree().paused = false
+	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	t = create_tween()
+	t.tween_property(_fade, "color:a", 0.0, 0.3)
+	await t.finished
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_busy = false
+
+# --- Partida ---
+func has_progress() -> bool:
+	var cs := CharacterStats
+	return bool(cs.get_flag("intro_done", false)) or cs.level > 1 or cs.current_xp > 0
+
+func go_to_title() -> void:
+	change_scene(TITLE_SCENE)
+
+func new_game() -> void:
+	CharacterStats.reset_to_defaults()
+	InventoryManager.reset()
+	EncounterManager.last_player_position = Vector2.ZERO
+	CharacterStats.set_flag("map", START_MAP)
+	save_game(Vector2.ZERO)
+	change_scene(INTRO_SCENE)
+
+func finish_intro() -> void:
+	CharacterStats.set_flag("intro_done", true)
+	save_game(Vector2.ZERO)
+	pending_message = [["Moco", "¡Eh, vos! Sí, vos, el del linaje roto. Despertaste por fin."],
+		["Moco", "Soy Moco. Un slime. No, no peleo. Antes de ir al Bosque, pasá por las tiendas de la plaza y por la taberna."],
+		["Moco", "Ah, y si te acercás a alguien y tocás Hablar (o la tecla E), te habla. Así funciona la gente."]]
+	go_to_map(START_MAP, "start")
+
+func continue_game() -> void:
+	var map_id := str(CharacterStats.get_flag("map", START_MAP))
+	if not MAPS.has(map_id):
+		map_id = START_MAP
+	var saved: Dictionary = DataManager.current_save_data
+	var pos := Vector2(float(saved.get("position_x", 0)), float(saved.get("position_y", 0)))
+	if pos == Vector2.ZERO:
+		go_to_map(map_id, "start")
+	else:
+		go_to_map(map_id, "", pos)
+
+func go_to_map(map_id: String, spawn: String = "", position = null) -> void:
+	if not MAPS.has(map_id):
+		push_warning("Mapa desconocido: " + map_id)
+		return
+	pending_spawn = spawn
+	pending_position = position
+	current_map = map_id
+	CharacterStats.set_flag("map", map_id)
+	EncounterManager.exit_zone(EncounterManager.current_zone_id)
+	change_scene(MAPS[map_id]["scene"])
+
+func get_map_name(map_id: String) -> String:
+	return str(MAPS.get(map_id, {}).get("name", map_id))
+
+# Lo llama cada mapa al cargar
+func on_map_ready(map_id: String) -> void:
+	current_map = map_id
+	map_changed.emit(map_id)
+
+# --- Combate ---
+func start_battle(enemy_id: String, player_position: Vector2) -> void:
+	EncounterManager.last_player_position = player_position
+	EncounterManager.return_map = current_map
+	EncounterManager.start_battle(enemy_id)
+
+func return_from_battle() -> void:
+	var pos: Vector2 = EncounterManager.last_player_position
+	EncounterManager.last_player_position = Vector2.ZERO
+	go_to_map(EncounterManager.return_map if EncounterManager.return_map != "" else START_MAP, "", pos)
+
+func after_defeat() -> void:
+	var lost := int(CharacterStats.gold * DEFEAT_GOLD_LOSS)
+	CharacterStats.add_gold(-lost)
+	CharacterStats.current_hp = maxi(1, CharacterStats.get_max_hp() / 2)
+	CharacterStats.current_mp = maxi(CharacterStats.current_mp, CharacterStats.get_max_mp() / 2)
+	CharacterStats.stats_changed.emit()
+	EncounterManager.last_player_position = Vector2.ZERO
+	pending_message = [["Bautista", "Te trajeron desmayado desde el bosque. Tranquilo, acá nadie pregunta." + (" (Perdiste %d de oro.)" % lost if lost > 0 else "")]]
+	go_to_map(START_MAP, "tavern")
+
+# Descansar en la taberna: fundido a negro, vida y maná al máximo y guardar
+func rest() -> void:
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", 1.0, 0.4)
+	await t.finished
+	CharacterStats.current_hp = CharacterStats.get_max_hp()
+	CharacterStats.current_mp = CharacterStats.get_max_mp()
+	CharacterStats.stats_changed.emit()
+	save_game()
+	await get_tree().create_timer(0.6).timeout
+	t = create_tween()
+	t.tween_property(_fade, "color:a", 0.0, 0.4)
+	await t.finished
+
+# --- Guardado ---
+func save_game(player_position = null) -> void:
+	var data := CharacterStats.to_dictionary()
+	data["inventory_data"] = InventoryManager.to_array()
+	var pos: Vector2 = player_position if player_position is Vector2 else _player_position()
+	data["position_x"] = int(pos.x)
+	data["position_y"] = int(pos.y)
+	DataManager.current_save_data.merge(data, true)
+	APIService.save_game(data)
+
+func _player_position() -> Vector2:
+	var player := get_tree().get_first_node_in_group("player") as Node2D
+	return player.global_position if player else Vector2.ZERO
+
+func show_toast(text: String) -> void:
+	toast.emit(text)

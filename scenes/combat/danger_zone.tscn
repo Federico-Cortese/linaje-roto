@@ -1,9 +1,0 @@
-[gd_scene format=3 uid="uid://bybnrng1c1ags"]
-
-[ext_resource type="Script" uid="uid://dmrruhu67ts13" path="res://DangerZone.gd" id="1_o6rlp"]
-
-[node name="DangerZone" type="Area2D" unique_id=979403791]
-script = ExtResource("1_o6rlp")
-
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=1118853109]
-polygon = PackedVector2Array(-5, 0, 1275, -1, 1283, 718, 0, 718)

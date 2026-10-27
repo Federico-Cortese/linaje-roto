@@ -30,6 +30,7 @@ const RING_BUTTON_SIZE := Vector2(150, 60)
 const HERO_AWAKEN_HP_RATIO: float = 0.3
 # Veneno que aplican los enemigos con poison_attack
 const ENEMY_POISON_TURNS: int = 3
+const DEFENSE_SCALE: float = 60.0
 
 var current_enemy: EnemyData
 var enemy_current_hp: int
@@ -47,7 +48,7 @@ var hero_awakened: bool = false
 
 func _ready() -> void:
 	player_sprite.play("idle")
-	enemy_sprite.play("idle")
+	player_sprite.animation_finished.connect(func(): player_sprite.play("idle"))
 
 	_setup_enemy()
 
@@ -79,15 +80,35 @@ func _exit_tree() -> void:
 	if CharacterStats.branch_leveled_up.is_connected(_on_branch_leveled_up):
 		CharacterStats.branch_leveled_up.disconnect(_on_branch_leveled_up)
 
+func _sheet_frames(texture: Texture2D, count: int) -> SpriteFrames:
+	var frames := SpriteFrames.new()
+	frames.add_animation("idle")
+	frames.set_animation_speed("idle", 3.0)
+	var w := texture.get_width() / count
+	for i in count:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = texture
+		atlas.region = Rect2(i * w, 0, w, texture.get_height())
+		frames.add_frame("idle", atlas)
+	return frames
+
+func _play_player(anim: String) -> void:
+	if player_sprite.sprite_frames and player_sprite.sprite_frames.has_animation(anim):
+		player_sprite.play(anim)
+
 func _setup_enemy() -> void:
 	current_enemy = EncounterManager.current_enemy
 	if current_enemy:
 		enemy_current_hp = current_enemy.max_hp
 		if current_enemy.sprite:
-			var frames = SpriteFrames.new()
-			frames.add_frame("default", current_enemy.sprite)
-			enemy_sprite.sprite_frames = frames
-			enemy_sprite.play("default")
+			enemy_sprite.sprite_frames = _sheet_frames(current_enemy.sprite, 2)
+			enemy_sprite.play("idle")
+			# los sprites se apoyan en el suelo y la barra de vida va arriba
+			var h := float(current_enemy.sprite.get_height())
+			var w := current_enemy.sprite.get_width() / 2.0
+			enemy_sprite.offset = Vector2(0, -h / 2.0)
+			enemy_health_bar.position = Vector2(-maxf(12.0, w / 2.0), -h - 6.0)
+			enemy_health_bar.size = Vector2(maxf(24.0, w), 4.0)
 	else:
 		enemy_current_hp = 50
 
@@ -156,6 +177,12 @@ func set_menu_enabled(is_enabled: bool) -> void:
 	ring_menu.visible = is_enabled
 
 # --- ESTADÍSTICAS EFECTIVAS (con buffs/debuffs) ---
+func _player_crit() -> float:
+	return CharacterStats.get_crit_chance() + _get_buff_total("crit")
+
+func _player_evasion() -> float:
+	return minf(75.0, CharacterStats.get_evasion() + _get_buff_total("evasion"))
+
 func _get_buff_total(key: String) -> int:
 	var total := 0
 	for buff in player_buffs:
@@ -185,7 +212,8 @@ func _process_attack(raw_damage: int, target_evasion: float, target_defense: int
 
 	var is_crit := randf_range(0.0, 100.0) <= attacker_crit
 	var final_damage := float(raw_damage) * (1.5 if is_crit else 1.0)
-	var net_damage: int = max(1, int(final_damage) - target_defense)
+	# La defensa reduce en porcentaje: 60 de defensa = la mitad del daño
+	var net_damage: int = max(1, int(round(final_damage * DEFENSE_SCALE / (DEFENSE_SCALE + maxi(0, target_defense)))))
 
 	return {"damage": net_damage, "dodged": false, "crit": is_crit}
 
@@ -226,6 +254,7 @@ func _use_skill(skill: Dictionary) -> void:
 		return
 
 	_log(str(skill.get("name", "")))
+	_play_player("cast" if CharacterStats.is_support_skill(skill) or skill.get("skill_type", "") == "magia" else "attack")
 	if CharacterStats.is_support_skill(skill):
 		_apply_support_skill(skill)
 	else:
@@ -245,13 +274,15 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 
 	for i in hits:
 		var raw := CharacterStats.get_skill_damage(skill) + _get_buff_total("atk")
+		if is_magic:
+			raw = int(raw * (1.0 + _get_buff_total("magic_pct") / 100.0))
 		# Resistencia física de algunos enemigos
 		if not is_magic and _enemy_trait() == "physical_resist":
 			raw = int(raw * (1.0 - current_enemy.trait_value / 100.0))
 		var defense := _get_enemy_defense()
 		if is_magic:
 			defense = int(defense * 0.5) # la magia ignora la mitad de la defensa
-		var result := _process_attack(raw, _get_enemy_evasion(), defense, CharacterStats.get_crit_chance())
+		var result := _process_attack(raw, _get_enemy_evasion(), defense, _player_crit())
 		if result.dodged:
 			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
 			continue
@@ -261,6 +292,8 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
 		if effect == "lifesteal":
 			CharacterStats.heal(int(result.damage * int(skill.get("effect_value", 0)) / 100.0))
+		elif effect == "mana_drain":
+			_restore_mp(int(result.damage * CharacterStats.get_skill_effect_value(skill) / 100.0))
 		if enemy_current_hp <= 0:
 			break
 
@@ -297,6 +330,13 @@ func _apply_support_skill(skill: Dictionary) -> void:
 	var turns := maxi(1, int(skill.get("effect_turns", 1)))
 	var tp := int(skill.get("tp_generated", 0))
 
+	if effect == "mp_restore":
+		var gained := _restore_mp(CharacterStats.get_mp_restore_amount(skill))
+		CharacterStats.add_generated_tp(tp)
+		_log("Recuperaste %d de maná" % gained)
+		_flash_sprite(player_sprite, Color(0.6, 0.8, 1))
+		return
+
 	if effect == "heal":
 		var before := CharacterStats.current_hp
 		CharacterStats.heal(power * 2)
@@ -311,16 +351,25 @@ func _apply_support_skill(skill: Dictionary) -> void:
 		"id": skill.get("id"),
 		"atk": power if effect in ["buff_atk", "buff_atk_def"] else 0,
 		"def": power if effect in ["buff_def", "buff_atk_def"] else 0,
+		"magic_pct": CharacterStats.get_skill_effect_value(skill) if effect == "buff_magic" else 0,
+		"evasion": CharacterStats.get_skill_effect_value(skill) if effect in ["buff_evasion", "buff_evasion_crit"] else 0,
+		"crit": CharacterStats.get_skill_effect_value(skill) if effect in ["buff_crit", "buff_evasion_crit"] else 0,
 		"tp_per_turn": int(ceil(float(tp) / turns)),
 		"turns": turns,
 	})
 	_log(CharacterStats.describe_skill_effect(skill))
 	_flash_sprite(player_sprite, Color.GREEN)
 
+func _restore_mp(amount: int) -> int:
+	var before := CharacterStats.current_mp
+	CharacterStats.current_mp = mini(CharacterStats.get_max_mp(), CharacterStats.current_mp + maxi(0, amount))
+	CharacterStats.stats_changed.emit()
+	return CharacterStats.current_mp - before
+
 # Ataque básico de respaldo si no hay catálogo cargado (ej. al probar la escena suelta)
 func _fallback_basic_attack() -> void:
 	var raw := CharacterStats.get_attack() + _get_buff_total("atk")
-	var result := _process_attack(raw, _get_enemy_evasion(), _get_enemy_defense(), CharacterStats.get_crit_chance())
+	var result := _process_attack(raw, _get_enemy_evasion(), _get_enemy_defense(), _player_crit())
 	if result.dodged:
 		_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
 	else:
@@ -396,11 +445,20 @@ func _victory() -> void:
 		var level_before := CharacterStats.level
 		CharacterStats.add_xp(xp)
 		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > level_before else ""])
+		if current_enemy.gold_reward > 0:
+			var gold := int(current_enemy.gold_reward * randf_range(0.8, 1.2)) if not current_enemy.is_boss else current_enemy.gold_reward
+			CharacterStats.add_gold(gold)
+			await get_tree().create_timer(0.9).timeout
+			_log("Encontraste %d de oro" % gold)
+		if current_enemy.is_boss:
+			CharacterStats.mark_defeated(current_enemy.id)
 		if current_enemy.drops_fragment and CharacterStats.add_fragment(current_enemy.id):
 			await get_tree().create_timer(1.2).timeout
 			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
 	await get_tree().create_timer(1.6).timeout
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	if current_enemy and current_enemy.is_boss:
+		GameFlow.save_game(EncounterManager.last_player_position)
+	GameFlow.return_from_battle()
 
 func _on_item_pressed() -> void:
 	var index := InventoryManager.get_best_consumable_index()
@@ -417,8 +475,13 @@ func _on_item_pressed() -> void:
 	_enemy_turn()
 
 func _on_flee_pressed() -> void:
+	if current_enemy and current_enemy.is_boss:
+		_log("¡No podés huir de un jefe!")
+		return
 	set_menu_enabled(false)
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	_log("Huiste del combate")
+	await get_tree().create_timer(0.5).timeout
+	GameFlow.return_from_battle()
 
 func _enemy_turn() -> void:
 	_tick_enemy_effects()
@@ -444,24 +507,25 @@ func _enemy_turn() -> void:
 	if CharacterStats.current_hp <= 0:
 		_log("Caíste en combate...")
 		await get_tree().create_timer(1.2).timeout
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		GameFlow.after_defeat()
 		return
 
 	_tick_player_effects()
 	if CharacterStats.current_hp <= 0:
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		GameFlow.after_defeat()
 		return
 	set_menu_enabled(true)
 
 func _enemy_attack_once() -> void:
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
 	var player_defense := CharacterStats.get_defense() + _get_buff_total("def")
-	var result := _process_attack(_get_enemy_attack(), CharacterStats.get_evasion(), player_defense, crit)
+	var result := _process_attack(_get_enemy_attack(), _player_evasion(), player_defense, crit)
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
 		_log("Esquivaste el ataque")
 		return
 	CharacterStats.take_damage(result.damage)
+	_play_player("hurt")
 	_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
 	_log("%s te hace %d de daño%s" % [_enemy_name(), result.damage, " (crítico)" if result.crit else ""])
 	match _enemy_trait():

@@ -193,6 +193,20 @@ func from_array(data: Array) -> void:
 			give_starter_kit()
 	inventory_updated.emit()
 
+# Partida nueva: mochila vacía + kit inicial
+func reset() -> void:
+	items.clear()
+	_kit_pending = false
+	if DataManager.items.is_empty():
+		_kit_pending = true
+	else:
+		give_starter_kit()
+	inventory_updated.emit()
+
+# Precio de venta: la mitad del valor (mínimo 1)
+func get_sell_price(item: ItemData) -> int:
+	return maxi(1, item.value / 2)
+
 func give_starter_kit() -> void:
 	for slot in STARTER_EQUIPPED:
 		if CharacterStats.equipment.get(slot, "") == "":

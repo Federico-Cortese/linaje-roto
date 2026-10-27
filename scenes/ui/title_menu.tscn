@@ -1,0 +1,209 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/TitleMenu.gd" id="1_4uchd"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/title_bg.png" id="2_rn6uu"]
+
+[node name="TitleMenu" type="Control" unique_id=690604236]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_4uchd")
+
+[node name="Background" type="TextureRect" parent="." unique_id=1918973619]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("2_rn6uu")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Dim" type="ColorRect" parent="." unique_id=1912394302]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05, 0.03, 0.1, 0.35)
+
+[node name="Center" type="VBoxContainer" parent="." unique_id=295528504]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 150.0
+offset_bottom = -30.0
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Center" unique_id=719633919]
+layout_mode = 2
+theme_type_variation = &"LabelGameTitle"
+text = "Linaje Roto"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center" unique_id=1635824988]
+layout_mode = 2
+theme_type_variation = &"LabelSubtitle"
+theme_override_font_sizes/font_size = 20
+text = "Un linaje roto puede aprenderlo todo"
+horizontal_alignment = 1
+
+[node name="Gap" type="Control" parent="Center" unique_id=1141565619]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Holder" type="CenterContainer" parent="Center" unique_id=486844946]
+layout_mode = 2
+
+[node name="MainBox" type="VBoxContainer" parent="Center/Holder" unique_id=1906962996]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnNew" type="Button" parent="Center/Holder/MainBox" unique_id=1740077653]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 60)
+layout_mode = 2
+theme_type_variation = &"BtnGold"
+theme_override_font_sizes/font_size = 22
+text = "Nueva partida"
+
+[node name="BtnContinue" type="Button" parent="Center/Holder/MainBox" unique_id=1657487995]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 60)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 22
+text = "Continuar"
+
+[node name="SaveInfo" type="Label" parent="Center/Holder/MainBox" unique_id=1667319081]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+
+[node name="BtnOptions" type="Button" parent="Center/Holder/MainBox" unique_id=151771185]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 56)
+layout_mode = 2
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 20
+text = "Opciones"
+
+[node name="BtnQuit" type="Button" parent="Center/Holder/MainBox" unique_id=1823826326]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 56)
+layout_mode = 2
+theme_type_variation = &"BtnFlee"
+theme_override_font_sizes/font_size = 20
+text = "Salir"
+
+[node name="OptionsPanel" type="PanelContainer" parent="Center/Holder" unique_id=650560859]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_type_variation = &"PanelMain"
+
+[node name="VBox" type="VBoxContainer" parent="Center/Holder/OptionsPanel" unique_id=646052003]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="OptionsTitle" type="Label" parent="Center/Holder/OptionsPanel/VBox" unique_id=1358771490]
+layout_mode = 2
+theme_type_variation = &"LabelTitle"
+text = "Opciones"
+
+[node name="RowMúsica" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=2128532076]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=1615590951]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Música"
+
+[node name="Control" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=39447160]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 80.0
+editable = false
+
+[node name="RowEfectos" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=695069286]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=343009986]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Efectos"
+
+[node name="Control" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=417434236]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 80.0
+editable = false
+
+[node name="RowPantallacompleta" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=254353232]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=985590179]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Pantalla completa"
+
+[node name="Control" type="CheckButton" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=417678108]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+disabled = true
+
+[node name="RowVelocidaddeltexto" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=1859537638]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=351205952]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Velocidad del texto"
+
+[node name="Control" type="OptionButton" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=2055822120]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+disabled = true
+selected = 0
+item_count = 1
+popup/item_0/text = "Normal"
+popup/item_0/id = 0
+
+[node name="Soon" type="Label" parent="Center/Holder/OptionsPanel/VBox" unique_id=563720265]
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 15
+text = "Próximamente: todavía no se puede cambiar nada."
+autowrap_mode = 3
+
+[node name="BtnOptionsBack" type="Button" parent="Center/Holder/OptionsPanel/VBox" unique_id=99388048]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 20
+text = "Volver"
+
+[node name="ConfirmNew" type="ConfirmationDialog" parent="." unique_id=1406771848]
+unique_name_in_owner = true
+title = "Nueva partida"
+ok_button_text = "Empezar de nuevo"
+dialog_text = "Ya tenés una partida guardada.
+Si empezás de nuevo se borra todo tu progreso.
+¿Seguro?"
+cancel_button_text = "Cancelar"

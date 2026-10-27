@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b0l46ye01hiw3"]
 
 [ext_resource type="Script" path="res://scenes/ui/Login_Menu.gd" id="1_o7l7h"]
-[ext_resource type="Texture2D" path="res://assets/Backgrounds/fondobatalla.webp" id="2_3tqko"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/title_bg.png" id="2_3tqko"]
 
 [node name="LoginMenu" type="Control" unique_id=1209661661]
 layout_mode = 3
