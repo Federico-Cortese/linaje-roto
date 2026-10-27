@@ -6,6 +6,7 @@ signal skill_leveled_up(skill_id: String, new_level: int)
 signal branch_leveled_up(branch: String, new_level: int)
 signal equipment_changed
 signal class_changed(class_id: String)
+signal fragment_obtained(fragment_id: String)
 
 # --- PUNTOS DE TÉCNICA (PT) ---
 const MAX_TP: int = 200
@@ -13,7 +14,16 @@ const MAX_TP: int = 200
 # --- PROGRESIÓN DE HABILIDADES Y RAMAS ---
 const USES_PER_SKILL_LEVEL: int = 20       # usos necesarios para subir una habilidad de nivel
 const MAX_SKILL_LEVEL: int = 3
-const BRANCH_EXP_PER_SKILL_LEVEL: int = 50 # exp de rama que da cada nivel de habilidad
+# Cada nivel que sube una habilidad da 1 punto a su rama.
+# Rama Nv 1 -> 2: 3 puntos · Nv 2 -> 3: 4 puntos · Nv 3 -> 4: 5 puntos... (ver get_branch_exp_to_next)
+const BRANCH_EXP_PER_SKILL_LEVEL: int = 1
+
+# Experiencia por diferencia de nivel: -25% por cada nivel que le llevás al enemigo
+# (acumulativo, mínimo 5%) y +25% por cada nivel que te lleva él (máximo x2,5)
+const XP_PENALTY_PER_LEVEL: float = 0.75
+const XP_MIN_MULTIPLIER: float = 0.05
+const XP_BONUS_PER_LEVEL: float = 0.25
+const XP_MAX_MULTIPLIER: float = 2.5
 const SKILL_LEVEL_BONUS: float = 0.25      # +25% de potencia por nivel de habilidad
 const BRANCHES: Array[String] = ["guerrero", "mago", "asesino"]
 # Prefijo de cada rama en player_saves (warrior_level, mage_level, assassin_level)
@@ -84,6 +94,9 @@ const PASSIVE_LABELS: Dictionary = {
 	"tp_gain_pct": "%% de PT generados",
 	"all_pct": "%% de vida, maná, ataque y defensa",
 }
+
+# Fragmentos del Cáliz obtenidos (ids de los jefes vencidos)
+var fragments: Array[String] = []
 
 # Progreso por habilidad: { skill_id: {"level": int, "uses": int} }
 var skill_progress: Dictionary = {}
@@ -181,6 +194,10 @@ func get_evolution_checks(target: Dictionary) -> Array[Dictionary]:
 		checks.append({"label": "Rama %s Nv %d (tenés %d)" % [branch.capitalize(), req_branch, get_branch_level(branch)],
 			"ok": get_branch_level(branch) >= req_branch})
 
+	var req_fragments := int(target.get("req_fragments", 0))
+	if req_fragments > 0:
+		checks.append({"label": "Fragmentos del Cáliz %d (tenés %d)" % [req_fragments, fragments.size()], "ok": fragments.size() >= req_fragments})
+
 	for entry in [["req_fuerza", "Fuerza", strength], ["req_magia", "Mente", magic], ["req_agilidad", "Agilidad", agility]]:
 		var needed := int(target.get(entry[0], 0))
 		if needed > 0:
@@ -197,6 +214,9 @@ func meets_evolution_requirements(target: Dictionary) -> bool:
 func get_evolution_options() -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
 	for data in DataManager.get_child_classes(current_class_id):
+		# Las clases por evento (ej. Héroe) no se eligen desde el menú
+		if str(data.get("unlock_mode", "evolution")) == "event":
+			continue
 		if bool(data.get("is_secret", false)) and not meets_evolution_requirements(data):
 			continue
 		options.append(data)
@@ -271,6 +291,31 @@ func get_skill_damage(skill: Dictionary) -> int:
 	else:
 		base *= _pct("magic_pct")
 	return maxi(1, int(base))
+
+# Efectos que no hacen daño: se aplican sobre uno mismo
+const SUPPORT_EFFECTS: Array[String] = ["buff_atk", "buff_def", "buff_atk_def", "heal"]
+
+func is_support_skill(skill: Dictionary) -> bool:
+	return SUPPORT_EFFECTS.has(str(skill.get("effect_type", "none")))
+
+# Texto corto del efecto para la UI (detalle de habilidad, menú de combate)
+func describe_skill_effect(skill: Dictionary) -> String:
+	var power := get_skill_effect_power(skill)
+	var turns := int(skill.get("effect_turns", 0))
+	var value := int(skill.get("effect_value", 0))
+	var hits := maxi(1, int(skill.get("hits", 1)))
+	match str(skill.get("effect_type", "none")):
+		"multi_hit": return "%d golpes" % hits
+		"debuff_def": return "-%d defensa enemiga por %d turnos" % [power, turns]
+		"debuff_atk": return "-%d ataque enemigo por %d turnos" % [power, turns]
+		"buff_atk": return "+%d ataque por %d turnos" % [power, turns]
+		"buff_def": return "+%d defensa por %d turnos" % [power, turns]
+		"buff_atk_def": return "+%d ataque y defensa por %d turnos" % [power, turns]
+		"heal": return "Cura %d de vida" % (power * 2)
+		"poison": return "Veneno: %d de daño por turno, %d turnos" % [maxi(1, power / 2), turns]
+		"stun": return "%d%% de aturdir" % value
+		"lifesteal": return "Roba el %d%% del daño como vida" % value
+	return "Solo daño" if hits <= 1 else "%d golpes" % hits
 
 # Requisitos de una habilidad: nivel de su rama y, si es exclusiva, pertenecer a esa clase (o haberla sido)
 func get_skill_lock_reason(skill: Dictionary) -> String:
@@ -366,7 +411,44 @@ func unequip_slot(slot: String) -> void:
 
 # --- RAMAS ---
 func get_branch_exp_to_next(branch_level: int) -> int:
-	return 100 * branch_level
+	return branch_level + 2
+
+# --- EXPERIENCIA POR ENEMIGO ---
+func get_xp_multiplier(enemy_level: int) -> float:
+	var diff := level - enemy_level
+	if diff > 0:
+		return maxf(XP_MIN_MULTIPLIER, pow(XP_PENALTY_PER_LEVEL, diff))
+	return minf(XP_MAX_MULTIPLIER, 1.0 + XP_BONUS_PER_LEVEL * -diff)
+
+func get_xp_for_enemy(base_xp: int, enemy_level: int) -> int:
+	return maxi(1, int(round(base_xp * get_xp_multiplier(enemy_level))))
+
+# --- FRAGMENTOS DEL CÁLIZ ---
+func has_fragment(fragment_id: String) -> bool:
+	return fragments.has(fragment_id)
+
+func add_fragment(fragment_id: String) -> bool:
+	if fragment_id == "" or fragments.has(fragment_id):
+		return false
+	fragments.append(fragment_id)
+	fragment_obtained.emit(fragment_id)
+	stats_changed.emit()
+	return true
+
+# --- DESPERTAR DEL HÉROE ---
+# El Héroe despierta en la pelea contra el jefe final si nunca cambiaste de clase.
+func can_awaken_hero() -> bool:
+	return current_class_id == "marginado" and not DataManager.get_class_data("heroe").is_empty()
+
+func awaken_hero() -> bool:
+	if not can_awaken_hero():
+		return false
+	current_class_id = "heroe"
+	current_hp = get_max_hp()
+	current_mp = get_max_mp()
+	class_changed.emit("heroe")
+	stats_changed.emit()
+	return true
 
 func add_branch_exp(branch: String, amount: int) -> void:
 	if not branches.has(branch):
@@ -448,6 +530,18 @@ func load_from_dictionary(data: Dictionary) -> void:
 
 	current_tp = clampi(int(data.get("current_tp", 0)), 0, MAX_TP)
 
+	fragments.clear()
+	var saved_fragments = data.get("fragments", [])
+	if saved_fragments is Array:
+		for f in saved_fragments:
+			if str(f) != "" and not fragments.has(str(f)):
+				fragments.append(str(f))
+
+	# La exp de rama ahora son puntos chicos: si una partida vieja trae más, se recorta
+	for branch in BRANCHES:
+		var b: Dictionary = branches[branch]
+		b["exp"] = clampi(int(b["exp"]), 0, get_branch_exp_to_next(int(b["level"])) - 1)
+
 	# Equipados: si el server tiene una fila guardada (básico presente), es la fuente de verdad
 	# y los slots opcionales en null quedan vacíos. Si no, se mantienen los iniciales.
 	var saved_basic = data.get("equipped_basic_id", null)
@@ -497,6 +591,7 @@ func to_dictionary() -> Dictionary:
 		"assassin_exp": branches["asesino"]["exp"],
 		"current_tp": current_tp,
 		"skill_progress": _skill_progress_to_array(),
+		"fragments": fragments.duplicate(),
 	}.merged(_equipped_to_dictionary())
 
 func _skill_progress_to_array() -> Array:
@@ -527,6 +622,7 @@ func reset_to_defaults() -> void:
 	for branch in BRANCHES:
 		branches[branch] = {"level": 1, "exp": 0}
 	skill_progress.clear()
+	fragments.clear()
 	current_tp = 0
 	
 	xp_to_next_level = 100

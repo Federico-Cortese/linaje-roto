@@ -179,10 +179,11 @@ func _refresh_details() -> void:
 		cost = "Costo %d PT" % int(skill.get("tp_cost", 0))
 	elif skill_type == "magia":
 		cost = "Costo %d PM" % int(skill.get("mp_cost", 0))
-	detail_stats.text = "%s  ·  Genera %d PT  ·  Poder %d (%s)  ·  Daño aprox. %d  ·  Efecto aprox. %d" % [
+	detail_stats.text = "%s  ·  Genera %d PT  ·  Poder %d (%s)  ·  Daño aprox. %d" % [
 		cost, int(skill.get("tp_generated", 0)), int(skill.get("power", 0)),
 		STAT_LABELS.get(skill.get("scaling_stat", ""), skill.get("scaling_stat", "")),
-		CharacterStats.get_skill_damage(skill), CharacterStats.get_skill_effect_power(skill)]
+		CharacterStats.get_skill_damage(skill)]
+	detail_stats.text += "  ·  %s" % CharacterStats.describe_skill_effect(skill)
 
 	var lock_reason := CharacterStats.get_skill_lock_reason(skill)
 	if lock_reason != "":

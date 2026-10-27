@@ -5,6 +5,7 @@ signal load_failed(response_code: int)
 signal items_loaded(items_data: Array)
 signal skills_loaded(skills_data: Array)
 signal classes_loaded(classes_data: Array)
+signal enemies_loaded(enemies_data: Array)
 
 var jwt_token: String = ""
 var base_url: String = "http://localhost:8080/api"
@@ -127,4 +128,21 @@ func _on_classes_completed(result, response_code, headers, body, http_node):
 	else:
 		print("APIService: Error al obtener catálogo de clases. Código:", response_code)
 
+	http_node.queue_free()
+
+# --- CARGAR CATÁLOGO DE ENEMIGOS ---
+func fetch_enemies() -> void:
+	var http_request = HTTPRequest.new()
+	add_child(http_request)
+	http_request.request_completed.connect(_on_enemies_completed.bind(http_request))
+	http_request.request(base_url + "/enemies", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+
+func _on_enemies_completed(result, response_code, headers, body, http_node):
+	if response_code == 200:
+		var data = JSON.parse_string(body.get_string_from_utf8())
+		if data is Array:
+			print("APIService: Catálogo de enemigos obtenido (%d)" % data.size())
+			enemies_loaded.emit(data)
+	else:
+		print("APIService: Error al obtener catálogo de enemigos. Código:", response_code)
 	http_node.queue_free()

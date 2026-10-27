@@ -16,6 +16,8 @@ extends Node2D
 
 @onready var player_sprite: AnimatedSprite2D = $PlayerMarker/PlayerSprite
 @onready var enemy_sprite: AnimatedSprite2D = $EnemyMarker/EnemySprite
+@onready var enemy_name_label: Label = $UILayer/EnemyNameLabel
+@onready var battle_log: Label = $UILayer/BattleLog
 
 # Valores de respaldo si el catálogo de habilidades no llegó del servidor
 const FALLBACK_BASIC_TP: int = 10
@@ -24,19 +26,24 @@ const FALLBACK_BASIC_TP: int = 10
 const RING_RADIUS := Vector2(210, 150)
 const RING_BUTTON_SIZE := Vector2(150, 60)
 
-# Duraciones de efectos (en turnos del jugador)
-const WAR_CRY_TURNS: int = 4
-const ARMOR_BREAK_TURNS: int = 3
+# El Héroe despierta cuando la vida baja de este porcentaje frente al jefe final
+const HERO_AWAKEN_HP_RATIO: float = 0.3
+# Veneno que aplican los enemigos con poison_attack
+const ENEMY_POISON_TURNS: int = 3
 
 var current_enemy: EnemyData
 var enemy_current_hp: int
 
-# Efectos activos durante esta batalla
+# --- Efectos activos durante esta batalla ---
 # Buffs del jugador: [{ "id", "atk", "def", "tp_per_turn", "turns" }]
 var player_buffs: Array[Dictionary] = []
-# Debuff de defensa del enemigo (Rompe Armaduras)
-var enemy_defense_debuff: int = 0
-var enemy_debuff_turns: int = 0
+# Debuffs del enemigo: { "def": {"amount", "turns"}, "atk": {"amount", "turns"} }
+var enemy_debuffs: Dictionary = {}
+# Veneno sobre el enemigo y sobre el jugador: { "damage", "turns" }
+var enemy_poison: Dictionary = {}
+var player_poison: Dictionary = {}
+var enemy_stunned_turns: int = 0
+var hero_awakened: bool = false
 
 func _ready() -> void:
 	player_sprite.play("idle")
@@ -87,6 +94,13 @@ func _setup_enemy() -> void:
 	if enemy_health_bar:
 		enemy_health_bar.max_value = enemy_current_hp
 		enemy_health_bar.value = enemy_current_hp
+
+	if current_enemy:
+		enemy_name_label.text = "%s  ·  Nv %d" % [current_enemy.name, current_enemy.level]
+		enemy_name_label.theme_type_variation = &"LabelGold" if current_enemy.is_boss else &"LabelSubtitle"
+		_log("¡Apareció %s!" % current_enemy.name if not current_enemy.is_boss else "¡%s te corta el paso!" % current_enemy.name)
+	else:
+		enemy_name_label.text = ""
 
 # --- HUD ---
 func _animate_bar(bar: ProgressBar, target_value: float, duration: float = 0.4) -> void:
@@ -148,12 +162,22 @@ func _get_buff_total(key: String) -> int:
 		total += int(buff.get(key, 0))
 	return total
 
+func _get_debuff(stat: String) -> int:
+	return int(enemy_debuffs.get(stat, {}).get("amount", 0))
+
 func _get_enemy_defense() -> int:
 	var base := current_enemy.defense if current_enemy else 2
-	return maxi(0, base - enemy_defense_debuff)
+	return maxi(0, base - _get_debuff("def"))
+
+func _get_enemy_attack() -> int:
+	var base := current_enemy.attack if current_enemy else 10
+	return maxi(1, base - _get_debuff("atk"))
 
 func _get_enemy_evasion() -> float:
 	return current_enemy.evasion if current_enemy else 5.0
+
+func _enemy_trait() -> String:
+	return current_enemy.trait_type if current_enemy else "none"
 
 func _process_attack(raw_damage: int, target_evasion: float, target_defense: int, attacker_crit: float) -> Dictionary:
 	if randf_range(0.0, 100.0) <= target_evasion:
@@ -165,7 +189,6 @@ func _process_attack(raw_damage: int, target_evasion: float, target_defense: int
 
 	return {"damage": net_damage, "dodged": false, "crit": is_crit}
 
-# --- ACCIONES DEL JUGADOR ---
 func _on_attack_pressed() -> void:
 	set_menu_enabled(false)
 	var basic: Dictionary = DataManager.get_skill(CharacterStats.equipped_skills.get("basic", ""))
@@ -202,61 +225,97 @@ func _use_skill(skill: Dictionary) -> void:
 		set_menu_enabled(true)
 		return
 
-	match skill.get("id", ""):
-		"warrior_magic_1":
-			_apply_war_cry(skill)
-		_:
-			_apply_damage_skill(skill)
+	_log(str(skill.get("name", "")))
+	if CharacterStats.is_support_skill(skill):
+		_apply_support_skill(skill)
+	else:
+		_apply_damage_skill(skill)
 
 	CharacterStats.register_skill_use(skill)
 	update_hud(true)
 	_check_enemy_death()
 
+# Habilidades de daño: uno o varios golpes y su efecto al impactar
 func _apply_damage_skill(skill: Dictionary) -> void:
-	var raw_damage := CharacterStats.get_skill_damage(skill) + _get_buff_total("atk")
-	var defense := _get_enemy_defense()
-	# Las magias ignoran la mitad de la defensa enemiga
-	if skill.get("skill_type", "") == "magia":
-		defense = int(defense * 0.5)
+	var hits := maxi(1, int(skill.get("hits", 1)))
+	var is_magic: bool = skill.get("skill_type", "") == "magia"
+	var effect := str(skill.get("effect_type", "none"))
+	var landed := 0
+	var total := 0
 
-	var result := _process_attack(raw_damage, _get_enemy_evasion(), defense, CharacterStats.get_crit_chance())
+	for i in hits:
+		var raw := CharacterStats.get_skill_damage(skill) + _get_buff_total("atk")
+		# Resistencia física de algunos enemigos
+		if not is_magic and _enemy_trait() == "physical_resist":
+			raw = int(raw * (1.0 - current_enemy.trait_value / 100.0))
+		var defense := _get_enemy_defense()
+		if is_magic:
+			defense = int(defense * 0.5) # la magia ignora la mitad de la defensa
+		var result := _process_attack(raw, _get_enemy_evasion(), defense, CharacterStats.get_crit_chance())
+		if result.dodged:
+			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
+			continue
+		landed += 1
+		total += result.damage
+		enemy_current_hp = max(0, enemy_current_hp - result.damage)
+		_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
+		if effect == "lifesteal":
+			CharacterStats.heal(int(result.damage * int(skill.get("effect_value", 0)) / 100.0))
+		if enemy_current_hp <= 0:
+			break
 
-	if result.dodged:
-		_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
+	_animate_bar(enemy_health_bar, enemy_current_hp)
+	if landed == 0:
+		_log("%s esquivó el ataque" % _enemy_name())
 		return
 
-	enemy_current_hp = max(0, enemy_current_hp - result.damage)
-	_animate_bar(enemy_health_bar, enemy_current_hp)
-	_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
-
-	# Los PT se generan solo al impactar
+	_log("%s: %d de daño%s" % [skill.get("name", "Ataque"), total, " (%d golpes)" % landed if hits > 1 else ""])
+	# Los PT se generan solo si el ataque impacta
 	CharacterStats.add_generated_tp(int(skill.get("tp_generated", 0)))
+	_apply_on_hit_effect(skill, effect)
 
-	if skill.get("id", "") == "warrior_tech_1":
-		_apply_armor_break(skill)
+func _apply_on_hit_effect(skill: Dictionary, effect: String) -> void:
+	var power := CharacterStats.get_skill_effect_power(skill)
+	var turns := maxi(1, int(skill.get("effect_turns", 1)))
+	match effect:
+		"debuff_def", "debuff_atk":
+			var stat := "def" if effect == "debuff_def" else "atk"
+			enemy_debuffs[stat] = {"amount": power, "turns": turns}
+			_log("%s pierde %d de %s por %d turnos" % [_enemy_name(), power, "defensa" if stat == "def" else "ataque", turns])
+		"poison":
+			enemy_poison = {"damage": maxi(1, power / 2), "turns": turns}
+			_log("%s queda envenenado" % _enemy_name())
+		"stun":
+			if randf_range(0.0, 100.0) < int(skill.get("effect_value", 0)):
+				enemy_stunned_turns = turns
+				_log("¡%s quedó aturdido!" % _enemy_name())
 
-# Rompe Armaduras: baja la defensa enemiga según poder + escalado.
-func _apply_armor_break(skill: Dictionary) -> void:
-	enemy_defense_debuff = CharacterStats.get_skill_effect_power(skill)
-	enemy_debuff_turns = ARMOR_BREAK_TURNS
-	print("Rompe Armaduras: defensa enemiga -%d por %d turnos" % [enemy_defense_debuff, enemy_debuff_turns])
+# Habilidades sin daño: buffs y curación
+func _apply_support_skill(skill: Dictionary) -> void:
+	var effect := str(skill.get("effect_type", "none"))
+	var power := CharacterStats.get_skill_effect_power(skill)
+	var turns := maxi(1, int(skill.get("effect_turns", 1)))
+	var tp := int(skill.get("tp_generated", 0))
 
-# Grito de Guerra: +ATK y +DEF según poder + escalado, y genera sus PT repartidos en la duración.
-func _apply_war_cry(skill: Dictionary) -> void:
-	var amount := CharacterStats.get_skill_effect_power(skill)
-	var tp_per_turn := int(ceil(float(skill.get("tp_generated", 0)) / WAR_CRY_TURNS))
+	if effect == "heal":
+		var before := CharacterStats.current_hp
+		CharacterStats.heal(power * 2)
+		CharacterStats.add_generated_tp(tp)
+		_log("Recuperaste %d de vida" % (CharacterStats.current_hp - before))
+		_flash_sprite(player_sprite, Color.GREEN)
+		return
 
-	# Si ya estaba activo se renueva en vez de acumularse
+	# Si ya estaba activo se renueva en vez de acumularse; sus PT se reparten en la duración
 	player_buffs = player_buffs.filter(func(b): return b.get("id") != skill.get("id"))
 	player_buffs.append({
 		"id": skill.get("id"),
-		"atk": amount,
-		"def": amount,
-		"tp_per_turn": tp_per_turn,
-		"turns": WAR_CRY_TURNS,
+		"atk": power if effect in ["buff_atk", "buff_atk_def"] else 0,
+		"def": power if effect in ["buff_def", "buff_atk_def"] else 0,
+		"tp_per_turn": int(ceil(float(tp) / turns)),
+		"turns": turns,
 	})
+	_log(CharacterStats.describe_skill_effect(skill))
 	_flash_sprite(player_sprite, Color.GREEN)
-	print("Grito de Guerra: +%d ATK/DEF y +%d PT por turno durante %d turnos" % [amount, tp_per_turn, WAR_CRY_TURNS])
 
 # Ataque básico de respaldo si no hay catálogo cargado (ej. al probar la escena suelta)
 func _fallback_basic_attack() -> void:
@@ -269,21 +328,46 @@ func _fallback_basic_attack() -> void:
 		_animate_bar(enemy_health_bar, enemy_current_hp)
 		_flash_sprite(enemy_sprite, Color.YELLOW if result.crit else Color.RED)
 		CharacterStats.add_generated_tp(FALLBACK_BASIC_TP)
+		_log("Ataque: %d de daño" % result.damage)
 	update_hud(true)
 	_check_enemy_death()
 
-# Avanza un turno los buffs/debuffs activos (al comienzo del turno del jugador)
-func _tick_effects() -> void:
+# Avanza un turno los efectos del jugador (al comienzo de su turno)
+func _tick_player_effects() -> void:
 	for buff in player_buffs:
 		CharacterStats.add_generated_tp(int(buff.get("tp_per_turn", 0)))
 		buff["turns"] = int(buff["turns"]) - 1
 	player_buffs = player_buffs.filter(func(b): return int(b["turns"]) > 0)
 
-	if enemy_debuff_turns > 0:
-		enemy_debuff_turns -= 1
-		if enemy_debuff_turns == 0:
-			enemy_defense_debuff = 0
+	if not player_poison.is_empty():
+		CharacterStats.take_damage(int(player_poison["damage"]))
+		_log("El veneno te quita %d de vida" % int(player_poison["damage"]))
+		_flash_sprite(player_sprite, Color(0.6, 1, 0.4))
+		player_poison["turns"] = int(player_poison["turns"]) - 1
+		if int(player_poison["turns"]) <= 0:
+			player_poison = {}
 	update_hud(true)
+
+# Avanza un turno los efectos del enemigo (al comienzo de su turno)
+func _tick_enemy_effects() -> void:
+	for stat in enemy_debuffs.keys():
+		enemy_debuffs[stat]["turns"] = int(enemy_debuffs[stat]["turns"]) - 1
+		if int(enemy_debuffs[stat]["turns"]) <= 0:
+			enemy_debuffs.erase(stat)
+
+	if not enemy_poison.is_empty():
+		enemy_current_hp = max(0, enemy_current_hp - int(enemy_poison["damage"]))
+		_log("%s sufre %d por veneno" % [_enemy_name(), int(enemy_poison["damage"])])
+		_flash_sprite(enemy_sprite, Color(0.6, 1, 0.4))
+		enemy_poison["turns"] = int(enemy_poison["turns"]) - 1
+		if int(enemy_poison["turns"]) <= 0:
+			enemy_poison = {}
+
+	if _enemy_trait() == "regen" and enemy_current_hp > 0:
+		var amount := maxi(1, int(current_enemy.max_hp * current_enemy.trait_value / 100.0))
+		enemy_current_hp = mini(current_enemy.max_hp, enemy_current_hp + amount)
+		_log("%s se regenera %d" % [_enemy_name(), amount])
+	_animate_bar(enemy_health_bar, enemy_current_hp)
 
 func _on_skill_leveled_up(skill_id: String, new_level: int) -> void:
 	var skill: Dictionary = DataManager.get_skill(skill_id)
@@ -295,17 +379,28 @@ func _on_branch_leveled_up(branch: String, new_level: int) -> void:
 # --- FLUJO DEL COMBATE ---
 func _check_enemy_death() -> void:
 	if enemy_current_hp <= 0:
-		await get_tree().create_timer(0.4).timeout
-		enemy_sprite.visible = false
-		if enemy_health_bar:
-			enemy_health_bar.visible = false
-		if current_enemy:
-			CharacterStats.add_xp(current_enemy.xp_reward)
-		await get_tree().create_timer(0.8).timeout
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		await _victory()
 	else:
 		await get_tree().create_timer(0.8).timeout
 		_enemy_turn()
+
+func _victory() -> void:
+	set_menu_enabled(false)
+	await get_tree().create_timer(0.4).timeout
+	enemy_sprite.visible = false
+	if enemy_health_bar:
+		enemy_health_bar.visible = false
+
+	if current_enemy:
+		var xp := CharacterStats.get_xp_for_enemy(current_enemy.xp_reward, current_enemy.level)
+		var level_before := CharacterStats.level
+		CharacterStats.add_xp(xp)
+		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > level_before else ""])
+		if current_enemy.drops_fragment and CharacterStats.add_fragment(current_enemy.id):
+			await get_tree().create_timer(1.2).timeout
+			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
+	await get_tree().create_timer(1.6).timeout
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _on_item_pressed() -> void:
 	set_menu_enabled(false)
@@ -319,26 +414,83 @@ func _on_flee_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _enemy_turn() -> void:
-	var atk := current_enemy.attack if current_enemy else 10
+	_tick_enemy_effects()
+	if enemy_current_hp <= 0:
+		await _victory()
+		return
+
+	if enemy_stunned_turns > 0:
+		enemy_stunned_turns -= 1
+		_log("%s está aturdido y pierde el turno" % _enemy_name())
+		await get_tree().create_timer(0.6).timeout
+	else:
+		var attacks := 2 if _enemy_trait() == "double_attack" else 1
+		for i in attacks:
+			_enemy_attack_once()
+			if CharacterStats.current_hp <= 0:
+				break
+			if attacks > 1:
+				await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.6).timeout
+
+	_check_hero_awakening()
+	if CharacterStats.current_hp <= 0:
+		_log("Caíste en combate...")
+		await get_tree().create_timer(1.2).timeout
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		return
+
+	_tick_player_effects()
+	if CharacterStats.current_hp <= 0:
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		return
+	set_menu_enabled(true)
+
+func _enemy_attack_once() -> void:
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
 	var player_defense := CharacterStats.get_defense() + _get_buff_total("def")
-
-	var result := _process_attack(atk, CharacterStats.get_evasion(), player_defense, crit)
-
+	var result := _process_attack(_get_enemy_attack(), CharacterStats.get_evasion(), player_defense, crit)
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
-	else:
-		CharacterStats.take_damage(result.damage)
-		update_hud(true)
-		_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
+		_log("Esquivaste el ataque")
+		return
+	CharacterStats.take_damage(result.damage)
+	_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
+	_log("%s te hace %d de daño%s" % [_enemy_name(), result.damage, " (crítico)" if result.crit else ""])
+	match _enemy_trait():
+		"poison_attack":
+			player_poison = {"damage": maxi(1, int(_get_enemy_attack() * current_enemy.trait_value / 100.0)), "turns": ENEMY_POISON_TURNS}
+		"tp_steal":
+			var stolen := mini(CharacterStats.current_tp, current_enemy.trait_value)
+			if stolen > 0:
+				CharacterStats.consume_tp(stolen)
+				_log("%s te roba %d PT" % [_enemy_name(), stolen])
+	update_hud(true)
 
-	await get_tree().create_timer(0.6).timeout
+# El Héroe despierta frente al jefe final si llegaste sin cambiar nunca de clase
+func _check_hero_awakening() -> void:
+	if hero_awakened or current_enemy == null or not current_enemy.is_final_boss:
+		return
+	if CharacterStats.current_hp > CharacterStats.get_max_hp() * HERO_AWAKEN_HP_RATIO:
+		return
+	if not CharacterStats.awaken_hero():
+		return
+	hero_awakened = true
+	health_bar.max_value = CharacterStats.get_max_hp()
+	mana_bar.max_value = CharacterStats.get_max_mp()
+	_log("Tu linaje roto despierta... ¡Ahora sos el Héroe!")
+	_flash_sprite(player_sprite, Color.GOLD)
+	update_hud(true)
+	get_tree().call_group("player", "save_to_server")
 
-	if CharacterStats.current_hp > 0:
-		_tick_effects()
-		set_menu_enabled(true)
-	else:
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+func _enemy_name() -> String:
+	return current_enemy.name if current_enemy else "El enemigo"
+
+func _log(text: String) -> void:
+	if battle_log:
+		battle_log.text = text
+		battle_log.modulate.a = 1.0
+	print("[COMBATE] ", text)
 
 func _flash_sprite(sprite: CanvasItem, color: Color) -> void:
 	var tween = create_tween()

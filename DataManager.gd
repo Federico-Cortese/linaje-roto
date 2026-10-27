@@ -3,6 +3,7 @@ extends Node
 signal items_updated
 signal skills_updated
 signal classes_updated
+signal enemies_updated
 signal save_data_updated(save_data: Dictionary)
 
 var items: Array = []
@@ -10,6 +11,9 @@ var current_save_data: Dictionary = {}
 
 # Catálogo de habilidades indexado por id: { "warrior_basic": {...}, ... }
 var skills: Dictionary = {}
+
+# Catálogo de enemigos indexado por id
+var enemies: Dictionary = {}
 
 # Catálogo de clases indexado por id: { "marginado": {...}, "escudero": {...} }
 var classes: Dictionary = {}
@@ -42,6 +46,24 @@ func set_skills(new_skills: Array) -> void:
 
 func get_skill(skill_id: String) -> Dictionary:
 	return skills.get(skill_id, {})
+
+# --- GESTIÓN DE ENEMIGOS ---
+func set_enemies(new_enemies: Array) -> void:
+	enemies.clear()
+	for raw in new_enemies:
+		if typeof(raw) == TYPE_DICTIONARY and raw.has("id"):
+			enemies[str(raw["id"])] = raw
+	emit_signal("enemies_updated")
+
+func get_enemy(enemy_id: String) -> Dictionary:
+	return enemies.get(enemy_id, {})
+
+func get_zone_enemies(zone_id: String, include_bosses: bool = false) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for data in enemies.values():
+		if str(data.get("zone_id", "")) == zone_id and (include_bosses or not bool(data.get("is_boss", false))):
+			result.append(data)
+	return result
 
 # --- GESTIÓN DE CLASES ---
 const CLASS_INT_FIELDS: Array[String] = ["tier", "passive_value", "req_level", "req_branch_level", "req_fuerza", "req_magia", "req_agilidad"]

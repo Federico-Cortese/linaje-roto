@@ -52,6 +52,8 @@ func _ready() -> void:
 		APIService.skills_loaded.connect(DataManager.set_skills)
 	if not APIService.classes_loaded.is_connected(DataManager.set_classes):
 		APIService.classes_loaded.connect(DataManager.set_classes)
+	if not APIService.enemies_loaded.is_connected(DataManager.set_enemies):
+		APIService.enemies_loaded.connect(DataManager.set_enemies)
 
 	manual_box.visible = false
 	btn_cancel.visible = false
@@ -139,6 +141,7 @@ func _login_with_token(token: String) -> void:
 	APIService.fetch_items()
 	APIService.fetch_skills()
 	APIService.fetch_classes()
+	APIService.fetch_enemies()
 	APIService.load_game()
 
 func _on_confirm_token_pressed() -> void:

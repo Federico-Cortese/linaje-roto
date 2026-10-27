@@ -29,7 +29,7 @@ func refresh_header() -> void:
 	title_label.text = "%s · Nv %d" % [title, level]
 	exp_bar.max_value = exp_needed
 	exp_bar.value = exp_now
-	exp_bar.tooltip_text = "%d / %d exp" % [exp_now, exp_needed]
+	exp_bar.tooltip_text = "%d / %d puntos de rama (cada nivel que sube una habilidad suma 1)" % [exp_now, exp_needed]
 
 # Arma las filas (una por nivel de rama requerido, las iniciales al fondo)
 func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
