@@ -57,6 +57,21 @@ func _refresh_mark() -> void:
 	quest_mark.visible = mark != ""
 	quest_mark.frame = {"available": 0, "ready": 1, "active": 2}.get(mark, 0)
 
+## ¿Tiene algo de misiones para hablar ahora? (ofrecer, reclamar o preguntar cómo vas)
+## El jugador ve el botón "Misión" solo si esto da true.
+func has_quest_option() -> bool:
+	return quest_giver != "" and QuestManager.marker_for(quest_giver) != ""
+
+## Botón "Misión": solo la charla de misiones, sin abrir la tienda ni nada más
+func quest_interact(player: Node2D) -> void:
+	if _busy or not has_quest_option():
+		return
+	_busy = true
+	_look_at(player)
+	await _handle_quests()
+	_face(facing)
+	_busy = false
+
 # Habla de sus misiones. Devuelve true si hubo algo que decir.
 func _handle_quests() -> bool:
 	if quest_giver == "":
@@ -92,22 +107,24 @@ func _face(direction: String) -> void:
 	elif sprite.sprite_frames.has_animation("idle"):
 		sprite.play("idle")
 
-func interact(player: Node2D) -> void:
-	if _busy:
-		return
-	_busy = true
+func _look_at(player: Node2D) -> void:
 	var dir := player.global_position - global_position
 	if absf(dir.x) > absf(dir.y):
 		_face("right" if dir.x > 0 else "left")
 	else:
 		_face("down" if dir.y > 0 else "up")
 
-	var talked_quest: bool = await _handle_quests()
+## Botón "Hablar" (o "Comprar", "Enfrentar"...): lo de siempre, sin misiones
+func interact(player: Node2D) -> void:
+	if _busy:
+		return
+	_busy = true
+	_look_at(player)
 	match action:
 		"shop":
 			var shop: Dictionary = DataManager.get_shop(shop_id)
 			var greeting := str(shop.get("greeting", "")) if not shop.is_empty() else ""
-			if greeting != "" and not talked_quest:
+			if greeting != "":
 				await Dialog.say(npc_name, greeting)
 			elif not lines.is_empty():
 				await Dialog.say_lines(_as_pairs(lines))
@@ -116,7 +133,7 @@ func interact(player: Node2D) -> void:
 			else:
 				await Shop.open(shop_id)
 		"rest":
-			if not lines.is_empty() and not talked_quest:
+			if not lines.is_empty():
 				await Dialog.say_lines(_as_pairs(lines))
 			var choice: int = await Dialog.ask(npc_name, "¿Querés descansar? Cama limpia, sopa tibia: %d de oro." % rest_cost,
 				["Descansar (%d oro)" % rest_cost, "No, gracias"])
@@ -132,7 +149,7 @@ func interact(player: Node2D) -> void:
 				await Dialog.say_lines(_as_pairs(lines))
 			GameFlow.start_battle(enemy_id, player.global_position + (player.global_position - global_position).normalized() * 8.0)
 		_:
-			if not talked_quest:
+			if not lines.is_empty():
 				await Dialog.say_lines(_as_pairs(lines))
 	_face(facing)
 	_busy = false

@@ -15,6 +15,8 @@ const INTERACT_DISTANCE: float = 26.0
 @onready var btn_open_inventory: Button = %BtnOpenInventory
 @onready var btn_save_game: Button = %BtnSaveGame
 @onready var btn_interact: Button = %BtnInteract
+@onready var btn_quest: Button = %BtnQuest
+@onready var touch_controls: Control = %TouchControls
 @onready var info_label: Label = %InfoLabel
 @onready var hp_bar = %HPBar
 @onready var gold_label: Label = %GoldLabel
@@ -32,7 +34,11 @@ func _ready() -> void:
 	btn_open_inventory.pressed.connect(_on_inventory_button_pressed)
 	btn_save_game.pressed.connect(_on_save_button_pressed)
 	btn_interact.pressed.connect(interact)
+	btn_quest.pressed.connect(quest_interact)
 	btn_interact.visible = false
+	btn_quest.visible = false
+	touch_controls.visible = Settings.touch_controls
+	Settings.changed.connect(func(): touch_controls.visible = Settings.touch_controls)
 	toast_label.modulate.a = 0.0
 
 	CharacterStats.stats_changed.connect(_refresh_hud)
@@ -64,6 +70,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and _nearby and not get_tree().paused:
 		get_viewport().set_input_as_handled()
 		interact()
+	elif event.is_action_pressed("quest") and btn_quest.visible and not get_tree().paused:
+		get_viewport().set_input_as_handled()
+		quest_interact()
 
 func _handle_animations(input: Vector2) -> void:
 	if input != Vector2.ZERO:
@@ -112,17 +121,31 @@ func _update_nearby() -> void:
 	if best:
 		var label = best.get("interact_label")
 		btn_interact.text = str(label) if label else "Hablar"
+	# "Misión" aparece solo si esa persona tiene una misión para ofrecer, reclamar o en curso
+	var has_quest: bool = best != null and best.has_method("has_quest_option") and best.has_quest_option()
+	btn_quest.visible = has_quest
+	if has_quest:
+		btn_quest.text = "¡Reclamar!" if QuestManager.marker_for(str(best.get("quest_giver"))) == "ready" else "Misión"
 
 func interact() -> void:
 	if _nearby == null or not _nearby.has_method("interact"):
 		return
+	_face_nearby()
+	_nearby.interact(self)
+
+func quest_interact() -> void:
+	if _nearby == null or not _nearby.has_method("quest_interact"):
+		return
+	_face_nearby()
+	_nearby.quest_interact(self)
+
+func _face_nearby() -> void:
 	velocity = Vector2.ZERO
 	var dir := _nearby.global_position - global_position
 	if absf(dir.x) > absf(dir.y):
 		face("right" if dir.x > 0 else "left")
 	else:
 		face("down" if dir.y > 0 else "up")
-	_nearby.interact(self)
 
 # --- HUD ---
 func _refresh_hud() -> void:

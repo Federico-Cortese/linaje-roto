@@ -13,12 +13,15 @@ extends Control
 @onready var save_info: Label = %SaveInfo
 @onready var music_slider: HSlider = %MusicSlider
 @onready var sfx_slider: HSlider = %SfxSlider
+@onready var touch_toggle: CheckButton = %TouchToggle
 
 func _ready() -> void:
 	AudioManager.play_music("title")
 	options_panel.visible = false
 	music_slider.value = AudioManager.music_volume * 100.0
 	sfx_slider.value = AudioManager.sfx_volume * 100.0
+	touch_toggle.button_pressed = Settings.touch_controls
+	touch_toggle.toggled.connect(func(on): Settings.set_touch_controls(on))
 	music_slider.value_changed.connect(func(v): AudioManager.set_music_volume(v / 100.0))
 	sfx_slider.value_changed.connect(func(v):
 		AudioManager.set_sfx_volume(v / 100.0)

@@ -3,7 +3,16 @@
 [ext_resource type="Script" path="res://scripts/Player.gd" id="1_dyp2m"]
 [ext_resource type="SpriteFrames" path="res://assets/art/characters/player_frames.tres" id="2_atpat"]
 [ext_resource type="PackedScene" path="res://scenes/ui/components/resource_bar.tscn" id="3_kqtwu"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_base.png" id="3_xhtjm"]
 [ext_resource type="Script" path="res://scripts/ui/components/ResourceBar.gd" id="4_6eyoc"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_up.png" id="4_k4v7y"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_up_pressed.png" id="5_xrqxk"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_left.png" id="6_g66nw"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_left_pressed.png" id="7_rpnd8"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_right.png" id="8_d6tgn"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_right_pressed.png" id="9_3wg1y"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_down.png" id="10_kmyvj"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/dpad_down_pressed.png" id="11_a2luo"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_eojnx"]
 size = Vector2(10, 6)
@@ -29,6 +38,71 @@ position_smoothing_speed = 8.0
 
 [node name="PlayerHUD" type="CanvasLayer" parent="." unique_id=2039033937]
 layer = 5
+
+[node name="TouchControls" type="Control" parent="PlayerHUD" unique_id=755856906]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="DPad" type="Control" parent="PlayerHUD/TouchControls" unique_id=333416603]
+anchors_preset = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -244.0
+offset_right = 244.0
+offset_bottom = -28.0
+mouse_filter = 2
+
+[node name="Base" type="TextureRect" parent="PlayerHUD/TouchControls/DPad" unique_id=1421294285]
+texture_filter = 1
+layout_mode = 0
+offset_left = -12.0
+offset_top = -12.0
+offset_right = 228.0
+offset_bottom = 228.0
+mouse_filter = 2
+texture = ExtResource("3_xhtjm")
+expand_mode = 1
+
+[node name="BtnUp" type="TouchScreenButton" parent="PlayerHUD/TouchControls/DPad" unique_id=1643771705]
+texture_filter = 1
+position = Vector2(72, 0)
+scale = Vector2(3, 3)
+texture_normal = ExtResource("4_k4v7y")
+texture_pressed = ExtResource("5_xrqxk")
+passby_press = true
+action = "move_up"
+
+[node name="BtnLeft" type="TouchScreenButton" parent="PlayerHUD/TouchControls/DPad" unique_id=254547542]
+texture_filter = 1
+position = Vector2(0, 72)
+scale = Vector2(3, 3)
+texture_normal = ExtResource("6_g66nw")
+texture_pressed = ExtResource("7_rpnd8")
+passby_press = true
+action = "move_left"
+
+[node name="BtnRight" type="TouchScreenButton" parent="PlayerHUD/TouchControls/DPad" unique_id=420439781]
+texture_filter = 1
+position = Vector2(144, 72)
+scale = Vector2(3, 3)
+texture_normal = ExtResource("8_d6tgn")
+texture_pressed = ExtResource("9_3wg1y")
+passby_press = true
+action = "move_right"
+
+[node name="BtnDown" type="TouchScreenButton" parent="PlayerHUD/TouchControls/DPad" unique_id=893503293]
+texture_filter = 1
+position = Vector2(72, 144)
+scale = Vector2(3, 3)
+texture_normal = ExtResource("10_kmyvj")
+texture_pressed = ExtResource("11_a2luo")
+passby_press = true
+action = "move_down"
 
 [node name="InfoPanel" type="PanelContainer" parent="PlayerHUD" unique_id=709644753]
 custom_minimum_size = Vector2(300, 0)
@@ -85,18 +159,34 @@ theme_type_variation = &"BtnSave"
 theme_override_font_sizes/font_size = 18
 text = "Guardar"
 
+[node name="BtnQuest" type="Button" parent="PlayerHUD" unique_id=90264706]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 72)
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -254.0
+offset_top = -186.0
+offset_right = -24.0
+offset_bottom = -114.0
+theme_type_variation = &"BtnSave"
+theme_override_font_sizes/font_size = 20
+text = "Misión"
+
 [node name="BtnInteract" type="Button" parent="PlayerHUD" unique_id=2102399793]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 64)
-anchors_preset = 7
-anchor_left = 0.5
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -110.0
-offset_top = -96.0
-offset_right = 110.0
-offset_bottom = -32.0
+offset_left = -254.0
+offset_top = -100.0
+offset_right = -24.0
+offset_bottom = -28.0
 theme_type_variation = &"BtnGold"
 theme_override_font_sizes/font_size = 20
 text = "Hablar"
