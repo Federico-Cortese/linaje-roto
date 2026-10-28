@@ -86,6 +86,7 @@ func accept(quest_id: String) -> void:
 	if get_status(quest_id) != "available":
 		return
 	state[quest_id] = {"status": "active", "progress": 0}
+	AudioManager.play_sfx("quest_accept")
 	quests_changed.emit()
 
 # Entrega la misión: saca los materiales (si es de juntar) y da la recompensa.
@@ -98,6 +99,7 @@ func claim(quest_id: String) -> String:
 		if not InventoryManager.remove_item_by_id(str(q.get("target_id", "")), get_amount(quest_id)):
 			return ""
 	state[quest_id] = {"status": "done", "progress": get_amount(quest_id)}
+	AudioManager.play_sfx("quest_claim")
 	var parts: Array[String] = []
 	var gold := int(q.get("reward_gold", 0))
 	if gold > 0:
@@ -160,6 +162,7 @@ func on_enemy_killed(enemy_id: String) -> void:
 		changed = true
 		if before < get_amount(id) and int(s["progress"]) >= get_amount(id):
 			quest_ready.emit(id)
+			AudioManager.play_sfx("quest_ready")
 	if changed:
 		quests_changed.emit()
 

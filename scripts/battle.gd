@@ -118,6 +118,8 @@ func _sheet_frames(texture: Texture2D, count: int) -> SpriteFrames:
 	return frames
 
 func _setup_visuals() -> void:
+	var e: EnemyData = EncounterManager.current_enemy
+	AudioManager.play_music("boss" if e and e.is_boss else "battle", 0.3)
 	var weapon: ItemData = CharacterStats.get_equipped_item("main_hand")
 	var scaling := "fuerza"
 	if weapon and weapon.scaling_stat != "":
@@ -148,11 +150,23 @@ func _enemy_top() -> Vector2:
 	var h := float(current_enemy.sprite.get_height()) if current_enemy and current_enemy.sprite else 24.0
 	return enemy_marker.to_global(Vector2(0, -h * 0.6))
 
+# Sonido de cada efecto visual
+const FX_SOUNDS: Dictionary = {
+	"poison": "poison", "curse": "curse", "debuff": "debuff", "buff": "buff", "stun": "stun",
+	"shield": "shield", "heal": "heal", "mana": "mana", "burst_fire": "fire_hit", "hit_enemy": "hit",
+}
+
 func _status_fx(type: String, on_enemy: bool) -> void:
+	var anim := ""
 	if STATUS_FX.has(type):
-		fx.play(STATUS_FX[type], _enemy_center() if on_enemy else _player_center())
+		anim = STATUS_FX[type]
 	elif CharacterStats.EFFECTS.has(type) and CharacterStats.EFFECTS[type]["target"] == "self":
-		fx.play("buff", _player_center())
+		anim = "buff"
+	if anim == "":
+		return
+	fx.play(anim, _enemy_center() if on_enemy else _player_center())
+	if FX_SOUNDS.has(anim):
+		AudioManager.play_sfx(FX_SOUNDS[anim], -2.0)
 
 func _play_player(anim: String) -> void:
 	if player_sprite.sprite_frames and player_sprite.sprite_frames.has_animation(anim):
@@ -398,9 +412,11 @@ func _use_skill(skill: Dictionary) -> void:
 	match category:
 		"ofensiva":
 			if is_magic:
+				AudioManager.play_sfx("fire_cast" if _magic_fx(skill, "orb") == "orb_fire" else "magic_cast")
 				await get_tree().create_timer(0.15).timeout
 				await fx.projectile(_magic_fx(skill, "orb"), _player_center() + Vector2(40, -10), _enemy_center())
 			else:
+				AudioManager.play_sfx("swing", 0.0, 0.08)
 				await fx.lunge(player_marker, Vector2.RIGHT, 110.0)
 			await _apply_damage_skill(skill)
 		"estado":
@@ -464,7 +480,12 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		if result.dodged:
 			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
 			fx.number(_enemy_top(), "Esquiva", Color(0.8, 0.8, 0.9))
+			AudioManager.play_sfx("dodge")
 			continue
+		if is_magic:
+			AudioManager.play_sfx("fire_hit" if _magic_fx(skill, "burst") == "burst_fire" else "magic_hit", 0.0, 0.05)
+		else:
+			AudioManager.play_sfx("hit_crit" if result.crit else "hit", 0.0, 0.1)
 		fx.play(_magic_fx(skill, "burst") if is_magic else "slash", _enemy_center())
 		if not is_magic:
 			fx.play("hit_enemy", _enemy_center() + Vector2(randf_range(-20, 20), randf_range(-20, 20)))
@@ -648,11 +669,13 @@ func _check_enemy_death() -> void:
 func _victory() -> void:
 	set_menu_enabled(false)
 	await get_tree().create_timer(0.4).timeout
+	AudioManager.play_sfx("enemy_die")
 	var fade := create_tween()
 	fade.tween_property(enemy_sprite, "modulate", Color(1, 1, 1, 0), 0.5)
 	fade.parallel().tween_property(enemy_sprite, "scale", Vector2(1.2, 0.6), 0.5)
 	await fade.finished
 	enemy_sprite.visible = false
+	AudioManager.play_music("victory", 0.2)
 	if enemy_health_bar:
 		enemy_health_bar.visible = false
 
@@ -661,6 +684,9 @@ func _victory() -> void:
 		var level_before := CharacterStats.level
 		CharacterStats.add_xp(xp)
 		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > level_before else ""])
+		if CharacterStats.level > level_before:
+			await get_tree().create_timer(0.6).timeout
+			AudioManager.play_sfx("level_up")
 		if current_enemy.gold_reward > 0:
 			var gold := int(current_enemy.gold_reward * randf_range(0.8, 1.2)) if not current_enemy.is_boss else current_enemy.gold_reward
 			if pending_loot_bonus > 0:
@@ -668,6 +694,7 @@ func _victory() -> void:
 			CharacterStats.add_gold(gold)
 			await get_tree().create_timer(0.9).timeout
 			_log("Encontraste %d de oro" % gold)
+			AudioManager.play_sfx("coin")
 		await _roll_drops()
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
@@ -676,9 +703,11 @@ func _victory() -> void:
 			await get_tree().create_timer(1.2).timeout
 			var fam := CharacterStats.get_family_label(current_enemy.family).to_lower()
 			_log("¡Dominaste a %s! Ahora hacés +%d%% de daño a %s" % [current_enemy.name, CharacterStats.get_family_damage_bonus(current_enemy.family), fam])
+			AudioManager.play_sfx("buff")
 		if current_enemy.drops_fragment and CharacterStats.add_fragment(current_enemy.id):
 			await get_tree().create_timer(1.2).timeout
 			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
+			AudioManager.play_sfx("fragment")
 	await get_tree().create_timer(1.6).timeout
 	if current_enemy and current_enemy.is_boss:
 		GameFlow.save_game(EncounterManager.last_player_position)
@@ -701,6 +730,7 @@ func _roll_drops() -> void:
 	if not found.is_empty():
 		await get_tree().create_timer(1.0).timeout
 		_log("Botín: " + ", ".join(found))
+		AudioManager.play_sfx("item_get")
 
 func _on_item_pressed() -> void:
 	if not item_menu.has_consumables():
@@ -726,6 +756,7 @@ func _on_item_chosen(index: int) -> void:
 	if CharacterStats.current_mp > mp_before:
 		parts.append("+%d maná" % (CharacterStats.current_mp - mp_before))
 	_log("Usaste %s%s" % [item.name, (" (%s)" % ", ".join(parts)) if not parts.is_empty() else ""])
+	AudioManager.play_sfx("potion")
 	_play_player("cast")
 	_flash_sprite(player_sprite, Color.GREEN)
 	if CharacterStats.current_hp > hp_before:
@@ -740,9 +771,11 @@ func _on_item_chosen(index: int) -> void:
 func _on_flee_pressed() -> void:
 	if current_enemy and current_enemy.is_boss:
 		_log("¡No podés huir de un jefe!")
+		AudioManager.play_sfx("ui_error")
 		return
 	set_menu_enabled(false)
 	_log("Huiste del combate")
+	AudioManager.play_sfx("flee")
 	await get_tree().create_timer(0.5).timeout
 	GameFlow.return_from_battle()
 
@@ -774,7 +807,8 @@ func _enemy_turn() -> void:
 	_check_hero_awakening()
 	if CharacterStats.current_hp <= 0:
 		_log("Caíste en combate...")
-		await get_tree().create_timer(1.2).timeout
+		AudioManager.play_music("defeat", 0.5)
+		await get_tree().create_timer(3.5).timeout
 		GameFlow.after_defeat()
 		return
 
@@ -785,6 +819,7 @@ func _enemy_turn() -> void:
 	set_menu_enabled(true)
 
 func _enemy_attack_once() -> void:
+	AudioManager.play_sfx("swing", -3.0, 0.1)
 	await fx.lunge(enemy_marker, Vector2.LEFT, 110.0)
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
 	var raw := int(_get_enemy_attack() * _taken_multiplier())
@@ -792,6 +827,7 @@ func _enemy_attack_once() -> void:
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
 		fx.number(_player_center() + Vector2(0, -70), "Esquiva", Color(0.8, 0.8, 0.9))
+		AudioManager.play_sfx("dodge")
 		var counter := _effect_total(player_effects, "contraataque")
 		if counter > 0 and enemy_current_hp > 0:
 			var dmg := maxi(1, int(CharacterStats.get_attack() * _damage_multiplier(false) * counter / 100.0))
@@ -799,6 +835,7 @@ func _enemy_attack_once() -> void:
 			_animate_bar(enemy_health_bar, enemy_current_hp)
 			_flash_sprite(enemy_sprite, Color.RED)
 			fx.play("slash", _enemy_center())
+			AudioManager.play_sfx("hit")
 			fx.number(_enemy_top(), str(dmg), Color.WHITE)
 			_log("Esquivaste y contraatacás: %d de daño" % dmg)
 		else:
@@ -819,6 +856,7 @@ func _enemy_attack_once() -> void:
 		_play_player("hurt")
 		_flash_sprite(player_sprite, Color.YELLOW if result.crit else Color.RED)
 		fx.play("hit", _player_center())
+		AudioManager.play_sfx("hit_crit" if result.crit else "hurt", 0.0, 0.08)
 		fx.number(_player_center() + Vector2(0, -70), str(damage) + ("!" if result.crit else ""), Color(1, 0.45, 0.4), result.crit)
 		fx.shake(12.0 if result.crit else 5.0, 0.25 if result.crit else 0.15)
 		_knockback(player_sprite, -1.0)
@@ -862,6 +900,7 @@ func _check_hero_awakening() -> void:
 	health_bar.max_value = CharacterStats.get_max_hp()
 	mana_bar.max_value = CharacterStats.get_max_mp()
 	_log("Tu linaje roto despierta... ¡Ahora sos el Héroe!")
+	AudioManager.play_sfx("fragment")
 	_flash_sprite(player_sprite, Color.GOLD)
 	update_hud(true)
 	get_tree().call_group("player", "save_to_server")

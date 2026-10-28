@@ -1,0 +1,47 @@
+{
+ "battle": {
+  "length": 53.68,
+  "loop": true,
+  "loop_offset": 3.1579
+ },
+ "bosque_susurrante": {
+  "length": 60.0,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "boss": {
+  "length": 49.76,
+  "loop": true,
+  "loop_offset": 2.9268
+ },
+ "defeat": {
+  "length": 21.18,
+  "loop": false,
+  "loop_offset": 0.0
+ },
+ "intro": {
+  "length": 53.33,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "pantano_lodazal": {
+  "length": 49.23,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "raiz_baja": {
+  "length": 51.43,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "title": {
+  "length": 80.0,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "victory": {
+  "length": 12.09,
+  "loop": false,
+  "loop_offset": 0.0
+ }
+}

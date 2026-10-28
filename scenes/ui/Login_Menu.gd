@@ -26,6 +26,7 @@ var _waiting_since: float = 0.0
 var _dots: int = 0
 
 func _ready() -> void:
+	AudioManager.play_music("title")
 	btn_google.pressed.connect(_on_google_login_pressed)
 	btn_cancel.pressed.connect(_cancel_login)
 	btn_confirm_token.pressed.connect(_on_confirm_token_pressed)

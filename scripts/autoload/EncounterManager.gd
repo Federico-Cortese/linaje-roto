@@ -29,6 +29,8 @@ func trigger_encounter() -> void:
 		current_enemy = EnemyData.from_dict(pool.pick_random())
 	return_map = GameFlow.current_map
 	can_encounter = false
+	AudioManager.play_sfx("encounter")
+	AudioManager.stop_music(0.4)
 	GameFlow.change_scene(GameFlow.BATTLE_SCENE)
 
 # Combate contra un enemigo puntual (jefes, eventos de historia)
@@ -38,6 +40,8 @@ func start_battle(enemy_id: String) -> void:
 	if return_map == "":
 		return_map = GameFlow.current_map
 	can_encounter = false
+	AudioManager.play_sfx("encounter")
+	AudioManager.stop_music(0.4)
 	GameFlow.change_scene(GameFlow.BATTLE_SCENE)
 
 # Si el catálogo no llegó (servidor apagado), un slime para no romper el juego

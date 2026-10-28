@@ -20,6 +20,8 @@ var _typing: Tween
 var _waiting_choice := false
 var _was_paused := false
 var _open := false
+var _blip := "dialog_blip"
+var _last_chars := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -82,6 +84,8 @@ func _end() -> void:
 func _show_line(speaker: String, text: String) -> void:
 	name_label.text = speaker
 	name_label.visible = speaker != ""
+	_blip = "moco_blip" if speaker == "Moco" else "dialog_blip"
+	_last_chars = 0
 	text_label.text = text
 	text_label.visible_ratio = 0.0
 	hint_label.visible = false
@@ -113,3 +117,12 @@ func _on_root_input(event: InputEvent) -> void:
 		_advance()
 	elif event is InputEventScreenTouch and event.pressed:
 		_advance()
+
+# Un sonidito cada tres letras mientras se escribe el texto
+func _process(_delta: float) -> void:
+	if not _open or _typing == null or not _typing.is_running():
+		return
+	var shown := int(text_label.visible_ratio * text_label.text.length())
+	if shown - _last_chars >= 3:
+		_last_chars = shown
+		AudioManager.play_sfx(_blip, -8.0 if _blip == "dialog_blip" else -4.0, 0.06)

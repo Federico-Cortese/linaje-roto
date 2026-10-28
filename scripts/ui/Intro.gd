@@ -23,6 +23,7 @@ var _typing: Tween
 var _done := false
 
 func _ready() -> void:
+	AudioManager.play_music("intro", 1.5)
 	btn_skip.pressed.connect(_finish)
 	gui_input.connect(_on_gui_input)
 	_next()

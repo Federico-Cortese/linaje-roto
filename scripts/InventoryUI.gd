@@ -76,6 +76,7 @@ func open_tab(tab: int) -> void:
 	tabs.current_tab = tab
 
 func _open() -> void:
+	AudioManager.play_sfx("ui_open")
 	selected_index = -1
 	evolution_panel.hide_message()
 	update_ui()
@@ -90,6 +91,7 @@ func _open() -> void:
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _close() -> void:
+	AudioManager.play_sfx("ui_close")
 	root.visible = false
 	get_tree().paused = false
 	get_tree().call_group("player", "set_hud_visible", true)
@@ -189,6 +191,7 @@ func _on_use_pressed() -> void:
 		return
 	var item: ItemData = InventoryManager.items[selected_index]["item"]
 	InventoryManager.use_item(selected_index)
+	AudioManager.play_sfx("equip" if item.is_equippable() else "potion")
 	if item.is_equippable():
 		selected_index = -1
 		update_ui()

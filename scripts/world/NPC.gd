@@ -122,6 +122,7 @@ func interact(player: Node2D) -> void:
 				["Descansar (%d oro)" % rest_cost, "No, gracias"])
 			if choice == 0:
 				if CharacterStats.spend_gold(rest_cost):
+					AudioManager.play_sfx("heal")
 					await GameFlow.rest()
 					await Dialog.say(npc_name, "¡Como nuevo! Vida y maná al máximo. Y guardé tu partida, por las dudas.")
 				else:

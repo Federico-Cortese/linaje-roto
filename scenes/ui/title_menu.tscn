@@ -124,12 +124,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Música"
 
-[node name="Control" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=39447160]
+[node name="MusicSlider" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=39447160]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 value = 80.0
-editable = false
+
 
 [node name="RowEfectos" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=695069286]
 layout_mode = 2
@@ -141,12 +142,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Efectos"
 
-[node name="Control" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=417434236]
+[node name="SfxSlider" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=417434236]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 value = 80.0
-editable = false
+
 
 [node name="RowPantallacompleta" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=254353232]
 layout_mode = 2
@@ -188,7 +190,7 @@ popup/item_0/id = 0
 layout_mode = 2
 theme_type_variation = &"LabelSoft"
 theme_override_font_sizes/font_size = 15
-text = "Próximamente: todavía no se puede cambiar nada."
+text = "La pantalla completa y la velocidad del texto llegan pronto."
 autowrap_mode = 3
 
 [node name="BtnOptionsBack" type="Button" parent="Center/Holder/OptionsPanel/VBox" unique_id=99388048]

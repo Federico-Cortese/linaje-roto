@@ -142,6 +142,7 @@ func show_toast(text: String) -> void:
 	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.5)
 
 func _on_game_saved(ok: bool) -> void:
+	AudioManager.play_sfx("save" if ok else "ui_error")
 	show_toast("Partida guardada" if ok else "No se pudo guardar (¿está el servidor?)")
 
 func _on_inventory_button_pressed() -> void:

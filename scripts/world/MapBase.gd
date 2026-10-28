@@ -13,6 +13,7 @@ const TILE: int = 16
 
 func _ready() -> void:
 	GameFlow.on_map_ready(map_id)
+	AudioManager.play_music(map_id)
 	var spawn_name: String = GameFlow.pending_spawn
 	var pos = GameFlow.pending_position
 	if pos is Vector2 and pos != Vector2.ZERO:

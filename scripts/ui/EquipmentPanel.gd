@@ -114,11 +114,13 @@ func _on_equip_pressed() -> void:
 	if selected_option < 0:
 		return
 	var reason: String = InventoryManager.equip_from_inventory(selected_option, selected_slot)
+	AudioManager.play_sfx("equip" if reason == "" else "ui_error")
 	selected_option = -1
 	gear_message.text = reason
 	refresh()
 
 func _on_unequip_pressed() -> void:
 	gear_message.text = InventoryManager.unequip_to_inventory(selected_slot)
+	AudioManager.play_sfx("ui_close")
 	selected_option = -1
 	refresh()

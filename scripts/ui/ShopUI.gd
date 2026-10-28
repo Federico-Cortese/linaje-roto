@@ -157,18 +157,22 @@ func _on_action() -> void:
 	if selling:
 		InventoryManager.remove_at(selected) # las filas de venta siguen el orden de la mochila
 		CharacterStats.add_gold(r.price)
+		AudioManager.play_sfx("coin")
 		message_label.text = "Vendiste %s." % r.item.name
 		message_label.theme_type_variation = &"LabelOk"
 	else:
 		if InventoryManager.is_full() and InventoryManager.find_index(r.item.id) < 0:
+			AudioManager.play_sfx("ui_error")
 			message_label.text = "Tu mochila está llena."
 			message_label.theme_type_variation = &"LabelMissing"
 			return
 		if not CharacterStats.spend_gold(r.price):
+			AudioManager.play_sfx("ui_error")
 			message_label.text = "No te alcanza el oro."
 			message_label.theme_type_variation = &"LabelMissing"
 			return
 		InventoryManager.add_item_by_id(r.item.id)
+		AudioManager.play_sfx("buy")
 		message_label.text = "Compraste %s. Está en tu mochila (Inventario → Equipo para ponértelo)." % r.item.name if r.item.is_equippable() else "Compraste %s." % r.item.name
 		message_label.theme_type_variation = &"LabelOk"
 	_refresh()

@@ -11,9 +11,18 @@ extends Control
 @onready var btn_options_back: Button = %BtnOptionsBack
 @onready var confirm_new: ConfirmationDialog = %ConfirmNew
 @onready var save_info: Label = %SaveInfo
+@onready var music_slider: HSlider = %MusicSlider
+@onready var sfx_slider: HSlider = %SfxSlider
 
 func _ready() -> void:
+	AudioManager.play_music("title")
 	options_panel.visible = false
+	music_slider.value = AudioManager.music_volume * 100.0
+	sfx_slider.value = AudioManager.sfx_volume * 100.0
+	music_slider.value_changed.connect(func(v): AudioManager.set_music_volume(v / 100.0))
+	sfx_slider.value_changed.connect(func(v):
+		AudioManager.set_sfx_volume(v / 100.0)
+		AudioManager.play_sfx("coin"))
 	btn_new.pressed.connect(_on_new)
 	btn_continue.pressed.connect(func(): GameFlow.continue_game())
 	btn_options.pressed.connect(func(): _show_options(true))
