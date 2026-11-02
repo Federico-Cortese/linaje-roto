@@ -42,6 +42,15 @@ P = {
     "bog": hexc("3f5c4b"), "bog_l": hexc("5a7d63"), "bog_d": hexc("2d4538"), "bog_foam": hexc("8fae8a"),
     "reed": hexc("8a8a44"), "reed_l": hexc("a9a85a"), "reed_d": hexc("66662f"),
     "witch": hexc("7fae5c"), "witch_d": hexc("5d8a44"),
+    "agrass": hexc("5e8f6b"), "agrass_l": hexc("76a983"), "agrass_d": hexc("4a7457"), "agrass_dd": hexc("3a5c46"),
+    "gravel": hexc("a9a49a"), "gravel_l": hexc("c4c0b6"), "gravel_d": hexc("8a857c"), "gravel_dd": hexc("6c675f"),
+    "ice": hexc("7fc4d9"), "ice_l": hexc("b8e6f2"), "ice_d": hexc("5a9db5"), "ice_foam": hexc("e6f7fb"),
+    "cave": hexc("4a4048"), "cave_l": hexc("5c5159"), "cave_d": hexc("3a3239"), "cave_dd": hexc("2b252b"),
+    "dirt": hexc("7a6248"), "dirt_l": hexc("8f7556"), "dirt_d": hexc("624e3a"),
+    "chasm": hexc("120e16"), "chasm_edge": hexc("2a2230"),
+    "snow": hexc("eef3f6"), "snow_d": hexc("c9d6df"),
+    "crystal": hexc("6fd3e0"), "crystal_l": hexc("c4f5fa"), "crystal_d": hexc("3a8fa8"),
+    "pure": hexc("d9d4c8"), "pure_d": hexc("a8a294"), "pure_red": hexc("8c1f2a"),
     "cream": hexc("f3e3c3"), "brown": hexc("7a4a2a"), "brown_l": hexc("9c6439"), "brown_d": hexc("57321b"),
 }
 

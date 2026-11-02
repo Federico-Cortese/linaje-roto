@@ -244,9 +244,16 @@ def drum_wood(vel):
     n = int(0.12 * SR); t = np.arange(n) / SR
     return np.sin(2 * np.pi * 900 * t) * np.exp(-t * 60) * vel * 0.4
 
+def drum_anvil(vel):
+    """Golpe metálico de yunque/pico (parciales inarmónicos)."""
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * d) for f, a, d in ((830, 1.0, 9), (1340, 0.6, 12), (2210, 0.4, 16), (3120, 0.25, 22)))
+    x += highpass(rng.standard_normal(n), 3000) * np.exp(-t * 80) * 0.5
+    return x * vel * 0.3
+
 DRUMS = {"k": drum_kick, "s": drum_snare, "h": drum_hat, "o": lambda v: drum_hat(v, True),
          "t": drum_tom, "T": lambda v: drum_tom(v, 75), "m": drum_timpani, "M": lambda v: drum_timpani(v, 98),
-         "c": drum_crash, "x": drum_shaker, "w": drum_wood}
+         "c": drum_crash, "x": drum_shaker, "w": drum_wood, "a": drum_anvil}
 
 INSTR = {"flute": inst_flute, "oboe": inst_oboe, "clarinet": inst_clarinet, "strings": inst_strings,
          "pizz": inst_pizz, "brass": inst_brass, "harp": inst_harp, "guitar": inst_guitar, "bass": inst_bass,

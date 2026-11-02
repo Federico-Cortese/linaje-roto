@@ -198,11 +198,66 @@ def song_defeat():
     s.add("harp", arp(["Am"], [0, 1, 2, 3, 4], step=0.5, start=bars(4), vel=0.4), vol=0.8, pan=0.3, echo=0.6)
     return s
 
+# ------------------------------------------------------------------ Paso del Cuervo (vals de montaña, 3/4)
+def song_paso():
+    s = Song(116, 3 * 24)
+    A = ["D", "G", "D", "A", "Bm", "G", "A7", "D"]
+    B = ["Bm", "F#m", "G", "D", "Em", "A", "Bm", "A7"]
+    form = A + B + A
+    melA = ("A4:1 D5:1 F#5:1  G5:1.5 F#5:.5 E5:1  F#5:1 A5:1 D6:1  C#6:2 A5:1  "
+            "B5:1.5 A5:.5 F#5:1  G5:1 B5:1 D6:1  E5:1.5 G5:.5 C#5:1  D5:3")
+    melB = ("D5:1 F#5:1 B5:1  C#6:1.5 B5:.5 A5:1  B5:1 G5:1 D5:1  F#5:2 A5:1  "
+            "G5:1 B5:1 E6:1  C#6:2 E5:1  D6:1 B5:1 F#5:1  E5:1 G5:1 C#6:1")
+    s.add("flute", seq(melA, 0, 0.75), vol=1.0, pan=0.1, echo=0.45)
+    s.add("oboe", seq(melB, 24, 0.7), vol=1.0, pan=-0.15, echo=0.4)
+    s.add("flute", seq(melA, 48, 0.75), vol=0.9, pan=0.1, echo=0.45)
+    s.add("clarinet", seq(melA, 48, 0.5, transpose=-12), vol=0.7, pan=-0.25, echo=0.4)
+    s.add("bass", bass_line(form, [(0, 1, "R"), (1.5, 0.5, "5")], beats_per_chord=3, vel=0.7), vol=0.8)
+    s.add("guitar", stabs(form, [1, 2], beats_per_chord=3, vel=0.4, dur=0.3), vol=0.75, pan=-0.4, echo=0.3)
+    s.add("harp", arp(form, [0, 1, 2, 3, 2, 1], step=0.5, beats_per_chord=3, vel=0.4, octave=1), vol=0.7, pan=0.45, echo=0.5)
+    s.add("strings", pad(B, beats_per_chord=3, start=24, vel=0.35), vol=0.6, pan=0.25, echo=0.45)
+    ev = []
+    for bar in range(24):
+        ev += [(bar * 3, 0.1, "x", 0.5), (bar * 3 + 1, 0.1, "x", 0.4), (bar * 3 + 2, 0.1, "x", 0.4)]
+        if bar % 4 == 0:
+            ev.append((bar * 3, 0.1, "k", 0.45))
+    s.add("drums", ev, vol=0.7, echo=0.2)
+    s.add("bell", [(b * 3, 2, n, 0.3) for b, n in [(0, 86), (8, 83), (16, 86), (24, 81), (32, 78), (40, 81), (48, 86), (56, 83), (64, 86)]], vol=0.6, pan=0.5, echo=0.6)
+    return s
+
+# ------------------------------------------------------------------ Minas de Hierroviejo (oscuro, metálico)
+def song_mines():
+    s = Song(100, bars(26))
+    intro = ["Em", "F"]
+    A = ["Em", "F", "Em", "D", "Em", "F", "G", "F"]
+    B = ["Am", "G", "F", "Em", "Am", "G", "F", "B"]
+    form = intro + A + B + A
+    melA = ("E4:1.5 F4:.5 G4:1 B4:1  A4:1.5 G4:.5 F4:2  E4:1 G4:1 B4:1 E5:1  D5:2 A4:2  "
+            "E5:1.5 D5:.5 B4:1 G4:1  A4:1 C5:1 F5:2  D5:1.5 C5:.5 B4:1 G4:1  A4:3 r:1")
+    melB = ("C5:1 E5:1 A5:2  B4:1 D5:1 G5:2  A5:1 G5:1 F5:1 C5:1  B4:3 r:1  "
+            "A4:1 C5:1 E5:1 A5:1  G5:1.5 F5:.5 D5:2  F5:1 E5:1 D5:1 C5:1  D#5:2 F#5:1 B4:1")
+    s.add("clarinet", mel(melA, 2, vel=0.75) + mel(melA, 18, vel=0.75), vol=1.1, pan=0.1, echo=0.5)
+    s.add("oboe", mel(melB, 10, vel=0.7), vol=1.0, pan=-0.1, echo=0.5)
+    s.add("marimba", mel(melB, 10, vel=0.45, transpose=12), vol=0.5, pan=0.4, echo=0.6)
+    s.add("synbass", bass_line(form, [(0, 0.45, "R"), (0.5, 0.45, "R"), (1, 0.45, "R"), (1.5, 0.45, "1"), (2, 0.45, "R"), (2.5, 0.45, "R"), (3, 0.45, "8"), (3.5, 0.45, "R")], vel=0.6), vol=0.75)
+    s.add("choir", pad(form, vel=0.3, octave=0), vol=0.65, pan=-0.25, echo=0.6)
+    s.add("strings", pad(B, start=bars(10), vel=0.3), vol=0.5, pan=0.3, echo=0.5)
+    ev = []
+    for b in range(26):
+        ev += [(bars(b), 0.1, "k", 0.6), (bars(b) + 2, 0.1, "k", 0.45)]
+        if b >= 2:
+            ev += [(bars(b) + 1, 0.1, "a", 0.55), (bars(b) + 3, 0.1, "a", 0.4 + 0.15 * (b % 2))]
+            ev += [(bars(b) + i * 0.5 + 0.25, 0.1, "x", 0.3) for i in range(8)]
+    ev += [(bars(b), 1, "M", 0.5) for b in (2, 10, 18)]
+    s.add("drums", ev, vol=0.75, echo=0.35)
+    return s, bars(2)
+
 SONGS = {
     "title": (song_title, True), "intro": (song_intro, True), "raiz_baja": (song_town, True),
     "bosque_susurrante": (song_forest, True), "pantano_lodazal": (song_swamp, True),
     "battle": (song_battle, True), "boss": (song_boss, True),
     "victory": (song_victory, False), "defeat": (song_defeat, False),
+    "paso_del_cuervo": (song_paso, True), "minas_hierroviejo": (song_mines, True),
 }
 
 def build(names=None):

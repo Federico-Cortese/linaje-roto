@@ -12,6 +12,7 @@ var W: int
 var H: int
 var forest := false
 var swamp := false
+var biome := "town"   # town, forest, swamp, alpine, mine
 var terr: Array = []      # [y][x] "g" pasto, "p" camino, "s" piedra, "w" agua
 var tall: Array = []      # [y][x] bool pasto alto
 var used: Array = []      # [y][x] bool ocupado por un objeto (para no apilar)
@@ -23,6 +24,8 @@ func _ready() -> void:
 	_build_town()
 	_build_forest()
 	_build_swamp()
+	_build_paso()
+	_build_mines()
 	print("GEN MAPS OK")
 	get_tree().quit()
 
@@ -32,6 +35,7 @@ func _init_map(w: int, h: int, is_forest: bool, map_id: String, seed_value: int)
 	H = h
 	forest = is_forest
 	swamp = map_id == "pantano_lodazal"
+	biome = {"pantano_lodazal": "swamp", "paso_del_cuervo": "alpine", "minas_hierroviejo": "mine"}.get(map_id, "forest" if is_forest else "town")
 	rng.seed = seed_value
 	terr = []
 	tall = []
@@ -102,6 +106,10 @@ func _build_layers() -> void:
 	var rows := {"p": 2 if forest else 0, "w": 3 if forest else 1, "s": 4}
 	if swamp:
 		rows = {"p": 6, "w": 7, "s": 4}
+	elif biome == "alpine":
+		rows = {"p": 9, "w": 10, "s": 4}
+	elif biome == "mine":
+		rows = {"p": 11, "w": 12, "s": 4}
 	for y in H:
 		for x in W:
 			var chosen := ""
@@ -121,6 +129,10 @@ func _build_layers() -> void:
 				var v := 0 if r < 0.95 else (1 if r < 0.99 else 2)
 				if swamp:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, 8))
+				elif biome == "alpine":
+					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, 13))
+				elif biome == "mine":
+					ground.set_cell(Vector2i(x, y), 0, Vector2i(4 + v, 13))
 				else:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v + (4 if forest else 0), 5))
 			elif swamp and chosen == "w" and mask == 15 and terr[y][x] == "w" and rng.randf() < 0.03:
@@ -130,6 +142,10 @@ func _build_layers() -> void:
 			if tall[y][x]:
 				if swamp:
 					detail.set_cell(Vector2i(x, y), 0, Vector2i(3, 8))
+				elif biome == "alpine":
+					detail.set_cell(Vector2i(x, y), 0, Vector2i(3, 13))
+				elif biome == "mine":
+					detail.set_cell(Vector2i(x, y), 0, Vector2i(7, 13))
 				else:
 					detail.set_cell(Vector2i(x, y), 0, Vector2i(7 if forest else 3, 5))
 			if terr[y][x] == "b":
@@ -252,6 +268,14 @@ func _tree(cx: int, cy: int, kind := "") -> void:
 	if swamp and kind == "":
 		var r := rng.randf()
 		name = "dead_tree" if r < 0.45 else ("dead_tree2" if r < 0.8 else "pine")
+	elif biome == "alpine" and kind == "":
+		name = "pine_snow" if rng.randf() < 0.75 else "pine"
+	elif biome == "mine" and kind == "":
+		name = "cave_wall" if rng.randf() < 0.5 else "cave_wall2"
+	if name.begins_with("cave_wall") or name.begins_with("cliff"):
+		_prop(name, cx, cy, Vector2(30, 14))
+		_mark(cx, cy, 2, 2)
+		return
 	_prop(name, cx, cy, Vector2(10, 6))
 	_mark(cx, cy, 2, 2)
 
@@ -280,6 +304,20 @@ func _exit(cx: float, cy: float, h_cells: int, target_map: String, target_spawn:
 	e.target_spawn = target_spawn
 	root.add_child(e)
 	e.size = Vector2(T, h_cells * T)
+
+# Salida en un borde de arriba/abajo (ancha en vez de alta). `lock` = jefe que hay que vencer antes.
+func _exit_h(cx: float, cy: float, w_cells: int, target_map: String, target_spawn: String, lock := "", lock_lines := PackedStringArray(), push := Vector2.ZERO) -> Node:
+	var e: Area2D = load("res://scenes/world/map_exit.tscn").instantiate()
+	e.name = "ExitTo" + target_map.to_pascal_case()
+	e.position = Vector2(cx * T + T / 2.0, cy * T + T / 2.0)
+	e.target_map = target_map
+	e.target_spawn = target_spawn
+	e.required_defeated = lock
+	e.locked_lines = lock_lines
+	e.push = push
+	root.add_child(e)
+	e.size = Vector2(w_cells * T, T)
+	return e
 
 func _moco_trigger(cx: float, cy: float, w_cells: int, h_cells: int, id: String, lines: PackedStringArray) -> void:
 	var t: Area2D = load("res://scenes/world/moco_trigger.tscn").instantiate()
@@ -504,6 +542,7 @@ func _build_swamp() -> void:
 	_vline(14, 8, 19)
 	_hline(14, 26, 8)
 	_vline(26, 8, 12)
+	_vline(24, 0, 8)    # sendero al norte, hacia el Paso del Cuervo
 	# lagunas del pantano
 	_ellipse(30.0, 20.0, 9.5, 7.0, "w")
 	_ellipse(11.0, 31.0, 6.0, 3.5, "w")
@@ -555,7 +594,8 @@ func _build_swamp() -> void:
 
 	# borde de árboles secos (hueco al oeste para volver al bosque)
 	for x in range(0, W, 2):
-		_tree(x, 1)
+		if x < 21 or x > 27:
+			_tree(x, 1)
 		_tree(x + 1, H - 1)
 	for y in range(3, H - 1, 2):
 		if y < 16 or y > 22:
@@ -578,4 +618,153 @@ func _build_swamp() -> void:
 	_spawn("start", 2, 19)
 	_spawn("from_forest", 2, 19)
 	_exit(0, 19, 5, "bosque_susurrante", "from_swamp")
+	_spawn("from_paso", 24, 2)
+	_exit_h(24, 0, 3, "paso_del_cuervo", "from_swamp", "bruja_cenagosa", PackedStringArray([
+		"Moco|Ese sendero sube a la montaña, al Paso del Cuervo.",
+		"Moco|Pero con la Bruja suelta a nuestras espaldas, ni loco. Primero ella. Después el frío."]), Vector2(0, 24))
 	_save_map("res://scenes/maps/pantano_lodazal.tscn")
+
+# ---------------- Paso del Cuervo (pueblo de montaña) ----------------
+func _build_paso() -> void:
+	_init_map(46, 34, false, "paso_del_cuervo", 404)
+	_vline(23, 8, 33)            # camino principal, de la mina al sur
+	_hline(5, 40, 19)            # calle del pueblo
+	_vline(14, 16, 19)
+	_vline(32, 16, 19)
+	_vline(14, 19, 26)
+	_vline(32, 19, 26)
+	_ellipse(40.0, 29.0, 4.2, 2.6, "w")  # laguna helada
+	_build_layers()
+
+	# acantilado al norte, con la boca de la mina en el medio
+	for x in range(0, W, 2):
+		for cy in [3, 6]:
+			if x < 19 or x > 27 or cy == 3:
+				_tree(x, cy, "cliff" if (x / 2 + cy) % 2 == 0 else "cliff2")
+	_prop("mine_entrance", 23, 7)
+	_mark(23, 7, 6, 5)
+	_building("house_posada", 14, 15)
+	_building("house_fragua", 32, 15)
+	_building("house_buhonero", 14, 25)
+	_building("house_tadeo", 32, 25)
+	_building("house_paso", 40, 13)
+	_prop("tent", 7, 23, Vector2(34, 10))
+	_prop("campfire", 10, 24, Vector2(12, 6))
+	_prop("signpost", 25, 30, Vector2(6, 4))
+	_prop("well", 20, 16, Vector2(22, 10))
+
+	_npc("Tora", "npc_tora_frames.tres", 16, 16, {"npc_name": "Tora", "action": "rest", "rest_cost": 40, "quest_giver": "tora",
+		"lines": PackedStringArray(["Bienvenido a El Cuervo Dormido. Acá hace frío, pero la sopa quema.",
+			"Desde que llegó la Casa Pura, la mitad del pueblo trabaja en la mina. La otra mitad llora."])})
+	_npc("Brida", "npc_brida_frames.tres", 34, 16, {"npc_name": "Brida", "action": "shop", "shop_id": "fragua_brida", "interact_label": "Comprar", "quest_giver": "brida"})
+	_npc("Gaspar", "npc_gaspar_frames.tres", 16, 26, {"npc_name": "Gaspar", "action": "shop", "shop_id": "buhonero_gaspar", "interact_label": "Comprar"})
+	_npc("Tadeo", "npc_tadeo_frames.tres", 30, 26, {"npc_name": "Abuelo Tadeo", "action": "talk", "quest_giver": "tadeo", "facing": "right",
+		"lines": PackedStringArray(["Cuarenta años picando piedra en Hierroviejo. Nunca vi tanta crueldad como la de Brunn.",
+			"Mi nieto Nico tiene el don. Por eso se lo llevaron. Dicen que los Marginados encuentran fragmentos."])})
+	_npc("Lina", "npc_lina_frames.tres", 10, 22, {"npc_name": "Lina", "action": "talk", "quest_giver": "lina", "facing": "right",
+		"lines": PackedStringArray(["Me escapé de la mina por un conducto de aire. Todavía tengo carbón en las orejas.",
+			"Los guardias de la Casa Pura llevan una insignia con el Cáliz. Como si fuera suyo."])})
+
+	for p in [Vector2(3, 10), Vector2(6, 30), Vector2(18, 31), Vector2(42, 8), Vector2(43, 22), Vector2(28, 31)]:
+		if _free(int(p.x), int(p.y), 2, 2):
+			_tree(int(p.x), int(p.y))
+	for p in [Vector2(9, 12), Vector2(37, 22), Vector2(29, 10)]:
+		_prop("boulder", p.x, p.y, Vector2(22, 8))
+	# bordes con pinos (abierto al sur para volver al pantano)
+	for y in range(6, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+	for x in range(0, W, 2):
+		if x < 20 or x > 26:
+			_tree(x, H - 1)
+
+	_moco_trigger(23, 29, 3, 2, "paso_entrada", PackedStringArray([
+		"Moco|El Paso del Cuervo. Hace tanto frío que me estoy volviendo sólido. El Rey estaría orgulloso. No.",
+		"Moco|¿Ves la boca de la mina, arriba? Ahí la Casa Pura tiene a los Marginados picando piedra.",
+		"Moco|Hablá con la gente. Si alguien tiene un ! en la cabeza, tiene trabajo para vos."]))
+	_spawn("start", 23, 31)
+	_spawn("from_swamp", 23, 31)
+	_spawn("from_mina", 23, 9)
+	_exit_h(23, 33, 5, "pantano_lodazal", "from_paso")
+	_exit_h(23, 7, 2, "minas_hierroviejo", "from_paso")
+	_save_map("res://scenes/maps/paso_del_cuervo.tscn")
+
+# ---------------- Minas de Hierroviejo ----------------
+func _build_mines() -> void:
+	_init_map(52, 36, false, "minas_hierroviejo", 505)
+	_vline(25, 26, 35)
+	_hline(8, 25, 26)
+	_vline(8, 10, 26)
+	_hline(8, 40, 10)
+	_vline(40, 10, 27)
+	_ellipse(24.0, 18.0, 9.0, 3.6, "w")   # abismo
+	_hline(14, 34, 18, "b")               # puente de madera sobre el abismo
+	_hline(8, 13, 18)
+	_hline(35, 40, 18)
+	_ellipse(45.0, 28.0, 5.5, 4.0, "p")   # sala del capataz
+	_hline(40, 44, 27)
+	var patches := [[11, 28, 21, 33], [11, 12, 21, 15], [28, 3, 37, 7], [42, 12, 49, 18], [2, 14, 6, 23], [28, 21, 37, 25]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "minas_hierroviejo")
+	var dark := CanvasModulate.new()
+	dark.name = "Darkness"
+	dark.color = Color(0.74, 0.71, 0.84)
+	root.add_child(dark)
+
+	# el Capataz Brunn
+	for y in range(23, 33):
+		for x in range(40, 51):
+			used[y][x] = true
+	var boss := _npc("CapatazBrunn", "res://assets/art/objects/brunn_frames.tres", 46, 27, {
+		"npc_name": "Capataz Brunn", "action": "battle", "enemy_id": "capataz_brunn", "interact_label": "Enfrentar", "facing": "left",
+		"lines": PackedStringArray([
+			"¿Y vos quién sos? ¿Un minero nuevo? Tenés cara de picar poco.",
+			"Moco|Es el que le ganó al Rey Gelatino y a la Bruja. Vos sos el tercero de la lista. Por orden de feos.",
+			"¡Un slime que habla! Lo voy a vender como lámpara.",
+			"Ah, ya entiendo. Sos un Marginado con un fragmento encima. El Duque Varek paga bien por esos.",
+			"Moco|Cuidado: pega dos latigazos por turno. Si podés, defendete o curate seguido."])})
+	boss.sprite_offset = Vector2(0, -29)
+	boss.collision_size = Vector2(28, 10)
+	_prop("chains", 49, 25)
+	_npc("Nico", "npc_nico_frames.tres", 48, 30, {"npc_name": "Nico", "action": "talk", "facing": "left", "show_after_defeated": "capataz_brunn",
+		"lines": PackedStringArray([
+			"¡Me salvaste! Soy Nico, el nieto de Tadeo. Brunn nos hacía buscar fragmentos con las manos.",
+			"Los demás mineros ya están saliendo. Decile a mi abuelo que estoy bien. Bueno, con hambre, pero bien."])})
+
+	# objetos de mina: pocos
+	_prop("support_beam", 25, 31)
+	_prop("support_beam", 8, 14)
+	_prop("mine_cart", 22, 27, Vector2(22, 8))
+	_prop("mine_cart", 38, 9, Vector2(22, 8))
+	for p in [Vector2(5, 30), Vector2(44, 6), Vector2(17, 23)]:
+		_prop("crystal", p.x, p.y, Vector2(14, 6))
+	for p in [Vector2(31, 30), Vector2(13, 7)]:
+		_prop("ore_rock", p.x, p.y, Vector2(16, 6))
+	for p in [Vector2(24, 25), Vector2(9, 9), Vector2(39, 11), Vector2(42, 26)]:
+		_prop("lantern", p.x, p.y)
+	# paredes de roca alrededor y algunas columnas sueltas
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		if x < 22 or x > 28:
+			_tree(x, H - 1)
+	for y in range(3, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+	_scatter_trees(8)
+	_scatter("stalagmite", 4, Vector2(10, 6))
+
+	_moco_trigger(25, 31, 3, 2, "mina_entrada", PackedStringArray([
+		"Moco|Las Minas de Hierroviejo. Oscuro, húmedo y con eco. Eco. Eco. Me encanta.",
+		"Moco|En los escombros salen murciélagos, gólems y guardias de la Casa Pura.",
+		"Moco|Los gólems son de hierro: los golpes les hacen poco. La magia, en cambio, les hace cosquillas de las malas."]))
+	_moco_trigger(40, 21, 2, 3, "brunn_cerca", PackedStringArray([
+		"Moco|Shh. ¿Oís eso? Latigazos. Y alguien que llora.",
+		"Moco|Ahí abajo está el capataz. Brunn. Un noble menor de la Casa Pura con complejo de grande.",
+		"Moco|Si lo vencés, liberamos a los mineros. Y conseguimos otro fragmento. Doble premio."]))
+	_spawn("start", 25, 33)
+	_spawn("from_paso", 25, 33)
+	_exit_h(25, 35, 3, "paso_del_cuervo", "from_mina")
+	_save_map("res://scenes/maps/minas_hierroviejo.tscn")

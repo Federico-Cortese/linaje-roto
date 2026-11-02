@@ -11,6 +11,11 @@ Filas del atlas (16 columnas = las 16 máscaras):
   6: barro sobre pasto del pantano
   7: agua del pantano sobre pasto del pantano
   8: decorados del pantano (pasto, juncos altos, nenúfar, pasarela)
+  9: grava sobre pasto de montaña
+ 10: agua helada sobre pasto de montaña
+ 11: tierra (camino de la mina) sobre piso de cueva
+ 12: abismo sobre piso de cueva
+ 13: decorados de montaña y mina
 """
 import math
 from lib import *
@@ -49,6 +54,49 @@ def tex_mud(x, y, rng):
     if r < 0.07:
         return P["mud_d"]
     return P["mud"]
+
+def tex_agrass(x, y, rng):
+    r = rng.random()
+    if r < 0.04:
+        return P["agrass_l"]
+    if r < 0.08:
+        return P["agrass_d"]
+    return P["agrass"]
+
+def tex_gravel(x, y, rng):
+    r = rng.random()
+    if r < 0.05:
+        return P["gravel_l"]
+    if r < 0.10:
+        return P["gravel_d"]
+    return P["gravel"]
+
+def tex_ice(x, y, rng, t=0):
+    wave = math.sin((x * 0.6 + y * 0.3) + t) + math.sin(y * 0.9 - x * 0.25)
+    if wave > 1.6:
+        return P["ice_l"]
+    if wave < -1.6:
+        return P["ice_d"]
+    return P["ice"]
+
+def tex_cave(x, y, rng):
+    r = rng.random()
+    if r < 0.05:
+        return P["cave_l"]
+    if r < 0.10:
+        return P["cave_d"]
+    return P["cave"]
+
+def tex_dirt(x, y, rng):
+    r = rng.random()
+    if r < 0.03:
+        return P["dirt_l"]
+    if r < 0.07:
+        return P["dirt_d"]
+    return P["dirt"]
+
+def tex_chasm(x, y, rng):
+    return P["chasm"] if rng.random() > 0.03 else P["cave_dd"]
 
 def tex_bog(x, y, rng, t=0):
     wave = math.sin((x * 0.7 + y * 0.45) + t) + math.sin(y * 1.1 - x * 0.3)
@@ -238,6 +286,57 @@ def swamp_deco():
     tiles.append(img)
     return tiles
 
+def mountain_deco():
+    """Fila 13: pasto de montaña (0-2), pasto alto de montaña (3), piso de cueva (4-6), escombros (7)."""
+    tiles = []
+    for i in range(3):
+        img = canvas(T, T)
+        rng = noise_rng(1500 + i)
+        for y in range(T):
+            for x in range(T):
+                img.putpixel((x, y), tex_agrass(x, y, rng))
+        if i == 1:
+            for (x, y) in ((4, 6), (11, 11)):
+                px(img, x, y, P["agrass_dd"]); px(img, x + 1, y - 1, P["agrass_l"]); px(img, x + 2, y, P["agrass_dd"])
+        if i == 2:
+            for (x, y) in ((4, 5), (11, 10)):
+                px(img, x, y, P["white"]); px(img, x + 1, y, P["blue_l"])
+        tiles.append(img)
+    img = canvas(T, T)
+    rng = noise_rng(1550)
+    for y in range(T):
+        for x in range(T):
+            img.putpixel((x, y), P["agrass_d"])
+    for i in range(13):
+        x = rng.randrange(0, T); h = rng.randrange(4, 8); y0 = rng.randrange(h, T + 2)
+        for j in range(h):
+            px(img, (x + (1 if j > h // 2 and i % 2 else 0)) % T, (y0 - j) % T, P["agrass_l"] if j > h - 3 else P["agrass"])
+    tiles.append(img)
+    for i in range(3):
+        img = canvas(T, T)
+        rng = noise_rng(1600 + i)
+        for y in range(T):
+            for x in range(T):
+                img.putpixel((x, y), tex_cave(x, y, rng))
+        if i == 1:
+            for (x, y) in ((3, 4), (10, 11)):
+                px(img, x, y, P["cave_dd"]); px(img, x + 1, y, P["cave_dd"]); px(img, x, y - 1, P["cave_l"])
+        if i == 2:
+            px(img, 6, 7, P["crystal"]); px(img, 7, 6, P["crystal_l"]); px(img, 12, 12, P["crystal_d"])
+        tiles.append(img)
+    # escombros (zona de peligro de la mina)
+    img = canvas(T, T)
+    rng = noise_rng(1700)
+    for y in range(T):
+        for x in range(T):
+            img.putpixel((x, y), P["cave_d"])
+    for i in range(9):
+        cx = rng.randrange(1, T - 1); cy = rng.randrange(1, T - 1); r = rng.choice((1.5, 2.0, 2.5))
+        ellipse(img, cx, cy, r, r * 0.8, P["stone_d"])
+        px(img, int(cx - r / 2), int(cy - r / 2), P["stone"])
+    tiles.append(img)
+    return tiles
+
 def build():
     rows = []
     sets = [
@@ -251,8 +350,14 @@ def build():
         (lambda x, y, r: tex_mud(x, y, r), lambda x, y, r: tex_sgrass(x, y, r), P["mud_d"], P["sgrass_dd"]),
         (lambda x, y, r: tex_bog(x, y, r), lambda x, y, r: tex_sgrass(x, y, r), P["bog_foam"], P["sgrass_dd"]),
     ]
-    atlas = canvas(T * 16, T * 9)
-    rows_of = [0, 1, 2, 3, 4, 6, 7]  # filas del atlas (la 5 y la 8 son decorados)
+    sets += [
+        (lambda x, y, r: tex_gravel(x, y, r), lambda x, y, r: tex_agrass(x, y, r), P["gravel_d"], P["agrass_dd"]),
+        (lambda x, y, r: tex_ice(x, y, r), lambda x, y, r: tex_agrass(x, y, r), P["ice_foam"], P["agrass_dd"]),
+        (lambda x, y, r: tex_dirt(x, y, r), lambda x, y, r: tex_cave(x, y, r), P["dirt_d"], P["cave_dd"]),
+        (lambda x, y, r: tex_chasm(x, y, r), lambda x, y, r: tex_cave(x, y, r), P["chasm_edge"], P["cave_dd"]),
+    ]
+    atlas = canvas(T * 16, T * 14)
+    rows_of = [0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12]  # filas del atlas (5, 8 y 13 son decorados)
     for row, (inner, outer, ein, eout) in zip(rows_of, sets):
         for mask in range(16):
             tile = transition_tile(mask, inner, outer, ein, eout, seed=row * 100 + mask)
@@ -261,6 +366,8 @@ def build():
         atlas.alpha_composite(tile, (i * T, 5 * T))
     for i, tile in enumerate(swamp_deco()):
         atlas.alpha_composite(tile, (i * T, 8 * T))
+    for i, tile in enumerate(mountain_deco()):
+        atlas.alpha_composite(tile, (i * T, 13 * T))
     save(atlas, "tiles/terrain.png")
 
 if __name__ == "__main__":

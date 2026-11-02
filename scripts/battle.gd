@@ -47,6 +47,7 @@ const WEAPON_FRAMES: Dictionary = {
 # Fondo de combate según la zona
 const ZONE_BACKGROUNDS: Dictionary = {
 	"pantano_lodazal": "res://assets/art/battle/bg_swamp.png",
+	"minas_hierroviejo": "res://assets/art/battle/bg_mine.png",
 }
 # Efecto visual de cada estado
 const STATUS_FX: Dictionary = {

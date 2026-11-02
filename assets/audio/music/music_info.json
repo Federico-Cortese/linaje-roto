@@ -24,8 +24,18 @@
   "loop": true,
   "loop_offset": 0.0
  },
+ "minas_hierroviejo": {
+  "length": 62.4,
+  "loop": true,
+  "loop_offset": 4.8
+ },
  "pantano_lodazal": {
   "length": 49.23,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "paso_del_cuervo": {
+  "length": 37.24,
   "loop": true,
   "loop_offset": 0.0
  },

@@ -10,6 +10,8 @@ const MAPS: Dictionary = {
 	"raiz_baja": {"scene": "res://scenes/maps/raiz_baja.tscn", "name": "Raíz Baja"},
 	"bosque_susurrante": {"scene": "res://scenes/maps/bosque_susurrante.tscn", "name": "Bosque Susurrante"},
 	"pantano_lodazal": {"scene": "res://scenes/maps/pantano_lodazal.tscn", "name": "Pantano Lodazal"},
+	"paso_del_cuervo": {"scene": "res://scenes/maps/paso_del_cuervo.tscn", "name": "Paso del Cuervo"},
+	"minas_hierroviejo": {"scene": "res://scenes/maps/minas_hierroviejo.tscn", "name": "Minas de Hierroviejo"},
 }
 const START_MAP: String = "raiz_baja"
 const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
@@ -136,6 +138,21 @@ func moco_lines() -> Array:
 				lines = [["Moco", "Las ranas envenenan. Si te ponés verde, y no del lindo, tomá algo."],
 					["Moco", "Los espantapájaros resisten los golpes: magia o paciencia. Yo tengo paciencia. Bah, no."],
 					["Moco", "Ilse vive en la casita de la entrada. Si tiene un ! en la cabeza, tiene trabajo para vos."]]
+		"paso_del_cuervo":
+			if cs.has_defeated("capataz_brunn"):
+				lines = [["Moco", "El pueblo está de fiesta. Bueno, de fiesta de montaña: todos tomando sopa en silencio."],
+					["Moco", "Ya tenés tres fragmentos. Dicen que el próximo está en el Archivo del Astro, donde trabajaba Fen."]]
+			else:
+				lines = [["Moco", "Brida vende equipo para las tres ramas. Con lo que viene, te va a hacer falta."],
+					["Moco", "Si llegaste a nivel 10, mirá la pestaña Evolución: con un fragmento ya podés cambiar de clase."],
+					["Moco", "Aunque... hay leyendas de gente que nunca cambió de clase. No sé. Yo solo digo."]]
+		"minas_hierroviejo":
+			if cs.has_defeated("capataz_brunn"):
+				lines = [["Moco", "Sin Brunn, la mina está tranquila. Los gólems siguen dando vueltas, pero sin ganas."]]
+			else:
+				lines = [["Moco", "Los gólems aguantan los golpes. Con magia caen más rápido."],
+					["Moco", "Los murciélagos pegan dos veces. Los guardias pegan fuerte. Yo pego chicles. Bah, me pego."],
+					["Moco", "El capataz está en la sala del fondo, al este. Seguí las vías."]]
 		_:
 			lines = [["Moco", "Yo acá no opino. Bueno, sí. Siempre opino."]]
 	if cs.current_hp < cs.get_max_hp() * 0.35:
@@ -153,6 +170,12 @@ const BOSS_AFTER_LINES: Dictionary = {
 		["Moco", "¡Se derritió! Bueno, se embarró. En el pantano no se nota la diferencia."],
 		["Moco", "Otro Fragmento del Cáliz. Tu linaje roto está cada vez menos roto. Un poco pegado con barro, pero bueno."],
 		["Moco", "Andá a contarle a Ilse. Capaz que esta noche duerme. Capaz que nosotros también."],
+		["Moco", "Ahora el sendero del norte quedó libre. Sube al Paso del Cuervo, en la montaña. Llevá abrigo. Yo no tengo, soy gelatina."],
+	],
+	"capataz_brunn": [
+		["Moco", "¡Cayó el capataz! Y con él, el látigo. Ya era hora."],
+		["Moco", "Tercer fragmento del Cáliz. Ya brillás tanto que podríamos ahorrar en faroles."],
+		["Moco", "Nico está libre. Vamos a contarle a Tadeo, que seguro nos invita sopa. Otra vez sopa."],
 	],
 }
 

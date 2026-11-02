@@ -6,11 +6,12 @@ const ART := "res://assets/art/"
 
 func _ready() -> void:
 	_person_frames("characters/player.png", "characters/player_frames.tres", true)
-	for npc in ["mirta", "bautista", "orvan", "fen", "nilo", "aldeano", "aldeana", "guardia", "ilse"]:
+	for npc in ["mirta", "bautista", "orvan", "fen", "nilo", "aldeano", "aldeana", "guardia", "ilse", "tora", "brida", "gaspar", "tadeo", "lina", "nico"]:
 		_person_frames("characters/npc_%s.png" % npc, "characters/npc_%s_frames.tres" % npc, false)
 	_strip_frames("characters/moco.png", "characters/moco_frames.tres", 2, 2.5)
 	_strip_frames("objects/rey_gelatino_map.png", "objects/rey_gelatino_frames.tres", 2, 2.0)
 	_strip_frames("objects/bruja_map.png", "objects/bruja_frames.tres", 2, 2.0)
+	_strip_frames("objects/brunn_map.png", "objects/brunn_frames.tres", 2, 2.0)
 	_fx_frames()
 	_battle_frames()
 	_tileset()
@@ -95,7 +96,7 @@ func _tileset() -> void:
 	var size: Vector2i = src.get_atlas_grid_size()
 	for y in size.y:
 		for x in size.x:
-			if (y == 5 and x > 9) or (y == 8 and x > 6):
+			if (y == 5 and x > 9) or (y == 8 and x > 6) or (y == 13 and x > 7):
 				continue
 			src.create_tile(Vector2i(x, y))
 	ts.add_source(src, 0)

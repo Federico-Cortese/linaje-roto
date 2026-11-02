@@ -12,6 +12,11 @@ const GIVERS: Dictionary = {
 	"aldeano": ["el aldeano", "Raíz Baja"],
 	"aldeana": ["la aldeana", "Raíz Baja"],
 	"ilse": ["Ilse", "su casa en el Pantano Lodazal"],
+	"tora": ["Tora", "la posada El Cuervo Dormido, en el Paso del Cuervo"],
+	"brida": ["Brida", "la fragua del Paso del Cuervo"],
+	"gaspar": ["Gaspar", "el puesto del buhonero, en el Paso del Cuervo"],
+	"tadeo": ["el abuelo Tadeo", "su casa en el Paso del Cuervo"],
+	"lina": ["Lina", "la carpa de los refugiados, en el Paso del Cuervo"],
 }
 
 static func giver_name(id: String) -> String:

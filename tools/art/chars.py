@@ -197,6 +197,21 @@ def add_dark_circles():
             px(img, 11, 10, P["purple_d"])
     return f
 
+def add_miner_helmet(lamp=True):
+    """Casco de minero amarillo con lámpara."""
+    def f(img, view):
+        for y in range(1, 6):
+            for x in range(16):
+                c = img.getpixel((x, y))
+                if c[3] > 0 and c != P["outline"]:
+                    img.putpixel((x, y), P["gold"] if y > 2 else P["gold_l"])
+        hline(img, 1, 6, 14, P["gold_d"])
+        if lamp and view == "down":
+            rect(img, 7, 2, 2, 2, P["white"])
+        elif lamp and view == "right":
+            rect(img, 12, 3, 2, 2, P["white"])
+    return f
+
 def combine(*fs):
     def f(img, view):
         for g in fs:
@@ -216,6 +231,13 @@ NPCS = {
     "aldeana": (palette(hair="red_d", hair_d="brown_d", cloth="blue_l", cloth_d="blue", pants="blue_d", pants_d="roof_b_d"), None),
     "guardia": (palette(hair="iron_d", hair_d="iron_dd", cloth="iron", cloth_d="iron_d", pants="iron_dd", pants_d="outline"), None),
     "ilse": (palette(hair="white", hair_d="stone_l", cloth="roof_b", cloth_d="roof_b_d", pants="roof_b_d", pants_d="outline"), add_dark_circles()),
+    # Paso del Cuervo
+    "tora": (palette(hair="red", hair_d="red_d", cloth="green_d", cloth_d="leaf_dd", pants="brown_d", pants_d="wood_dd"), add_apron("cream")),
+    "brida": (palette(hair="black", hair_d="outline", cloth="roof_r_d", cloth_d="red_d", pants="wood_dd", pants_d="outline"), add_apron("wood_d")),
+    "gaspar": (palette(hair="gold_d", hair_d="wood_d", cloth="roof_o", cloth_d="roof_o_d", pants="wood_d", pants_d="wood_dd"), combine(add_hood("purple", "purple_d"), add_beard("gold_d"))),
+    "tadeo": (palette(hair="white", hair_d="stone_l", cloth="iron_d", cloth_d="iron_dd", pants="brown_d", pants_d="wood_dd"), combine(add_miner_helmet(False), add_beard("white"))),
+    "lina": (palette(hair="brown_l", hair_d="brown", cloth="blue_d", cloth_d="roof_b_d", pants="wood_d", pants_d="wood_dd"), add_hood("stone", "stone_d")),
+    "nico": (palette(hair="brown", hair_d="brown_d", cloth="iron_d", cloth_d="iron_dd", pants="brown_d", pants_d="wood_dd"), add_miner_helmet(True)),
 }
 
 def make_moco():

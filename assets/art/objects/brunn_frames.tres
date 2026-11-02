@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/objects/brunn_map.png" id="1_5tb8k"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mawpa"]
+atlas = ExtResource("1_5tb8k")
+region = Rect2(0, 0, 52, 58)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kx1cv"]
+atlas = ExtResource("1_5tb8k")
+region = Rect2(52, 0, 52, 58)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_mawpa")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kx1cv")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]

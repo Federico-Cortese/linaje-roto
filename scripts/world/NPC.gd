@@ -16,6 +16,8 @@ extends StaticBody2D
 @export var facing: String = "down"
 ## Si da misiones: su id en el backoffice (pestaña Misiones, "Quién la da")
 @export var quest_giver: String = ""
+## Si tiene un jefe, este personaje aparece recién después de vencerlo (ej. un prisionero liberado)
+@export var show_after_defeated: String = ""
 ## Apariencia (si queda vacía usa la de la escena)
 @export var frames: SpriteFrames
 @export var sprite_offset: Vector2 = Vector2(0, -12)
@@ -36,6 +38,9 @@ func _ready() -> void:
 	$CollisionShape2D.shape = shape
 	$CollisionShape2D.position = Vector2(0, -collision_size.y / 2.0 + 1)
 	if action == "battle" and enemy_id != "" and CharacterStats.has_defeated(enemy_id):
+		queue_free()
+		return
+	if show_after_defeated != "" and not CharacterStats.has_defeated(show_after_defeated):
 		queue_free()
 		return
 	_face(facing)
