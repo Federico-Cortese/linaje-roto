@@ -553,9 +553,11 @@ func _build_forest() -> void:
 	_prop("signpost", 52, 25, Vector2(6, 4))
 	_moco_trigger(50, 27, 2, 4, "camino_pantano", PackedStringArray([
 		"Moco|Para allá está el Pantano Lodazal. Huele a rana mojada y a decisiones malas.",
-		"Moco|Ahí los bichos son más duros. Si todavía no le ganaste al Rey Gelatino, yo lo pensaría dos veces. Bah, tres."]))
+		"Moco|Ahí los bichos son más duros. Y sin ganarle al Rey Gelatino no pasamos: él controla el bosque."]))
 	_spawn("from_swamp", 53, 27)
-	_exit(55, 27, 5, "pantano_lodazal", "from_forest")
+	_exit(55, 27, 5, "pantano_lodazal", "from_forest", "rey_gelatino", PackedStringArray([
+		"Moco|Alto ahí. El Rey Gelatino sigue en su trono, allá arriba.",
+		"Moco|Si nos vamos al pantano con él suelto, nos persigue babeando. Primero el Rey."]), Vector2(-24, 0))
 	_save_map("res://scenes/maps/bosque_susurrante.tscn")
 
 # ---------------- Pantano Lodazal ----------------
