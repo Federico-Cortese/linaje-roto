@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/Ending.gd" id="1_i8df0"]
+
+[node name="Ending" type="Control" unique_id=1728956211]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_i8df0")
+
+[node name="Black" type="ColorRect" parent="." unique_id=185856430]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.06, 1)
+
+[node name="Picture" type="TextureRect" parent="." unique_id=1225812384]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 140.0
+offset_top = 24.0
+offset_right = -140.0
+offset_bottom = -200.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextPanel" type="PanelContainer" parent="." unique_id=1338247850]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 140.0
+offset_top = -180.0
+offset_right = -140.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_type_variation = &"PanelMain"
+
+[node name="VBox" type="VBoxContainer" parent="TextPanel" unique_id=597340220]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TextLabel" type="Label" parent="TextPanel/VBox" unique_id=612884550]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 23
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HintLabel" type="Label" parent="TextPanel/VBox" unique_id=1627515122]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"LabelSoft"
+theme_override_font_sizes/font_size = 14
+text = "Tocá para seguir  ▸"
+horizontal_alignment = 2
+
+[node name="BtnSkip" type="Button" parent="." unique_id=586836510]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -174.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 68.0
+theme_type_variation = &"BtnItem"
+theme_override_font_sizes/font_size = 18
+text = "Saltar  ▸▸"

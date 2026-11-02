@@ -48,6 +48,9 @@ const WEAPON_FRAMES: Dictionary = {
 const ZONE_BACKGROUNDS: Dictionary = {
 	"pantano_lodazal": "res://assets/art/battle/bg_swamp.png",
 	"minas_hierroviejo": "res://assets/art/battle/bg_mine.png",
+	"archivo_astro": "res://assets/art/battle/bg_archivo.png",
+	"barrios_niebla": "res://assets/art/battle/bg_barrios.png",
+	"ciudadela_altalinaje": "res://assets/art/battle/bg_ciudadela.png",
 }
 # Efecto visual de cada estado
 const STATUS_FX: Dictionary = {
@@ -120,7 +123,7 @@ func _sheet_frames(texture: Texture2D, count: int) -> SpriteFrames:
 
 func _setup_visuals() -> void:
 	var e: EnemyData = EncounterManager.current_enemy
-	AudioManager.play_music("boss" if e and e.is_boss else "battle", 0.3)
+	AudioManager.play_music("final_boss" if e and e.is_final_boss else ("boss" if e and e.is_boss else "battle"), 0.3)
 	var weapon: ItemData = CharacterStats.get_equipped_item("main_hand")
 	var scaling := "fuerza"
 	if weapon and weapon.scaling_stat != "":
@@ -470,6 +473,9 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		# Resistencia física de algunos enemigos
 		if not is_magic and _enemy_trait() == "physical_resist":
 			raw *= 1.0 - current_enemy.trait_value / 100.0
+		# ... y otros resisten la magia: mejor golpes
+		if is_magic and _enemy_trait() == "magic_resist":
+			raw *= 1.0 - current_enemy.trait_value / 100.0
 		var defense := _get_enemy_defense()
 		if is_magic:
 			defense = int(defense * 0.5) # la magia ignora la mitad de la defensa
@@ -661,6 +667,9 @@ func _on_branch_leveled_up(branch: String, new_level: int) -> void:
 
 # --- FLUJO DEL COMBATE ---
 func _check_enemy_death() -> void:
+	# Contra el jefe final, el Héroe despierta cuando Varek queda a la mitad de vida
+	if current_enemy and current_enemy.is_final_boss and enemy_current_hp > 0 and enemy_current_hp <= current_enemy.max_hp * 0.5:
+		await _awaken_hero()
 	if enemy_current_hp <= 0:
 		await _victory()
 	else:
@@ -669,6 +678,9 @@ func _check_enemy_death() -> void:
 
 func _victory() -> void:
 	set_menu_enabled(false)
+	# Si lo venciste de un golpe desde más de la mitad, el despertar llega igual (para el final verdadero)
+	if current_enemy and current_enemy.is_final_boss:
+		await _awaken_hero()
 	await get_tree().create_timer(0.4).timeout
 	AudioManager.play_sfx("enemy_die")
 	var fade := create_tween()
@@ -710,6 +722,9 @@ func _victory() -> void:
 			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
 			AudioManager.play_sfx("fragment")
 	await get_tree().create_timer(1.6).timeout
+	if current_enemy and current_enemy.is_final_boss:
+		GameFlow.final_victory()
+		return
 	if current_enemy and current_enemy.is_boss:
 		GameFlow.save_game(EncounterManager.last_player_position)
 	GameFlow.return_from_battle()
@@ -805,7 +820,7 @@ func _enemy_turn() -> void:
 		await _victory()
 		return
 
-	_check_hero_awakening()
+	await _check_hero_awakening()
 	if CharacterStats.current_hp <= 0:
 		_log("Caíste en combate...")
 		AudioManager.play_music("defeat", 0.5)
@@ -889,22 +904,41 @@ func _enemy_attack_once() -> void:
 	_refresh_status_labels()
 	update_hud(true)
 
-# El Héroe despierta frente al jefe final si llegaste sin cambiar nunca de clase
+# El Héroe despierta frente al jefe final si llegaste sin cambiar nunca de clase:
+# cuando tu vida baja del 30% o cuando Varek queda a la mitad (lo que pase primero).
 func _check_hero_awakening() -> void:
 	if hero_awakened or current_enemy == null or not current_enemy.is_final_boss:
 		return
 	if CharacterStats.current_hp > CharacterStats.get_max_hp() * HERO_AWAKEN_HP_RATIO:
 		return
+	await _awaken_hero()
+
+func _awaken_hero() -> void:
+	if hero_awakened or current_enemy == null or not current_enemy.is_final_boss:
+		return
 	if not CharacterStats.awaken_hero():
 		return
 	hero_awakened = true
+	set_menu_enabled(false)
+	for line in HERO_AWAKEN_LINES:
+		_log(line)
+		await get_tree().create_timer(2.2).timeout
 	health_bar.max_value = CharacterStats.get_max_hp()
 	mana_bar.max_value = CharacterStats.get_max_mp()
 	_log("Tu linaje roto despierta... ¡Ahora sos el Héroe!")
 	AudioManager.play_sfx("fragment")
+	fx.play("buff", _player_center())
+	fx.shake(14.0, 0.5)
 	_flash_sprite(player_sprite, Color.GOLD)
 	update_hud(true)
+	await get_tree().create_timer(2.0).timeout
 	get_tree().call_group("player", "save_to_server")
+
+const HERO_AWAKEN_LINES: Array[String] = [
+	"Varek: ¿Qué es esa luz? Vos no tenés línea... no elegiste ninguna...",
+	"Los fragmentos que llevás empiezan a brillar. Los cinco. A la vez.",
+	"Moco: ¡No eligió ninguna porque las tiene todas, bobo! Bueno, eso creo. ¡Dale!",
+]
 
 func _enemy_name() -> String:
 	return current_enemy.name if current_enemy else "El enemigo"

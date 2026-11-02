@@ -1,4 +1,14 @@
 {
+ "archivo_astro": {
+  "length": 68.57,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "barrios_niebla": {
+  "length": 60.0,
+  "loop": true,
+  "loop_offset": 0.0
+ },
  "battle": {
   "length": 53.68,
   "loop": true,
@@ -14,10 +24,25 @@
   "loop": true,
   "loop_offset": 2.9268
  },
+ "ciudadela_altalinaje": {
+  "length": 67.83,
+  "loop": true,
+  "loop_offset": 5.2174
+ },
  "defeat": {
   "length": 21.18,
   "loop": false,
   "loop_offset": 0.0
+ },
+ "ending": {
+  "length": 53.68,
+  "loop": true,
+  "loop_offset": 0.0
+ },
+ "final_boss": {
+  "length": 48.57,
+  "loop": true,
+  "loop_offset": 2.8571
  },
  "intro": {
   "length": 53.33,

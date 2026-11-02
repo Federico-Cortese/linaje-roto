@@ -51,6 +51,16 @@ P = {
     "snow": hexc("eef3f6"), "snow_d": hexc("c9d6df"),
     "crystal": hexc("6fd3e0"), "crystal_l": hexc("c4f5fa"), "crystal_d": hexc("3a8fa8"),
     "pure": hexc("d9d4c8"), "pure_d": hexc("a8a294"), "pure_red": hexc("8c1f2a"),
+    "marble": hexc("d6d0de"), "marble_l": hexc("ebe7f0"), "marble_d": hexc("b3abc0"), "marble_dd": hexc("958ca5"),
+    "astral": hexc("3c3f8f"), "astral_l": hexc("5559b3"), "astral_d": hexc("2b2d6b"),
+    "void": hexc("0d0b24"), "void_l": hexc("231f4d"),
+    "nground": hexc("3f4743"), "nground_l": hexc("4c5651"), "nground_d": hexc("323935"), "nground_dd": hexc("272d2a"),
+    "cobble": hexc("7d7f86"), "cobble_l": hexc("9a9ca3"), "cobble_d": hexc("5f6168"),
+    "canal": hexc("2f4b55"), "canal_l": hexc("46676f"), "canal_d": hexc("22363d"), "canal_foam": hexc("8fa9ad"),
+    "cstone": hexc("5a5560"), "cstone_l": hexc("6e6875"), "cstone_d": hexc("47434c"), "cstone_dd": hexc("37333b"),
+    "rcarpet": hexc("8c1f2a"), "rcarpet_l": hexc("a8323e"), "rcarpet_d": hexc("6a1520"),
+    "rift": hexc("2a0a10"), "rift_glow": hexc("d23c3c"),
+    "ghost": hexc("b8e0e8", 170), "ghost_d": hexc("7fb0c0", 170),
     "cream": hexc("f3e3c3"), "brown": hexc("7a4a2a"), "brown_l": hexc("9c6439"), "brown_d": hexc("57321b"),
 }
 

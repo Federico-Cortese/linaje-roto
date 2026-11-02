@@ -15,7 +15,7 @@ extends Resource
 @export var evasion: float = 5.0
 @export var crit_chance: float = 3.0
 @export var xp_reward: int = 25
-## none | double_attack | poison_attack | physical_resist | regen | tp_steal
+## none | double_attack | poison_attack | physical_resist | magic_resist | regen | tp_steal | curse
 @export var trait_type: String = "none"
 @export var trait_value: int = 0
 @export var zone_id: String = ""

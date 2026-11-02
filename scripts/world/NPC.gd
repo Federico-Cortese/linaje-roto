@@ -18,6 +18,8 @@ extends StaticBody2D
 @export var quest_giver: String = ""
 ## Si tiene un jefe, este personaje aparece recién después de vencerlo (ej. un prisionero liberado)
 @export var show_after_defeated: String = ""
+## Si no está vacío y nunca cambiaste de clase (seguís siendo Marginado), dice esto en vez de `lines`
+@export_multiline var lines_if_marginado: PackedStringArray = []
 ## Apariencia (si queda vacía usa la de la escena)
 @export var frames: SpriteFrames
 @export var sprite_offset: Vector2 = Vector2(0, -12)
@@ -150,8 +152,11 @@ func interact(player: Node2D) -> void:
 				else:
 					await Dialog.say(npc_name, "No te alcanza, che. Volvé con %d de oro." % rest_cost)
 		"battle":
-			if not lines.is_empty():
-				await Dialog.say_lines(_as_pairs(lines))
+			var said: PackedStringArray = lines
+			if not lines_if_marginado.is_empty() and CharacterStats.current_class_id == "marginado":
+				said = lines_if_marginado
+			if not said.is_empty():
+				await Dialog.say_lines(_as_pairs(said))
 			GameFlow.start_battle(enemy_id, player.global_position + (player.global_position - global_position).normalized() * 8.0)
 		_:
 			if not lines.is_empty():

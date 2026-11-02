@@ -12,6 +12,8 @@ const TRAIT_TEXT: Dictionary = {
 	"physical_resist": "Resiste el daño físico: usá magia.",
 	"regen": "Se regenera cada turno.",
 	"tp_steal": "Te roba PT al golpear.",
+	"magic_resist": "Resiste la magia: usá golpes.",
+	"curse": "Te maldice: hacés menos daño.",
 }
 
 @onready var title_label: Label = %TitleLabel

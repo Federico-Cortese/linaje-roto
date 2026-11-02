@@ -16,6 +16,12 @@ Filas del atlas (16 columnas = las 16 máscaras):
  11: tierra (camino de la mina) sobre piso de cueva
  12: abismo sobre piso de cueva
  13: decorados de montaña y mina
+ 14: alfombra astral sobre mármol (Archivo)      15: vacío estelar sobre mármol
+ 16: decorados del Archivo (mármol, papeles = peligro)
+ 17: adoquines sobre tierra de la Niebla (Barrios) 18: canal sobre tierra
+ 19: decorados de los Barrios (tierra, basura = peligro)
+ 20: alfombra roja sobre piedra de castillo (Ciudadela) 21: grieta del Cáliz sobre piedra
+ 22: decorados de la Ciudadela (piedra, piso agrietado = peligro)
 """
 import math
 from lib import *
@@ -97,6 +103,110 @@ def tex_dirt(x, y, rng):
 
 def tex_chasm(x, y, rng):
     return P["chasm"] if rng.random() > 0.03 else P["cave_dd"]
+
+def _tex3(base, rng, a=0.04, b=0.08):
+    r = rng.random()
+    if r < a:
+        return P[base + "_l"]
+    if r < b:
+        return P[base + "_d"]
+    return P[base]
+
+def tex_marble(x, y, rng):
+    # losas grandes de 8x8 con junta suave
+    if x % 8 == 7 or y % 8 == 7:
+        return P["marble_d"]
+    return _tex3("marble", rng, 0.03, 0.05)
+
+def tex_carpet(x, y, rng):
+    return _tex3("astral", rng, 0.03, 0.06)
+
+def tex_void(x, y, rng):
+    r = rng.random()
+    if r < 0.02:
+        return P["white"]
+    if r < 0.05:
+        return P["void_l"]
+    return P["void"]
+
+def tex_nground(x, y, rng):
+    return _tex3("nground", rng, 0.05, 0.10)
+
+def tex_cobble(x, y, rng):
+    bx = (x + (3 if (y // 5) % 2 else 0)) % 6
+    by = y % 5
+    if by == 4 or bx == 5:
+        return P["cobble_d"]
+    if by == 0 and bx < 3:
+        return P["cobble_l"]
+    return P["cobble"]
+
+def tex_canal(x, y, rng, t=0):
+    wave = math.sin((x * 0.5 + y * 0.3) + t) + math.sin(y * 0.8 - x * 0.2)
+    if wave > 1.65:
+        return P["canal_l"]
+    if wave < -1.6:
+        return P["canal_d"]
+    return P["canal"]
+
+def tex_cstone(x, y, rng):
+    bx = (x + (4 if (y // 8) % 2 else 0)) % 8
+    if y % 8 == 7 or bx == 7:
+        return P["cstone_d"]
+    return _tex3("cstone", rng, 0.03, 0.06)
+
+def tex_rcarpet(x, y, rng):
+    return _tex3("rcarpet", rng, 0.03, 0.06)
+
+def tex_rift(x, y, rng):
+    r = rng.random()
+    if r < 0.04:
+        return P["rift_glow"]
+    if r < 0.08:
+        return P["red_d"]
+    return P["rift"]
+
+def _deco_set(base_fn, seeds, danger):
+    tiles = []
+    for i, sd in enumerate(seeds):
+        img = canvas(T, T)
+        rng = noise_rng(sd)
+        for y in range(T):
+            for x in range(T):
+                img.putpixel((x, y), base_fn(x, y, rng))
+        tiles.append(img)
+    img = canvas(T, T)
+    rng = noise_rng(seeds[0] + 50)
+    for y in range(T):
+        for x in range(T):
+            img.putpixel((x, y), base_fn(x, y, rng))
+    danger(img, rng)
+    tiles.append(img)
+    return tiles
+
+def _papers(img, rng):
+    for _ in range(6):
+        x = rng.randrange(0, 12); y = rng.randrange(0, 13)
+        rect(img, x, y, 4, 3, P["cream"]); hline(img, x, y + 2, 4, P["wall_d"])
+        px(img, x + 1, y + 1, P["stone_d"])
+
+def _trash(img, rng):
+    for _ in range(7):
+        x = rng.randrange(0, 14); y = rng.randrange(0, 14)
+        c = rng.choice(("wood_d", "nground_dd", "cobble_d", "brown"))
+        rect(img, x, y, 2 + rng.randrange(2), 2, P[c])
+    for y in range(T):
+        for x in range(T):
+            if (x + y * 3) % 7 == 0:
+                px(img, x, y, (200, 210, 215, 60))
+
+def _cracks(img, rng):
+    x, y = 2, 3
+    for i in range(14):
+        px(img, x, y, P["rift_glow"]); px(img, x + 1, y, P["red_d"])
+        x += 1; y += rng.choice((0, 1, 1)) if y < 13 else 0
+    for i in range(6):
+        px(img, 10 - i // 2, 6 + i, P["rift_glow"])
 
 def tex_bog(x, y, rng, t=0):
     wave = math.sin((x * 0.7 + y * 0.45) + t) + math.sin(y * 1.1 - x * 0.3)
@@ -356,8 +466,17 @@ def build():
         (lambda x, y, r: tex_dirt(x, y, r), lambda x, y, r: tex_cave(x, y, r), P["dirt_d"], P["cave_dd"]),
         (lambda x, y, r: tex_chasm(x, y, r), lambda x, y, r: tex_cave(x, y, r), P["chasm_edge"], P["cave_dd"]),
     ]
-    atlas = canvas(T * 16, T * 14)
-    rows_of = [0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12]  # filas del atlas (5, 8 y 13 son decorados)
+    sets += [
+        (lambda x, y, r: tex_carpet(x, y, r), lambda x, y, r: tex_marble(x, y, r), P["gold_d"], P["marble_dd"]),
+        (lambda x, y, r: tex_void(x, y, r), lambda x, y, r: tex_marble(x, y, r), P["astral_l"], P["marble_dd"]),
+        (lambda x, y, r: tex_cobble(x, y, r), lambda x, y, r: tex_nground(x, y, r), P["cobble_d"], P["nground_dd"]),
+        (lambda x, y, r: tex_canal(x, y, r), lambda x, y, r: tex_nground(x, y, r), P["canal_foam"], P["nground_dd"]),
+        (lambda x, y, r: tex_rcarpet(x, y, r), lambda x, y, r: tex_cstone(x, y, r), P["gold_d"], P["cstone_dd"]),
+        (lambda x, y, r: tex_rift(x, y, r), lambda x, y, r: tex_cstone(x, y, r), P["rift_glow"], P["cstone_dd"]),
+    ]
+    atlas = canvas(T * 16, T * 23)
+    # filas del atlas (5, 8, 13, 16, 19 y 22 son decorados)
+    rows_of = [0, 1, 2, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 17, 18, 20, 21]
     for row, (inner, outer, ein, eout) in zip(rows_of, sets):
         for mask in range(16):
             tile = transition_tile(mask, inner, outer, ein, eout, seed=row * 100 + mask)
@@ -368,6 +487,11 @@ def build():
         atlas.alpha_composite(tile, (i * T, 8 * T))
     for i, tile in enumerate(mountain_deco()):
         atlas.alpha_composite(tile, (i * T, 13 * T))
+    for row, (fn, seeds, danger) in ((16, (tex_marble, (1800, 1801, 1802), _papers)),
+                                     (19, (tex_nground, (1900, 1901, 1902), _trash)),
+                                     (22, (tex_cstone, (2000, 2001, 2002), _cracks))):
+        for i, tile in enumerate(_deco_set(fn, seeds, danger)):
+            atlas.alpha_composite(tile, (i * T, row * T))
     save(atlas, "tiles/terrain.png")
 
 if __name__ == "__main__":

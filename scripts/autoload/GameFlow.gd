@@ -12,11 +12,15 @@ const MAPS: Dictionary = {
 	"pantano_lodazal": {"scene": "res://scenes/maps/pantano_lodazal.tscn", "name": "Pantano Lodazal"},
 	"paso_del_cuervo": {"scene": "res://scenes/maps/paso_del_cuervo.tscn", "name": "Paso del Cuervo"},
 	"minas_hierroviejo": {"scene": "res://scenes/maps/minas_hierroviejo.tscn", "name": "Minas de Hierroviejo"},
+	"archivo_astro": {"scene": "res://scenes/maps/archivo_astro.tscn", "name": "Archivo del Astro"},
+	"barrios_niebla": {"scene": "res://scenes/maps/barrios_niebla.tscn", "name": "Barrios de la Niebla"},
+	"ciudadela_altalinaje": {"scene": "res://scenes/maps/ciudadela_altalinaje.tscn", "name": "Ciudadela Altalinaje"},
 }
 const START_MAP: String = "raiz_baja"
 const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
 const INTRO_SCENE: String = "res://scenes/ui/intro.tscn"
 const BATTLE_SCENE: String = "res://scenes/combat/battle.tscn"
+const ENDING_SCENE: String = "res://scenes/ui/ending.tscn"
 const DEFEAT_GOLD_LOSS: float = 0.1
 
 var current_map: String = ""
@@ -25,6 +29,8 @@ var pending_spawn: String = ""
 var pending_position = null
 # Mensaje para mostrar al llegar al mapa (ej. después de perder un combate)
 var pending_message: Array = []
+## "true" (venciste a Varek como Héroe) o "normal"; lo lee la escena del final
+var ending_kind: String = "normal"
 
 var _fade: ColorRect
 var _busy: bool = false
@@ -153,6 +159,31 @@ func moco_lines() -> Array:
 				lines = [["Moco", "Los gólems aguantan los golpes. Con magia caen más rápido."],
 					["Moco", "Los murciélagos pegan dos veces. Los guardias pegan fuerte. Yo pego chicles. Bah, me pego."],
 					["Moco", "El capataz está en la sala del fondo, al este. Seguí las vías."]]
+		"archivo_astro":
+			if cs.has_defeated("la_archivista"):
+				lines = [["Moco", "El Archivo sin la Archivista es como una biblioteca normal. O sea, aburrido. Me encanta."],
+					["Moco", "Fen dice que la Capitana Selene caza Marginados en los Barrios de la Niebla. La salida está al este."]]
+			else:
+				lines = [["Moco", "Las armaduras vacías resisten la magia. Los grimorios te comen los PT. Los espectros te maldicen. Un lugar encantador."],
+					["Moco", "Fen trabajaba acá. Dice que la Archivista fue su maestra. Eso explica por qué Fen habla tan raro."],
+					["Moco", "La Archivista está en la cúpula, al norte, pasando el vacío de estrellas."]]
+		"barrios_niebla":
+			if cs.has_defeated("capitana_selene"):
+				lines = [["Moco", "La Niebla es libre. Bueno, sigue habiendo niebla. Pero libre."],
+					["Moco", "La puerta de la Ciudadela está al norte. Con la llave de Selene se abre. Varek nos espera. Yo no lo espero a él."]]
+			else:
+				lines = [["Moco", "¡Nilo! ¿Te acordás de Nilo, el de Raíz Baja? Resulta que era de la Niebla. Siempre supe que era raro. En el buen sentido."],
+					["Moco", "Los ladrones esquivan mucho, los perros muerden dos veces y los alquimistas envenenan. Comprá antídotos. O pociones. O valor."],
+					["Moco", "Selene está en la plaza del reloj, al norte. Dicen que antes era una de nosotros."]]
+		"ciudadela_altalinaje":
+			if cs.current_class_id == "marginado":
+				lines = [["Moco", "La Ciudadela de Varek. Todo rojo, todo dorado, todo feo."],
+					["Moco", "¿Sabés qué? Nunca cambiaste de clase. Seguís siendo un Marginado. Algo me dice que eso importa acá."],
+					["Moco", "Varek está en el salón del trono, al norte. Si te sentís listo, vamos. Si no, también. Pero con pociones."]]
+			else:
+				lines = [["Moco", "La Ciudadela de Varek. Todo rojo, todo dorado, todo feo."],
+					["Moco", "Los caballeros resisten los golpes y los magos resisten la magia. Varek resiste el buen gusto."],
+					["Moco", "Varek está en el salón del trono, al norte. Llevá pociones. Muchas."]]
 		_:
 			lines = [["Moco", "Yo acá no opino. Bueno, sí. Siempre opino."]]
 	if cs.current_hp < cs.get_max_hp() * 0.35:
@@ -176,6 +207,18 @@ const BOSS_AFTER_LINES: Dictionary = {
 		["Moco", "¡Cayó el capataz! Y con él, el látigo. Ya era hora."],
 		["Moco", "Tercer fragmento del Cáliz. Ya brillás tanto que podríamos ahorrar en faroles."],
 		["Moco", "Nico está libre. Vamos a contarle a Tadeo, que seguro nos invita sopa. Otra vez sopa."],
+		["Moco", "Nico dice que Brunn mandaba los fragmentos al Archivo del Astro, al este del Paso. Ahí tiene que estar el que sigue."],
+	],
+	"la_archivista": [
+		["Moco", "¡Ganaste! Y la Archivista sigue entera. Fen te lo va a agradecer."],
+		["Moco", "Ella dijo que Varek lleva el corazón del Cáliz en el pecho. Quiere juntar los fragmentos y beberlo otra vez."],
+		["Moco", "O sea: cada fragmento que juntás, se lo estás llevando a domicilio. Genial. Bueno, no hay otra."],
+		["Moco", "El quinto lo tiene la Capitana Selene, en los Barrios de la Niebla. La salida está al este del Archivo."],
+	],
+	"capitana_selene": [
+		["Moco", "Selene se fue sin decir nada. Te dejó su estoque. Y una llave con el escudo de Varek."],
+		["Moco", "Cinco fragmentos. El Cáliz entero, menos el corazón. Y el corazón lo tiene Varek."],
+		["Moco", "La Ciudadela está al norte. Último tramo. Si querés despedirte de alguien, este es el momento. Yo ya me despedí de mi miedo. Mentira."],
 	],
 }
 
@@ -201,6 +244,14 @@ func return_from_battle() -> void:
 	var pos: Vector2 = EncounterManager.last_player_position
 	EncounterManager.last_player_position = Vector2.ZERO
 	go_to_map(EncounterManager.return_map if EncounterManager.return_map != "" else START_MAP, "", pos)
+
+# Vencer a Varek: final verdadero si sos el Héroe (nunca cambiaste de clase), si no el normal
+func final_victory() -> void:
+	ending_kind = "true" if CharacterStats.current_class_id == "heroe" else "normal"
+	CharacterStats.mark_defeated("duque_varek")
+	CharacterStats.set_flag("ending", ending_kind)
+	save_game(EncounterManager.last_player_position)
+	change_scene(ENDING_SCENE)
 
 func after_defeat() -> void:
 	var lost := int(CharacterStats.gold * DEFEAT_GOLD_LOSS)

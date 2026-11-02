@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/objects/varek_map.png" id="1_ybvk5"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_66r8d"]
+atlas = ExtResource("1_ybvk5")
+region = Rect2(0, 0, 58, 66)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_r1r5u"]
+atlas = ExtResource("1_ybvk5")
+region = Rect2(58, 0, 58, 66)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_66r8d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_r1r5u")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]

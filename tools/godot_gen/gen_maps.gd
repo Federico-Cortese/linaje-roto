@@ -19,6 +19,8 @@ var used: Array = []      # [y][x] bool ocupado por un objeto (para no apilar)
 var root: Node2D
 var objects: Node2D
 var rng := RandomNumberGenerator.new()
+# Fila de decorados (piso liso 0-2, zona de peligro 3) de los biomas del final
+const DECO_ROW := {"archivo": 16, "barrios": 19, "castillo": 22}
 
 func _ready() -> void:
 	_build_town()
@@ -26,6 +28,9 @@ func _ready() -> void:
 	_build_swamp()
 	_build_paso()
 	_build_mines()
+	_build_archivo()
+	_build_barrios()
+	_build_ciudadela()
 	print("GEN MAPS OK")
 	get_tree().quit()
 
@@ -35,7 +40,8 @@ func _init_map(w: int, h: int, is_forest: bool, map_id: String, seed_value: int)
 	H = h
 	forest = is_forest
 	swamp = map_id == "pantano_lodazal"
-	biome = {"pantano_lodazal": "swamp", "paso_del_cuervo": "alpine", "minas_hierroviejo": "mine"}.get(map_id, "forest" if is_forest else "town")
+	biome = {"pantano_lodazal": "swamp", "paso_del_cuervo": "alpine", "minas_hierroviejo": "mine", "archivo_astro": "archivo",
+		"barrios_niebla": "barrios", "ciudadela_altalinaje": "castillo"}.get(map_id, "forest" if is_forest else "town")
 	rng.seed = seed_value
 	terr = []
 	tall = []
@@ -110,6 +116,12 @@ func _build_layers() -> void:
 		rows = {"p": 9, "w": 10, "s": 4}
 	elif biome == "mine":
 		rows = {"p": 11, "w": 12, "s": 4}
+	elif biome == "archivo":
+		rows = {"p": 14, "w": 15, "s": 4}
+	elif biome == "barrios":
+		rows = {"p": 17, "w": 18, "s": 4}
+	elif biome == "castillo":
+		rows = {"p": 20, "w": 21, "s": 4}
 	for y in H:
 		for x in W:
 			var chosen := ""
@@ -133,6 +145,8 @@ func _build_layers() -> void:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, 13))
 				elif biome == "mine":
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(4 + v, 13))
+				elif biome in DECO_ROW:
+					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, DECO_ROW[biome]))
 				else:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v + (4 if forest else 0), 5))
 			elif swamp and chosen == "w" and mask == 15 and terr[y][x] == "w" and rng.randf() < 0.03:
@@ -146,6 +160,8 @@ func _build_layers() -> void:
 					detail.set_cell(Vector2i(x, y), 0, Vector2i(3, 13))
 				elif biome == "mine":
 					detail.set_cell(Vector2i(x, y), 0, Vector2i(7, 13))
+				elif biome in DECO_ROW:
+					detail.set_cell(Vector2i(x, y), 0, Vector2i(3, DECO_ROW[biome]))
 				else:
 					detail.set_cell(Vector2i(x, y), 0, Vector2i(7 if forest else 3, 5))
 			if terr[y][x] == "b":
@@ -272,7 +288,13 @@ func _tree(cx: int, cy: int, kind := "") -> void:
 		name = "pine_snow" if rng.randf() < 0.75 else "pine"
 	elif biome == "mine" and kind == "":
 		name = "cave_wall" if rng.randf() < 0.5 else "cave_wall2"
-	if name.begins_with("cave_wall") or name.begins_with("cliff"):
+	elif biome == "archivo" and kind == "":
+		name = "bookshelf" if rng.randf() < 0.5 else "bookshelf2"
+	elif biome == "barrios" and kind == "":
+		name = "city_wall" if rng.randf() < 0.5 else "city_wall2"
+	elif biome == "castillo" and kind == "":
+		name = "castle_wall" if rng.randf() < 0.5 else "castle_wall2"
+	if name.begins_with("cave_wall") or name.begins_with("cliff") or name.begins_with("bookshelf") or name.begins_with("city_wall") or name.begins_with("castle_wall"):
 		_prop(name, cx, cy, Vector2(30, 14))
 		_mark(cx, cy, 2, 2)
 		return
@@ -296,12 +318,15 @@ func _spawn(name: String, cx: float, cy: float) -> void:
 	m.position = _px(cx, cy) - Vector2(0, 2)
 	root.get_node("Spawns").add_child(m)
 
-func _exit(cx: float, cy: float, h_cells: int, target_map: String, target_spawn: String) -> void:
+func _exit(cx: float, cy: float, h_cells: int, target_map: String, target_spawn: String, lock := "", lock_lines := PackedStringArray(), push := Vector2.ZERO) -> void:
 	var e: Area2D = load("res://scenes/world/map_exit.tscn").instantiate()
 	e.name = "ExitTo" + target_map.to_pascal_case()
 	e.position = Vector2(cx * T + T / 2.0, cy * T + T / 2.0)
 	e.target_map = target_map
 	e.target_spawn = target_spawn
+	e.required_defeated = lock
+	e.locked_lines = lock_lines
+	e.push = push
 	root.add_child(e)
 	e.size = Vector2(T, h_cells * T)
 
@@ -628,7 +653,7 @@ func _build_swamp() -> void:
 func _build_paso() -> void:
 	_init_map(46, 34, false, "paso_del_cuervo", 404)
 	_vline(23, 8, 33)            # camino principal, de la mina al sur
-	_hline(5, 40, 19)            # calle del pueblo
+	_hline(5, 45, 19)            # calle del pueblo (sigue al este, hacia el Archivo)
 	_vline(14, 16, 19)
 	_vline(32, 16, 19)
 	_vline(14, 19, 26)
@@ -673,7 +698,8 @@ func _build_paso() -> void:
 	# bordes con pinos (abierto al sur para volver al pantano)
 	for y in range(6, H - 1, 2):
 		_tree(0, y)
-		_tree(W - 1, y)
+		if y < 17 or y > 21:
+			_tree(W - 1, y)
 	for x in range(0, W, 2):
 		if x < 20 or x > 26:
 			_tree(x, H - 1)
@@ -687,6 +713,11 @@ func _build_paso() -> void:
 	_spawn("from_mina", 23, 9)
 	_exit_h(23, 33, 5, "pantano_lodazal", "from_paso")
 	_exit_h(23, 7, 2, "minas_hierroviejo", "from_paso")
+	_spawn("from_archivo", 43, 19)
+	_prop("signpost", 42, 17, Vector2(6, 4))
+	_exit(45, 19, 3, "archivo_astro", "from_paso", "capataz_brunn", PackedStringArray([
+		"Moco|Ese camino va al este, hacia el Archivo del Astro.",
+		"Moco|Pero dejar a los mineros encadenados mientras nos vamos de paseo... no. Primero Brunn."]), Vector2(-24, 0))
 	_save_map("res://scenes/maps/paso_del_cuervo.tscn")
 
 # ---------------- Minas de Hierroviejo ----------------
@@ -768,3 +799,267 @@ func _build_mines() -> void:
 	_spawn("from_paso", 25, 33)
 	_exit_h(25, 35, 3, "paso_del_cuervo", "from_mina")
 	_save_map("res://scenes/maps/minas_hierroviejo.tscn")
+
+func _void_bridge(x0: int, x1: int, y: int) -> void:
+	# camino que cruza el vacío/agua: donde hay vacío queda un puente
+	for x in range(mini(x0, x1), maxi(x0, x1) + 1):
+		_tset(x, y, "b" if _cell(x, y) == "w" else "p")
+
+func _dark(c: Color) -> void:
+	var m := CanvasModulate.new()
+	m.name = "Darkness"
+	m.color = c
+	root.add_child(m)
+
+# ---------------- Archivo del Astro ----------------
+func _build_archivo() -> void:
+	_init_map(50, 40, false, "archivo_astro", 606)
+	_ellipse(32.0, 22.0, 8.5, 5.0, "w")   # vacío de estrellas
+	_hline(0, 20, 32)
+	_vline(20, 10, 32)
+	_hline(20, 44, 10)
+	_ellipse(32.0, 5.5, 6.5, 3.2, "p")    # la cúpula
+	_vline(32, 6, 10)
+	_void_bridge(20, 44, 22)
+	_vline(44, 10, 28)
+	_hline(44, 49, 28)
+	var patches := [[3, 20, 15, 28], [24, 12, 30, 16], [35, 12, 42, 18], [22, 26, 30, 35], [36, 30, 47, 36], [3, 3, 15, 9]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "archivo_astro")
+	_dark(Color(0.86, 0.83, 0.96))
+
+	# campamento de Fen, cerca de la entrada
+	_npc("FenArchivo", "npc_fen_frames.tres", 9, 30, {"npc_name": "Fen", "action": "shop", "shop_id": "campamento_fen", "interact_label": "Comprar", "quest_giver": "fen_archivo", "facing": "right"})
+	_prop("campfire", 7, 31, Vector2(12, 6))
+	_npc("Ozias", "npc_ozias_frames.tres", 14, 12, {"npc_name": "Ozías", "action": "talk", "quest_giver": "ozias",
+		"lines": PackedStringArray(["Shh. Esto es una biblioteca. Aunque se esté cayendo a pedazos, sigue siendo una biblioteca.",
+			"La Archivista estudia los fragmentos en la cúpula. Dice que el Cáliz es un libro y que solo hay que leerlo bien. Yo creo que lo está leyendo al revés."])})
+	_prop("reading_desk", 14, 14, Vector2(24, 6))
+
+	# la Archivista, en la cúpula
+	for y in range(2, 9):
+		for x in range(25, 40):
+			used[y][x] = true
+	var boss := _npc("Archivista", "res://assets/art/objects/archivista_frames.tres", 32, 5, {
+		"npc_name": "La Archivista", "action": "battle", "enemy_id": "la_archivista", "interact_label": "Enfrentar",
+		"lines": PackedStringArray([
+			"Llegás tarde. Ya leí todo sobre vos: el mozo de cuadra con el linaje roto. Tres fragmentos encima. Qué conveniente.",
+			"Moco|¿Leyó sobre mí también? Soy Moco. Con M de Magnífico.",
+			"Fen fue mi mejor alumno. Creía que el saber era para todos. Le enseñé lo contrario y se fue. Una lástima.",
+			"El Cáliz es un libro roto. Varek va a reescribirlo. Y vos vas a ser una página más.",
+			"Moco|Cuidado: te roba los PT. Usá tus técnicas antes de que te deje seco."])})
+	boss.sprite_offset = Vector2(0, -29)
+	boss.collision_size = Vector2(26, 10)
+	_npc("ArchivistaRendida", "res://assets/art/objects/archivista_frames.tres", 29, 6, {"npc_name": "La Archivista", "action": "talk", "facing": "right",
+		"show_after_defeated": "la_archivista",
+		"lines": PackedStringArray([
+			"No me mires así. Perdí. Lo acepto. Es lo que corresponde leer en este capítulo.",
+			"Varek lleva el corazón del Cáliz en el pecho desde la Quiebra. Lo mantiene vivo, pero lo está consumiendo.",
+			"Quiere todos los fragmentos para beberlo entero otra vez. Y cada fragmento que juntás, se lo acercás.",
+			"El último que falta lo tiene Selene, su cazadora, en los Barrios de la Niebla. Andá. Y decile a Fen... que tenía razón."])})
+	_prop("statue_astro", 27, 4, Vector2(18, 6))
+	_prop("statue_astro", 37, 4, Vector2(18, 6))
+
+	# pocos objetos
+	for p in [Vector2(18, 31), Vector2(22, 9), Vector2(43, 27), Vector2(42, 9)]:
+		_prop("candelabra", p.x, p.y, Vector2(8, 4))
+	_prop("astral_globe", 5, 30, Vector2(16, 6))
+	_prop("reading_desk", 39, 33, Vector2(24, 6))
+	for p in [Vector2(24, 18), Vector2(40, 18), Vector2(24, 27), Vector2(40, 26)]:
+		_prop("column", p.x, p.y, Vector2(14, 6))
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		_tree(x + 1, H - 1)
+	for y in range(3, H - 1, 2):
+		if y < 30 or y > 34:
+			_tree(0, y)
+		if y < 26 or y > 30:
+			_tree(W - 1, y)
+	_scatter_trees(5)
+
+	_moco_trigger(3, 32, 2, 3, "archivo_entrada", PackedStringArray([
+		"Moco|El Archivo del Astro. Huele a libro viejo y a polvo de estrellas. Y a Fen.",
+		"Fen|¡Llegaron! Los seguí desde Raíz Baja. Bueno, desde Paso del Cuervo. Bueno, me perdí dos veces.",
+		"Fen|Acá estudié diez años. La Archivista fue mi maestra. Cuando la Casa Pura empezó a cazar Marginados, ella se puso de su lado.",
+		"Fen|Yo no. Me echaron. Me llevé varas. Y dignidad. Más varas que dignidad, pero bueno.",
+		"Fen|Armé un campamento acá. Si necesitan equipo, tengo. Y si pueden, ayúdenme con algo más... tengo cosas pendientes en este lugar.",
+		"Moco|Fen, nunca te pregunté: ¿qué estudiabas?",
+		"Fen|El Cáliz. Cómo se rompió. Y cómo, quizás, se podría arreglar sin que nadie lo beba."]))
+	_moco_trigger(32, 12, 3, 2, "archivista_cerca", PackedStringArray([
+		"Moco|La cúpula. Ahí arriba está la Archivista. Siento olor a tinta enojada.",
+		"Moco|Fen dijo que no le hagamos más daño del necesario. Yo voy a hacer el daño justo: cero. Vos hacé el resto."]))
+	_spawn("start", 2, 32)
+	_spawn("from_paso", 2, 32)
+	_spawn("from_barrios", 47, 28)
+	_exit(0, 32, 3, "paso_del_cuervo", "from_archivo")
+	_exit(49, 28, 3, "barrios_niebla", "from_archivo", "la_archivista", PackedStringArray([
+		"Moco|Esa puerta da a los Barrios de la Niebla, en las afueras de la capital.",
+		"Moco|Pero si nos vamos ahora, la Archivista le manda a Varek todo lo que sabe de nosotros. Primero ella."]), Vector2(-24, 0))
+	_save_map("res://scenes/maps/archivo_astro.tscn")
+
+# ---------------- Barrios de la Niebla ----------------
+func _build_barrios() -> void:
+	_init_map(52, 40, false, "barrios_niebla", 707)
+	_rect(0, 22, 51, 23, "w")            # canal
+	_hline(0, 46, 30)
+	_vline(14, 8, 30)
+	_vline(40, 18, 30)
+	_hline(14, 46, 18)
+	_ellipse(29.0, 7.0, 7.0, 3.6, "p")   # plaza del reloj
+	_vline(29, 8, 18)
+	_vline(22, 30, 35)
+	_vline(46, 0, 18)                    # hacia la Ciudadela
+	for y in [22, 23]:
+		for x in [14, 40]:
+			_tset(x, y, "b")
+	var patches := [[2, 9, 11, 16], [17, 11, 26, 16], [32, 11, 44, 16], [2, 25, 11, 28], [26, 25, 37, 28], [42, 32, 50, 37]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "barrios_niebla")
+	_dark(Color(0.78, 0.83, 0.92))
+
+	# el refugio de los Marginados
+	_building("refugio", 22, 35)
+	_npc("Alba", "npc_alba_frames.tres", 19, 36, {"npc_name": "Sor Alba", "action": "rest", "rest_cost": 80, "quest_giver": "alba",
+		"lines": PackedStringArray(["Bienvenido al refugio. Acá nadie pregunta de qué casa venís. Solo si tenés hambre."])})
+	_npc("Mora", "npc_mora_frames.tres", 25, 36, {"npc_name": "Mora", "action": "shop", "shop_id": "mercado_mora", "interact_label": "Comprar", "quest_giver": "mora"})
+	_npc("NiloNiebla", "npc_nilo_frames.tres", 18, 31, {"npc_name": "Nilo", "action": "talk", "quest_giver": "nilo_niebla", "facing": "right",
+		"lines": PackedStringArray(["En Raíz Baja vendía cosas en un callejón. Acá soy otra cosa: un explorador de la vieja guardia de la Niebla.",
+			"Antes de la Quiebra, la Niebla protegía a la capital. Ahora protegemos a los que la capital caza."])})
+	_npc("Pip", "npc_pip_frames.tres", 34, 31, {"npc_name": "Pip", "action": "talk", "quest_giver": "pip", "facing": "left",
+		"lines": PackedStringArray(["¿Viste a mi perro? Se llama Bigote. Es chiquito, marrón y muerde solo los martes."])})
+	# casas de los barrios
+	_building("row_house", 7, 20)
+	_building("row_house2", 21, 20)
+	_building("row_house3", 35, 20)
+	_building("row_house", 7, 35)
+	_building("row_house2", 36, 35)
+	# plaza del reloj y la Capitana Selene
+	_prop("clock_tower", 29, 3, Vector2(40, 16))
+	_mark(29, 3, 4, 7)
+	for y in range(5, 12):
+		for x in range(24, 36):
+			used[y][x] = true
+	var boss := _npc("Selene", "res://assets/art/objects/selene_frames.tres", 29, 8, {
+		"npc_name": "Capitana Selene", "action": "battle", "enemy_id": "capitana_selene", "interact_label": "Enfrentar",
+		"lines": PackedStringArray([
+			"Cuatro fragmentos y un slime. Varek me dijo que vendrías. No me dijo que serías tan... común.",
+			"Moco|¿Común? Soy un slime que habla. Eso no es común en ningún lado.",
+			"Yo también era una Marginada de la Niebla. Sin apellido. Varek me dio uno: Capitana. Me dio de comer.",
+			"Nilo|¡Selene! No tenés que hacer esto. Volvé con nosotros.",
+			"Ya elegí, Nilo. A veces uno elige mal y tiene que seguir eligiendo mal para que no duela. En guardia.",
+			"Moco|Es rápida: pega dos veces por turno. Defendete o curate seguido."])})
+	boss.sprite_offset = Vector2(0, -29)
+	boss.collision_size = Vector2(26, 10)
+	_npc("SeleneRendida", "res://assets/art/objects/selene_frames.tres", 26, 9, {"npc_name": "Capitana Selene", "action": "talk", "facing": "right",
+		"show_after_defeated": "capitana_selene",
+		"lines": PackedStringArray([
+			"No me mires con lástima. Perdí limpio. Hacía mucho que no peleaba limpio.",
+			"Tomá esta llave. Abre la puerta norte de la Ciudadela. Varek está en el salón del trono.",
+			"Varek no es fuerte por sí mismo. Es fuerte por lo que robó. Si de verdad tenés un linaje roto... a lo mejor eso es lo único que el Cáliz no puede robarte.",
+			"Nilo|¿Y vos qué vas a hacer, Selene?",
+			"Lo que tendría que haber hecho hace años. Quedarme acá. Con los míos."])})
+	for p in [Vector2(12, 29), Vector2(30, 29), Vector2(44, 19), Vector2(16, 17), Vector2(33, 10)]:
+		_prop("lamp", p.x, p.y, Vector2(6, 4))
+	_prop("barrel", 26, 33, Vector2(10, 6))
+	_prop("crate", 47, 31, Vector2(12, 8))
+	for x in range(0, W, 2):
+		if x < 44 or x > 48:
+			_tree(x, 1)
+		_tree(x + 1, H - 1)
+	for y in range(3, H - 1, 2):
+		if y < 28 or y > 32:
+			_tree(0, y)
+		_tree(W - 1, y)
+
+	_moco_trigger(3, 30, 2, 3, "barrios_entrada", PackedStringArray([
+		"Moco|Los Barrios de la Niebla. Huele a río, a pan y a problemas.",
+		"Nilo|¡Ey! ¡Por acá! Soy yo, Nilo. El del callejón de Raíz Baja.",
+		"Moco|¿Nilo? ¿Qué hacés acá? ¿Te mudaste? ¿Por qué tenés capa? ¿Tenías capa?",
+		"Nilo|Siempre tuve capa. Soy de la vieja guardia de la Niebla. Fui a Raíz Baja a vigilar al chico del linaje roto. O sea, a vos.",
+		"Nilo|Selene, la cazadora de Varek, tiene el último fragmento. Y antes era una de nosotros.",
+		"Nilo|Pasá por el refugio: Sor Alba te deja descansar y Mora vende lo mejor de la Niebla. Yo te espero cerca."]))
+	_moco_trigger(29, 14, 3, 2, "selene_cerca", PackedStringArray([
+		"Moco|La plaza del reloj. Y esa de capa azul con cara de pocos amigos debe ser Selene.",
+		"Moco|Nilo dice que antes era buena. Yo digo que antes todos éramos buenos. Después aprendimos a hablar."]))
+	_spawn("start", 2, 30)
+	_spawn("from_archivo", 2, 30)
+	_spawn("from_ciudadela", 46, 2)
+	_exit(0, 30, 3, "archivo_astro", "from_barrios")
+	_exit_h(46, 0, 3, "ciudadela_altalinaje", "from_barrios", "capitana_selene", PackedStringArray([
+		"Moco|Esa es la puerta de la Ciudadela. Cerrada con llave. Con una llave enorme. Con una llave que tiene Selene.",
+		"Moco|O sea: primero Selene."]), Vector2(0, 24))
+	_save_map("res://scenes/maps/barrios_niebla.tscn")
+
+# ---------------- Ciudadela Altalinaje ----------------
+func _build_ciudadela() -> void:
+	_init_map(44, 44, false, "ciudadela_altalinaje", 808)
+	_ellipse(14.0, 22.0, 4.0, 3.0, "w")   # grietas del Cáliz
+	_ellipse(30.0, 22.0, 4.0, 3.0, "w")
+	_vline(22, 8, 43)
+	_hline(8, 36, 30)
+	_hline(8, 36, 14)
+	_vline(8, 14, 30)
+	_vline(36, 14, 30)
+	_ellipse(22.0, 6.0, 8.0, 3.6, "p")    # salón del trono
+	var patches := [[2, 32, 18, 40], [26, 32, 41, 40], [10, 16, 20, 28], [24, 16, 34, 28], [2, 4, 12, 12], [32, 4, 41, 12]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "ciudadela_altalinaje")
+	_dark(Color(0.88, 0.76, 0.8))
+
+	_prop("throne", 22, 3, Vector2(40, 12))
+	_mark(22, 3, 4, 4)
+	for y in range(2, 10):
+		for x in range(14, 31):
+			used[y][x] = true
+	var boss := _npc("Varek", "res://assets/art/objects/varek_frames.tres", 22, 6, {
+		"npc_name": "Duque Varek", "action": "battle", "enemy_id": "duque_varek", "interact_label": "Enfrentar",
+		"lines": PackedStringArray([
+			"Así que vos sos el que me trae mis fragmentos. Cinco. Qué servicial.",
+			"Hace veinte años bebí del Cáliz y el Cáliz me rechazó. Se rompió en mis manos. Pero me quedé con su corazón.",
+			"Moco|¿Y ese corazón no te dijo nada? ¿Tipo 'no me bebas'?",
+			"Elegiste una línea, como todos. Fuerza, magia o sigilo. Una sola. Y una sola nunca alcanzó para detenerme.",
+			"Dame los fragmentos. O te los saco."]),
+		"lines_if_marginado": PackedStringArray([
+			"Así que vos sos el que me trae mis fragmentos. Cinco. Qué servicial.",
+			"Hace veinte años bebí del Cáliz y el Cáliz me rechazó. Se rompió en mis manos. Pero me quedé con su corazón.",
+			"Moco|¿Y ese corazón no te dijo nada? ¿Tipo 'no me bebas'?",
+			"...Esperá. Ni siquiera elegiste una línea. Ninguna. Sos un Marginado, nada más. ¿Llegaste hasta acá así?",
+			"No importa. Un linaje roto es un linaje vacío. Dame los fragmentos.",
+			"Moco|Roto no es lo mismo que vacío, Duque. Preguntale a tu Cáliz."])})
+	boss.sprite_offset = Vector2(0, -32)
+	boss.collision_size = Vector2(28, 10)
+	_prop("broken_altar", 14, 6, Vector2(32, 10))
+	for p in [Vector2(17, 8), Vector2(27, 8), Vector2(19, 36), Vector2(25, 36), Vector2(19, 20), Vector2(25, 20)]:
+		_prop("pillar", p.x, p.y, Vector2(14, 6))
+	for p in [Vector2(10, 12), Vector2(34, 12), Vector2(10, 31), Vector2(34, 31)]:
+		_prop("brazier", p.x, p.y, Vector2(12, 6))
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		if x < 20 or x > 24:
+			_tree(x, H - 1)
+	for y in range(3, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+	for p in [Vector2(6, 1), Vector2(16, 1), Vector2(28, 1), Vector2(38, 1)]:
+		_prop("banner", p.x, p.y)
+
+	_moco_trigger(22, 40, 3, 2, "ciudadela_entrada", PackedStringArray([
+		"Moco|La Ciudadela Altalinaje. Acá empezó todo. La Quiebra, los Marginados, mi exilio. Bueno, mi exilio fue culpa del Rey Gelatino. Pero suma.",
+		"Moco|Los caballeros resisten los golpes. Los magos resisten la magia. Mezclá.",
+		"Moco|Varek está en el salón del trono, al norte. Pase lo que pase... gracias por dejarme acompañarte. Ahora no llores, que me disuelvo."]))
+	_moco_trigger(22, 12, 3, 2, "varek_cerca", PackedStringArray([
+		"Moco|Ahí está. El Duque Varek. Con el corazón del Cáliz brillando en el pecho como una lámpara de mal gusto.",
+		"Moco|Llevamos cinco fragmentos. Si algo raro pasa en la pelea... dejalo pasar. Tengo un presentimiento. Y hambre. Pero sobre todo un presentimiento."]))
+	_spawn("start", 22, 41)
+	_spawn("from_barrios", 22, 41)
+	_exit_h(22, 43, 3, "barrios_niebla", "from_ciudadela")
+	_save_map("res://scenes/maps/ciudadela_altalinaje.tscn")

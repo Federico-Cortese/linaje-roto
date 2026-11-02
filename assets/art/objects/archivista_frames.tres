@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/objects/archivista_map.png" id="1_ty2t5"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nxj4n"]
+atlas = ExtResource("1_ty2t5")
+region = Rect2(0, 0, 48, 58)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_u20kb"]
+atlas = ExtResource("1_ty2t5")
+region = Rect2(48, 0, 48, 58)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nxj4n")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_u20kb")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]
