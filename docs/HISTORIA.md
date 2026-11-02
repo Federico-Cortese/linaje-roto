@@ -52,12 +52,61 @@ Raíz Baja → Bosque Susurrante → Pantano Lodazal. Ilse, que no duerme desde 
 - **Ciudadela Altalinaje** (al norte de los Barrios). Varek espera en el salón del trono, al lado del altar roto del Cáliz.
   - Si seguís siendo Marginado, Varek se sorprende: "Ni siquiera elegiste una línea". Moco: "Roto no es lo mismo que vacío".
 
-## Finales
+## El Héroe y los finales
 
-- **Clase secreta Héroe.** No pide nivel. Si llegás a Varek **sin haber cambiado nunca de clase** (seguís siendo Marginado), en la pelea tu linaje roto despierta: los cinco fragmentos brillan y te convertís en **Héroe** (vida y maná al máximo, +15% a todo). Pasa cuando Varek queda a la mitad de vida o cuando tu vida baja del 30%, lo que llegue primero; si lo vencés de un golpe, despierta igual al final.
+### El despertar (cinemática al empezar la pelea con Varek)
+Si llegás a Varek **sin haber cambiado nunca de clase** (seguís siendo Marginado):
+1. Varek se burla ("Un Marginado. Sin línea, sin apellido, sin nada...") y te derriba de un solo golpe.
+2. Todo se oscurece. Moco aparece flotando y te habla: pudiste elegir el Yunque, el Astro o la Niebla y nunca usaste el poder de las ramas para ser otro; lo roto también puede unir; demostraste que sos digno.
+3. Moco se vuelve luz y entra en vos. Te levantás como **Héroe**: armadura blanca brillante, aura de luz y la música cambia al tema del Héroe (la melodía del título, heroica).
+4. Varek no lo puede creer. Moco, desde adentro: "Llená la barra de PT hasta 200 y mostrale Excalibur."
+
+### La clase Héroe
+- Secreta, no pide nivel, +15% a vida, maná, ataque y defensa.
+- Sus habilidades escalan con **todas** las estadísticas (60% de fuerza + magia + agilidad) y llenan rápido la barra de PT:
+  - **Corte del Linaje**: reemplaza al ataque básico (45 PT por uso).
+  - **Luz del Marginado**: técnica, dos cortes de luz. Se suma como quinta opción en Técnicas.
+  - **Gracia de Moco**: magia que cura y protege. Se suma como quinta opción en Magias.
+- **Ulti: Excalibur.** La espada se vuelve de luz y crece hasta el cielo.
+- Contra el Héroe, **Varek solo cae ante Excalibur con 200 PT**: cualquier otro golpe lo deja con 1 de vida ("el escudo del Cáliz lo protege"). Con 200 PT se ve la cinemática completa: el héroe alza la espada, brilla en dorado, crece gigante y cae sobre Varek. Ahí empieza el final verdadero.
+- Si llegás con cualquier otra clase, Varek se vence de forma normal.
+
+### Finales
 - **Final verdadero** (vencer a Varek como Héroe): el Cáliz se rearma en tus manos con las tres líneas y ninguna. Desde ese día el poder no se hereda; el Cáliz queda en la plaza de Raíz Baja. Fen reabre el Archivo para todos, Selene y Nilo cuidan los Barrios, Nico pica piedra porque quiere, Ilse duerme y Moco vuelve al Reino Gelatina como rey.
-- **Final normal** (vencer a Varek habiendo cambiado de clase): los fragmentos se apagan, una sola línea no alcanza para unir las tres. Valdoria queda libre de Varek pero el poder sigue roto. Termina con: *"La leyenda del héroe dice que el Cáliz solo se rearma en manos de quien nunca renegó de su linaje roto. De quien llegó al final siendo el que era al principio."* y *"FIN... ¿o no?"*.
+- **Final normal** (vencer a Varek habiendo cambiado de clase): los fragmentos se apagan, una sola línea no alcanza para unir las tres. Termina con: *"La leyenda del héroe dice que el Cáliz solo se rearma en manos de quien nunca renegó de su linaje roto. De quien llegó al final siendo el que era al principio."* y *"FIN... ¿o no?"*.
 - El final queda guardado en la partida (bandera `ending`: `true` o `normal`).
+
+## Ultis
+
+- Cada clase trae su ulti (el Marginado no tiene). Al evolucionar, la nueva reemplaza a la anterior.
+- Botón **Ulti** en el combate: se activa con **100 PT o más** y gasta todos los PT.
+- Cuantos más PT por encima de 100, más fuerte: x1 con 100 PT, x1,25 con 150, **x1,5 con 200**. En las ultis de daño multiplica el daño; en las de curar o potenciar, multiplica esos efectos.
+- Se cargan en el backoffice como habilidades de tipo "ulti" con la clase en "Clase requerida" (migración 011).
+
+| Clase | Ulti | Qué hace |
+|-------|------|----------|
+| Escudero | Muralla del Yunque | Escudo enorme y guardia |
+| Aprendiz | Lluvia de Astros | 3 golpes de magia |
+| Ratero | Mil Cortes | 5 cortes certeros |
+| Caballero | Juicio del Baluarte | Golpe fuerte + debilita |
+| Templario | Sello Sagrado | Cura, purifica y escudo |
+| Mercenario | Golpe a Sueldo | Crítico seguro + más oro |
+| Mago de batalla | Filo Astral | Golpe híbrido fuerza y magia |
+| Hechicero | Meteoro Arcano | Gran daño mágico + quemadura |
+| Ilusionista | Mil Espejos | Evasión + contraataque |
+| Duelista | Danza de Acero | 4 estocadas certeras |
+| Asesino | Sentencia | Ejecuta enemigos heridos |
+| Brujo sombrío | Pacto Sombrío | Roba vida y maldice |
+| Paladín del Yunque | Martillo del Yunque Eterno | Golpe enorme + aturde |
+| Maestro de Esgrima | Estocada Perfecta | Crítico seguro que perfora |
+| Espadachín Arcano | Runa Final | Híbrido + quemadura |
+| Archimago | Supernova | El golpe mágico más fuerte |
+| Cruzado del Astro | Estrella Guardiana | Cura total, regeneración y escudo |
+| Nigromante | Legión de la Quiebra | 3 golpes que roban vida y maná |
+| Sombra Silente | Muerte Silenciosa | Ejecución certera |
+| Cazarrecompensas | Cobro Final | Marca + mucho oro |
+| Maestro de Espejos | Reflejo Infinito | Espinas, contraataque y evasión |
+| Héroe | Excalibur | La espada de luz (ver arriba) |
 
 ## Equilibrio
 
@@ -86,4 +135,5 @@ Raíz Baja → Bosque Susurrante → Pantano Lodazal. Ilse, que no duerme desde 
 | archivo_astro, barrios_niebla | Acto II, parte 2 |
 | ciudadela_altalinaje | Acto III |
 | battle, boss, final_boss | Combates (el de Varek retoma la melodía del título) |
+| heroe | Cuando despertás como Héroe en la pelea con Varek |
 | victory, defeat, ending | Fanfarrias y final verdadero (el tema del título en mayor) |

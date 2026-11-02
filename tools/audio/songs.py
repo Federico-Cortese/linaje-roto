@@ -361,6 +361,34 @@ def song_ending():
     s.add("drums", [(bars(b), 1, "m", 0.4) for b in (0, 8, 16)] + [(bars(16), 1, "c", 0.4)], vol=0.7, echo=0.3)
     return s
 
+# ------------------------------------------------------------------ el Héroe despierta: el tema del título, heroico
+def song_heroe():
+    s = Song(150, bars(34))
+    intro = ["E", "B"]
+    A = ["E", "A", "C#m", "B", "E", "A", "F#m", "E"]
+    B = ["C#m", "B", "A", "E", "F#m", "B", "E", "B7"]
+    form = intro + A + B + A + B
+    melA = ("E5:1.5 F#5:.5 G#5:1 B5:1  A5:1.5 G#5:.5 E5:2  C#5:1 E5:1 G#5:1.5 F#5:.5  F#5:3 D#5:1  "
+            "E5:1.5 F#5:.5 G#5:1 A5:1  B5:1.5 A5:.5 G#5:1 E5:1  A5:1 G#5:.5 F#5:.5 D#5:1 F#5:1  E5:4")
+    melB = ("C#6:1 B5:.5 A5:.5 G#5:2  F#5:1 B5:1 D#6:2  C#6:1.5 B5:.5 A5:1 E5:1  G#5:3 r:1  "
+            "A5:1 C#6:1 F#6:1.5 E6:.5  D#6:1 B5:1 F#5:2  E6:1.5 D#6:.5 B5:1 G#5:1  F#5:2 D#6:2")
+    s.add("brass", mel(melA, 2, vel=0.85, transpose=-12) + mel(melA, 18, vel=0.85), vol=1.0, pan=0.1, echo=0.35)
+    s.add("flute", mel(melA, 2, vel=0.6) + mel(melB, 10, vel=0.6) + mel(melB, 26, vel=0.6), vol=0.7, pan=0.3, echo=0.4)
+    s.add("strings", mel(melB, 10, vel=0.7, transpose=-12) + mel(melB, 26, vel=0.7, transpose=-12), vol=1.0, pan=-0.1, echo=0.35)
+    s.add("choir", pad(form, vel=0.45, octave=1), vol=0.8, pan=-0.2, echo=0.5)
+    s.add("strings", stabs(form, [0.5, 1.5, 2.5, 3.5], vel=0.3, dur=0.25), vol=0.5, pan=0.4, echo=0.2)
+    s.add("bass", bass_line(form, [(i * 0.5, 0.45, "R" if i % 2 == 0 else "5") for i in range(8)], vel=0.75), vol=0.85)
+    s.add("bell", [(bars(b), 2, n, 0.35) for b, n in [(2, 88), (10, 85), (18, 88), (26, 85)]], vol=0.6, pan=0.5, echo=0.6)
+    pat = {"k": "x.....x.x.......", "s": "....x.......x...", "h": "x.x.x.x.x.x.x.x."}
+    ev = [(bars(0) + i * 0.5, 0.1, "m", 0.4 + i * 0.05) for i in range(8)] + [(bars(1), 1, "M", 0.8), (bars(1), 1, "c", 0.6)]
+    for b in range(2, 34):
+        ev += drums(pat, 1, start=bars(b), vel=0.75)
+        if b % 2 == 0:
+            ev.append((bars(b), 1, "m", 0.6))
+    ev += [(bars(b), 1, "c", 0.6) for b in (2, 10, 18, 26)]
+    s.add("drums", ev, vol=0.85, echo=0.2)
+    return s, bars(2)
+
 SONGS = {
     "title": (song_title, True), "intro": (song_intro, True), "raiz_baja": (song_town, True),
     "bosque_susurrante": (song_forest, True), "pantano_lodazal": (song_swamp, True),
@@ -369,6 +397,7 @@ SONGS = {
     "paso_del_cuervo": (song_paso, True), "minas_hierroviejo": (song_mines, True),
     "archivo_astro": (song_archivo, True), "barrios_niebla": (song_barrios, True),
     "ciudadela_altalinaje": (song_ciudadela, True), "final_boss": (song_final_boss, True), "ending": (song_ending, True),
+    "heroe": (song_heroe, True),
 }
 
 def build(names=None):

@@ -3,16 +3,24 @@
 [ext_resource type="Script" path="res://scripts/battle.gd" id="1_t81kl"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/bg_forest.png" id="2_d2ft2"]
 [ext_resource type="SpriteFrames" path="res://assets/art/battle/player_battle_sword_frames.tres" id="3_85hy3"]
+[ext_resource type="SpriteFrames" path="res://assets/art/fx/hero_aura_frames.tres" id="3_ypw3g"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/portrait.png" id="4_42a6d"]
 [ext_resource type="Script" path="res://scripts/combat/BattleFX.gd" id="4_nbo3i"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_item_menu.tscn" id="6_42a6d"]
 [ext_resource type="Script" path="res://scripts/ui/BattleItemMenu.gd" id="7_85hy3"]
 [ext_resource type="Script" path="res://scripts/ui/ExpandableSkillButton.gd" id="7_expbtn"]
+[ext_resource type="SpriteFrames" path="res://assets/art/characters/moco_frames.tres" id="10_txmw6"]
+[ext_resource type="Texture2D" path="res://assets/art/fx/excalibur.png" id="11_v3dvn"]
 
-[sub_resource type="SpriteFrames" id="SpriteFrames_1gep8"]
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ypw3g"]
+blend_mode = 1
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_txmw6"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_t81kl"]
 bg_color = Color(1, 0, 0, 1)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_v3dvn"]
 
 [node name="Battle" type="Node2D" unique_id=177879652]
 script = ExtResource("1_t81kl")
@@ -22,9 +30,26 @@ position = Vector2(640, 360)
 scale = Vector2(4, 4)
 texture = ExtResource("2_d2ft2")
 
+[node name="CinemaOverlay" type="ColorRect" parent="." unique_id=1809192691]
+offset_left = -400.0
+offset_top = -400.0
+offset_right = 1680.0
+offset_bottom = 1120.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
 [node name="PlayerMarker" type="Marker2D" parent="." unique_id=569433183]
 position = Vector2(330, 520)
 scale = Vector2(4, 4)
+
+[node name="HeroAura" type="AnimatedSprite2D" parent="PlayerMarker" unique_id=1932561612]
+visible = false
+show_behind_parent = true
+material = SubResource("CanvasItemMaterial_ypw3g")
+scale = Vector2(1.3, 1.3)
+sprite_frames = ExtResource("3_ypw3g")
+animation = &"idle"
+offset = Vector2(0, -14)
 
 [node name="PlayerSprite" type="AnimatedSprite2D" parent="PlayerMarker" unique_id=2062225832]
 sprite_frames = ExtResource("3_85hy3")
@@ -36,7 +61,7 @@ position = Vector2(900, 520)
 scale = Vector2(4, 4)
 
 [node name="EnemySprite" type="AnimatedSprite2D" parent="EnemyMarker" unique_id=187646806]
-sprite_frames = SubResource("SpriteFrames_1gep8")
+sprite_frames = SubResource("SpriteFrames_txmw6")
 
 [node name="EnemyHealthBar" type="ProgressBar" parent="EnemyMarker" unique_id=1926283513]
 offset_left = -16.0
@@ -212,6 +237,12 @@ theme_type_variation = &"BtnItem"
 theme_override_font_sizes/font_size = 22
 text = "Objetos"
 
+[node name="BtnUlti" type="Button" parent="UILayer/ActionRing" unique_id=1775831171]
+layout_mode = 0
+theme_type_variation = &"BtnGold"
+theme_override_font_sizes/font_size = 22
+text = "Ulti"
+
 [node name="ItemMenu" type="PanelContainer" parent="UILayer" unique_id=1805466273 instance=ExtResource("6_42a6d")]
 anchors_preset = 5
 anchor_left = 0.5
@@ -246,5 +277,27 @@ theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 6
 autowrap_mode = 3
 
+[node name="FlashOverlay" type="ColorRect" parent="UILayer" unique_id=1836185629]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=950328362]
 position = Vector2(642, 359)
+
+[node name="MocoSprite" type="AnimatedSprite2D" parent="." unique_id=1485108109]
+visible = false
+position = Vector2(230, 540)
+scale = Vector2(4, 4)
+sprite_frames = ExtResource("10_txmw6")
+animation = &"idle"
+
+[node name="Excalibur" type="Sprite2D" parent="." unique_id=2099095428]
+visible = false
+z_index = 6
+material = SubResource("CanvasItemMaterial_v3dvn")
+texture = ExtResource("11_v3dvn")
+centered = false
+offset = Vector2(-14, -128)

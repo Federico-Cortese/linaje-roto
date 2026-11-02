@@ -44,6 +44,11 @@
   "loop": true,
   "loop_offset": 2.8571
  },
+ "heroe": {
+  "length": 54.4,
+  "loop": true,
+  "loop_offset": 3.2
+ },
  "intro": {
   "length": 53.33,
   "loop": true,

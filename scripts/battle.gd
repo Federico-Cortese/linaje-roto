@@ -25,6 +25,12 @@ extends Node2D
 @onready var player_marker: Node2D = $PlayerMarker
 @onready var enemy_marker: Node2D = $EnemyMarker
 @onready var background: Sprite2D = $BattleBackground
+@onready var btn_ulti: Button = $UILayer/ActionRing/BtnUlti
+@onready var hero_aura: AnimatedSprite2D = $PlayerMarker/HeroAura
+@onready var moco_sprite: AnimatedSprite2D = $MocoSprite
+@onready var excalibur: Sprite2D = $Excalibur
+@onready var cinema_overlay: ColorRect = $CinemaOverlay
+@onready var flash_overlay: ColorRect = $UILayer/FlashOverlay
 
 # Valores de respaldo si el catálogo de habilidades no llegó del servidor
 const FALLBACK_BASIC_TP: int = 10
@@ -34,7 +40,6 @@ const RING_RADIUS := Vector2(210, 130)
 const RING_BUTTON_SIZE := Vector2(150, 60)
 
 # El Héroe despierta cuando la vida baja de este porcentaje frente al jefe final
-const HERO_AWAKEN_HP_RATIO: float = 0.3
 # Veneno que aplican los enemigos con poison_attack
 const ENEMY_POISON_TURNS: int = 3
 const DEFENSE_SCALE: float = 60.0
@@ -71,6 +76,11 @@ var player_effects: Array[Dictionary] = []  # mejoras tuyas (fuerza, escudo...) 
 # Último golpe con botín (si mata, da más oro)
 var pending_loot_bonus: int = 0
 var hero_awakened: bool = false
+# Ultis: multiplicador que se aplica mientras se resuelve la ulti (1 = normal)
+var ulti_mult: float = 1.0
+# Varek contra el Héroe: solo Excalibur con 200 PT puede terminarlo
+var varek_heroic: bool = false
+var excalibur_kill: bool = false
 
 func _ready() -> void:
 	_setup_visuals()
@@ -91,8 +101,14 @@ func _ready() -> void:
 	item_menu.item_chosen.connect(_on_item_chosen)
 	item_menu.cancelled.connect(_on_item_menu_cancelled)
 	btn_flee.pressed.connect(_on_flee_pressed)
+	btn_ulti.pressed.connect(_on_ulti_pressed)
 
 	_layout_ring.call_deferred()
+	# Si llegás a Varek siendo Marginado, empieza la cinemática del Héroe
+	if current_enemy and current_enemy.is_final_boss and CharacterStats.can_awaken_hero():
+		_hero_intro.call_deferred()
+	elif CharacterStats.current_class_id == "heroe" and current_enemy and current_enemy.is_final_boss:
+		varek_heroic = true
 
 	# Botones expandibles de Técnicas y Magias
 	for btn in [btn_techniques, btn_magic]:
@@ -133,6 +149,8 @@ func _setup_visuals() -> void:
 		elif scaling.begins_with("mag") or scaling.begins_with("int") or scaling.begins_with("men"):
 			scaling = "magia"
 	player_sprite.sprite_frames = load(WEAPON_FRAMES.get(scaling, WEAPON_FRAMES["fuerza"]))
+	if CharacterStats.current_class_id == "heroe":
+		_become_hero_visuals()
 	var zone := EncounterManager.current_zone_id
 	if current_enemy_zone() != "":
 		zone = current_enemy_zone()
@@ -228,11 +246,12 @@ func _layout_ring() -> void:
 	var hud_card := get_node_or_null("UILayer/PlayerHUD/HUDCard") as Control
 	var hud_rect := hud_card.get_global_rect().grow(10) if hud_card else Rect2()
 	var layout := [
-		[btn_techniques, -126.0],
-		[btn_magic, -54.0],
-		[btn_attack, 18.0],
-		[btn_flee, 90.0],
-		[btn_item, 162.0],
+		[btn_techniques, -140.0],
+		[btn_magic, -84.0],
+		[btn_ulti, -28.0],
+		[btn_attack, 28.0],
+		[btn_flee, 84.0],
+		[btn_item, 140.0],
 	]
 	for entry in layout:
 		var btn: Button = entry[0]
@@ -253,6 +272,7 @@ func update_hud(animate: bool = true) -> void:
 	_set_bar_text(health_bar, "Vida", CharacterStats.current_hp)
 	_set_bar_text(mana_bar, "Maná", CharacterStats.current_mp)
 	_set_bar_text(tp_bar, "PT", CharacterStats.current_tp)
+	_refresh_ulti_button()
 	if animate:
 		_animate_bar(health_bar, CharacterStats.current_hp)
 		_animate_bar(mana_bar, CharacterStats.current_mp)
@@ -264,6 +284,17 @@ func update_hud(animate: bool = true) -> void:
 
 func set_menu_enabled(is_enabled: bool) -> void:
 	ring_menu.visible = is_enabled
+	_refresh_ulti_button()
+
+# El botón Ulti se activa con 100 PT o más y muestra cuánto pega de más
+func _refresh_ulti_button() -> void:
+	if btn_ulti == null:
+		return
+	var ulti := CharacterStats.get_class_ulti()
+	btn_ulti.visible = not ulti.is_empty()
+	var ready := CharacterStats.current_tp >= CharacterStats.ULTI_MIN_TP
+	btn_ulti.disabled = not ready
+	btn_ulti.text = "Ulti x%.2f" % CharacterStats.get_ulti_multiplier() if ready else "Ulti (100 PT)"
 
 # --- EFECTOS ACTIVOS ---
 func _effect_total(list: Array[Dictionary], type: String) -> int:
@@ -374,7 +405,7 @@ func _process_attack(raw_damage: int, target_evasion: float, target_defense: int
 
 func _on_attack_pressed() -> void:
 	set_menu_enabled(false)
-	var basic: Dictionary = DataManager.get_skill(CharacterStats.equipped_skills.get("basic", ""))
+	var basic: Dictionary = CharacterStats.get_basic_skill()
 	if basic.is_empty():
 		_fallback_basic_attack()
 	else:
@@ -404,18 +435,23 @@ func _pay_skill_cost(skill: Dictionary) -> bool:
 	return true
 
 func _use_skill(skill: Dictionary) -> void:
-	if not _pay_skill_cost(skill):
+	var is_ulti: bool = str(skill.get("skill_type", "")) == "ulti"
+	if not is_ulti and not _pay_skill_cost(skill):
 		set_menu_enabled(true)
 		return
 
 	set_menu_enabled(false)
-	_log(str(skill.get("name", "")))
+	_log(str(skill.get("name", "")) + ("  ·  x%.2f" % ulti_mult if is_ulti else ""))
 	var category := CharacterStats.get_skill_category(skill)
-	var is_magic: bool = skill.get("skill_type", "") == "magia"
+	var is_magic: bool = skill.get("skill_type", "") == "magia" or str(skill.get("scaling_stat", "")) == "magia" and is_ulti
 	_play_player("attack" if category == "ofensiva" and not is_magic else "cast")
+	if is_ulti:
+		await _ulti_intro(skill)
 	match category:
 		"ofensiva":
-			if is_magic:
+			if is_ulti and str(skill.get("id", "")) == "ulti_excalibur":
+				await _apply_damage_skill(skill)
+			elif is_magic:
 				AudioManager.play_sfx("fire_cast" if _magic_fx(skill, "orb") == "orb_fire" else "magic_cast")
 				await get_tree().create_timer(0.15).timeout
 				await fx.projectile(_magic_fx(skill, "orb"), _player_center() + Vector2(40, -10), _enemy_center())
@@ -428,7 +464,9 @@ func _use_skill(skill: Dictionary) -> void:
 		_:
 			_apply_self_skill(skill)
 
-	CharacterStats.register_skill_use(skill)
+	if not is_ulti:
+		CharacterStats.register_skill_use(skill)
+	ulti_mult = 1.0
 	_refresh_status_labels()
 	update_hud(true)
 	_check_enemy_death()
@@ -467,7 +505,7 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		var raw := float(CharacterStats.get_skill_damage(skill))
 		if mods.has("hibrido"):
 			raw += CharacterStats.get_stat_value("magia") * 1.5 * mods["hibrido"] / 100.0
-		raw *= _damage_multiplier(is_magic) * (1.0 + tp_bonus)
+		raw *= _damage_multiplier(is_magic) * (1.0 + tp_bonus) * ulti_mult
 		if mods.has("ejecucion") and current_enemy and enemy_current_hp < current_enemy.max_hp * CharacterStats.EXECUTE_HP_RATIO:
 			raw *= 1.0 + mods["ejecucion"] / 100.0
 		# Resistencia física de algunos enemigos
@@ -513,6 +551,11 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		if enemy_current_hp <= 0:
 			break
 
+	# Excalibur con 200 PT contra Varek: no hay escudo que la detenga
+	if excalibur_kill:
+		landed = maxi(landed, 1)
+		total += enemy_current_hp
+		enemy_current_hp = 0
 	_animate_bar(enemy_health_bar, enemy_current_hp)
 	if landed == 0:
 		pending_loot_bonus = 0
@@ -543,7 +586,7 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 	for e in effects:
 		var type: String = e["type"]
 		var target: String = CharacterStats.EFFECTS[type]["target"]
-		var amount := CharacterStats.get_effect_amount(skill, e)
+		var amount := int(CharacterStats.get_effect_amount(skill, e) * ulti_mult)
 		var turns := maxi(1, int(e.get("turns", 1)))
 		match target:
 			"enemy":
@@ -666,11 +709,16 @@ func _on_branch_leveled_up(branch: String, new_level: int) -> void:
 	print("¡La rama %s subió a nivel %d!" % [branch, new_level])
 
 # --- FLUJO DEL COMBATE ---
+## ¿Cayó el enemigo? Contra el Héroe, Varek aguanta con 1 de vida hasta Excalibur con 200 PT.
+func _is_enemy_down() -> bool:
+	if varek_heroic and not excalibur_kill and enemy_current_hp <= 0:
+		enemy_current_hp = 1
+		_animate_bar(enemy_health_bar, enemy_current_hp)
+		_log("El escudo del Cáliz protege a Varek. Solo Excalibur con 200 PT puede terminarlo.")
+	return enemy_current_hp <= 0
+
 func _check_enemy_death() -> void:
-	# Contra el jefe final, el Héroe despierta cuando Varek queda a la mitad de vida
-	if current_enemy and current_enemy.is_final_boss and enemy_current_hp > 0 and enemy_current_hp <= current_enemy.max_hp * 0.5:
-		await _awaken_hero()
-	if enemy_current_hp <= 0:
+	if _is_enemy_down():
 		await _victory()
 	else:
 		await get_tree().create_timer(0.8).timeout
@@ -678,9 +726,6 @@ func _check_enemy_death() -> void:
 
 func _victory() -> void:
 	set_menu_enabled(false)
-	# Si lo venciste de un golpe desde más de la mitad, el despertar llega igual (para el final verdadero)
-	if current_enemy and current_enemy.is_final_boss:
-		await _awaken_hero()
 	await get_tree().create_timer(0.4).timeout
 	AudioManager.play_sfx("enemy_die")
 	var fade := create_tween()
@@ -797,7 +842,7 @@ func _on_flee_pressed() -> void:
 
 func _enemy_turn() -> void:
 	_tick_enemy_dots()
-	if enemy_current_hp <= 0:
+	if _is_enemy_down():
 		await _victory()
 		return
 
@@ -816,11 +861,10 @@ func _enemy_turn() -> void:
 	_tick_enemy_durations()
 
 	# Espinas o contraataque lo pueden haber matado
-	if enemy_current_hp <= 0:
+	if _is_enemy_down():
 		await _victory()
 		return
 
-	await _check_hero_awakening()
 	if CharacterStats.current_hp <= 0:
 		_log("Caíste en combate...")
 		AudioManager.play_music("defeat", 0.5)
@@ -904,41 +948,193 @@ func _enemy_attack_once() -> void:
 	_refresh_status_labels()
 	update_hud(true)
 
-# El Héroe despierta frente al jefe final si llegaste sin cambiar nunca de clase:
-# cuando tu vida baja del 30% o cuando Varek queda a la mitad (lo que pase primero).
-func _check_hero_awakening() -> void:
-	if hero_awakened or current_enemy == null or not current_enemy.is_final_boss:
+# ======================================================================
+# ULTIS
+# ======================================================================
+func _on_ulti_pressed() -> void:
+	var ulti := CharacterStats.get_class_ulti()
+	if ulti.is_empty() or CharacterStats.current_tp < CharacterStats.ULTI_MIN_TP:
+		AudioManager.play_sfx("ui_error")
 		return
-	if CharacterStats.current_hp > CharacterStats.get_max_hp() * HERO_AWAKEN_HP_RATIO:
-		return
-	await _awaken_hero()
+	var tp := CharacterStats.current_tp
+	ulti_mult = CharacterStats.get_ulti_multiplier(tp)
+	# Excalibur con la barra llena contra Varek: el golpe que termina todo
+	excalibur_kill = varek_heroic and str(ulti.get("id", "")) == "ulti_excalibur" and tp >= CharacterStats.MAX_TP
+	CharacterStats.consume_tp(tp)
+	update_hud(true)
+	_use_skill(ulti)
 
-func _awaken_hero() -> void:
-	if hero_awakened or current_enemy == null or not current_enemy.is_final_boss:
+# Presentación de la ulti: Excalibur tiene su cinemática; las demás, un destello y temblor
+func _ulti_intro(skill: Dictionary) -> void:
+	if str(skill.get("id", "")) == "ulti_excalibur":
+		await _excalibur_cinematic(excalibur_kill or ulti_mult >= 1.5)
 		return
-	if not CharacterStats.awaken_hero():
-		return
-	hero_awakened = true
+	AudioManager.play_sfx("ulti")
+	await _fade(cinema_overlay, 0.45, 0.2)
+	fx.play("buff", _player_center())
+	_flash_sprite(player_sprite, Color.GOLD)
+	await get_tree().create_timer(0.35).timeout
+	await _flash()
+	fx.shake(14.0, 0.35)
+	await _fade(cinema_overlay, 0.0, 0.25)
+
+func _fade(rect: ColorRect, alpha: float, time: float) -> void:
+	var t := create_tween()
+	t.tween_property(rect, "color:a", alpha, time)
+	await t.finished
+
+func _flash(time: float = 0.12) -> void:
+	await _fade(flash_overlay, 0.9, time * 0.4)
+	await _fade(flash_overlay, 0.0, time)
+
+## Excalibur: el héroe alza la espada, se vuelve de luz y crece hasta el cielo.
+## La versión completa (200 PT) es la cinemática del final; si no, una más corta.
+func _excalibur_cinematic(full: bool) -> void:
+	var grow := 4.2 if full else 2.4
+	AudioManager.play_sfx("excalibur_charge")
+	await _fade(cinema_overlay, 0.6 if full else 0.35, 0.4)
+	_play_player("cast")
+	if full:
+		_log("El héroe alza la espada al cielo...")
+	excalibur.visible = true
+	excalibur.rotation = 0.0
+	excalibur.scale = Vector2(0.6, 0.6)
+	excalibur.modulate = Color(1, 1, 1, 0)
+	excalibur.position = player_marker.position + Vector2(14, -70)
+	var t := create_tween()
+	t.tween_property(excalibur, "modulate", Color(1.15, 1.1, 1.0, 1), 0.4)
+	t.parallel().tween_property(excalibur, "scale", Vector2(1, 1), 0.4)
+	await t.finished
+	if full:
+		_log("¡EXCALIBUR!")
+		for i in 4:
+			fx.play("buff", _player_center() + Vector2(randf_range(-40, 40), randf_range(-80, 0)))
+			await get_tree().create_timer(0.12).timeout
+	# crece hasta el cielo
+	t = create_tween().set_parallel(true)
+	t.tween_property(excalibur, "scale", Vector2(grow, grow), 1.4 if full else 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(excalibur, "modulate", Color(1.35, 1.3, 1.1, 1), 1.4 if full else 0.6)
+	var shake_time := 1.4 if full else 0.6
+	fx.shake(6.0, shake_time)
+	await t.finished
+	if full:
+		await get_tree().create_timer(0.4).timeout
+	# cae sobre el enemigo
+	AudioManager.play_sfx("excalibur_slash")
+	t = create_tween()
+	t.tween_property(excalibur, "rotation", deg_to_rad(80), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await t.finished
+	await _flash(0.35 if full else 0.15)
+	fx.shake(30.0 if full else 16.0, 0.6 if full else 0.3)
+	for i in (6 if full else 2):
+		fx.play("slash", _enemy_center() + Vector2(randf_range(-30, 30), randf_range(-40, 20)))
+	t = create_tween()
+	t.tween_property(excalibur, "modulate:a", 0.0, 0.4)
+	await t.finished
+	excalibur.visible = false
+	await _fade(cinema_overlay, 0.0, 0.4)
+
+# ======================================================================
+# EL HÉROE: cinemática al empezar la pelea con Varek siendo Marginado
+# ======================================================================
+const HERO_INTRO_VAREK: Array = [
+	["Duque Varek", "Un Marginado. Sin línea, sin apellido, sin nada. ¿Esto es lo que me manda el destino?"],
+	["Duque Varek", "Te voy a enseñar lo que es el poder de verdad. Uno solo de mis golpes."],
+]
+const HERO_INTRO_MOCO: Array = [
+	["Moco", "Ey... ey. No te duermas ahora. Mirame."],
+	["Moco", "En todo el viaje pudiste elegir. El Yunque, el Astro, la Niebla. Cualquiera te hubiera hecho más fuerte."],
+	["Moco", "Y nunca elegiste. Seguiste siendo vos. Nunca usaste el poder de las ramas para ser otro."],
+	["Moco", "Un linaje roto, igual que el Cáliz. Igual que yo, que nunca fui lo bastante gelatina para mi reino."],
+	["Moco", "¿Sabés qué aprendí con vos? Lo roto también puede unir. Demostraste que sos digno."],
+	["Moco", "Así que te presto lo único que tengo. Yo mismo. No me lo devuelvas, eh. Bueno, sí. Pero después."],
+]
+const HERO_INTRO_AFTER: Array = [
+	["Duque Varek", "¿Qué... qué es esa luz? ¿Un slime? ¿Ese es tu poder?"],
+	["Moco", "(desde adentro) No soy el poder, Duque. Soy la confianza. El poder siempre fue suyo."],
+	["Moco", "(desde adentro) Llená la barra de PT hasta 200 y mostrale Excalibur."],
+]
+
+func _hero_intro() -> void:
 	set_menu_enabled(false)
-	for line in HERO_AWAKEN_LINES:
-		_log(line)
-		await get_tree().create_timer(2.2).timeout
+	await get_tree().create_timer(0.6).timeout
+	await Dialog.say_lines(HERO_INTRO_VAREK)
+	# un solo golpe
+	AudioManager.play_sfx("swing")
+	await fx.lunge(enemy_marker, Vector2.LEFT, 160.0)
+	AudioManager.play_sfx("hit_crit")
+	fx.play("hit", _player_center())
+	fx.shake(28.0, 0.6)
+	await _flash(0.2)
+	CharacterStats.current_hp = 0
+	CharacterStats.stats_changed.emit()
+	update_hud(true)
+	fx.number(_player_center() + Vector2(0, -70), "9999", Color(1, 0.3, 0.3), true)
+	_log("Varek te derriba de un solo golpe...")
+	_play_player("hurt")
+	var fall := create_tween()
+	fall.tween_property(player_sprite, "rotation", deg_to_rad(-80), 0.35)
+	fall.parallel().tween_property(player_sprite, "modulate", Color(0.5, 0.5, 0.55), 0.35)
+	AudioManager.stop_music(1.5)
+	await _fade(cinema_overlay, 0.75, 1.2)
+	# Moco aparece al lado
+	moco_sprite.visible = true
+	moco_sprite.play("idle")
+	moco_sprite.position = player_marker.position + Vector2(-40, -170)  # flota arriba, que se vea sobre el diálogo
+	moco_sprite.modulate = Color(1, 1, 1, 0)
+	var t := create_tween()
+	t.tween_property(moco_sprite, "modulate:a", 1.0, 0.6)
+	var bob := create_tween().set_loops()
+	bob.tween_property(moco_sprite, "position:y", moco_sprite.position.y - 8, 0.7).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(moco_sprite, "position:y", moco_sprite.position.y, 0.7).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	await Dialog.say_lines(HERO_INTRO_MOCO)
+	bob.kill()
+	# Moco se vuelve luz y entra en vos
+	AudioManager.play_sfx("awakening")
+	t = create_tween()
+	t.tween_property(moco_sprite, "modulate", Color(2.5, 2.4, 1.6, 1), 0.8)
+	t.parallel().tween_property(moco_sprite, "scale", Vector2(5, 5), 0.8)
+	await t.finished
+	t = create_tween()
+	t.tween_property(moco_sprite, "position", player_marker.position + Vector2(0, -40), 0.6).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(moco_sprite, "scale", Vector2(1, 1), 0.6)
+	await t.finished
+	moco_sprite.visible = false
+	await _fade(flash_overlay, 1.0, 0.25)
+	CharacterStats.awaken_hero()
+	hero_awakened = true
+	varek_heroic = true
+	_become_hero_visuals()
+	player_sprite.rotation = 0.0
+	player_sprite.modulate = Color.WHITE
 	health_bar.max_value = CharacterStats.get_max_hp()
 	mana_bar.max_value = CharacterStats.get_max_mp()
-	_log("Tu linaje roto despierta... ¡Ahora sos el Héroe!")
-	AudioManager.play_sfx("fragment")
-	fx.play("buff", _player_center())
-	fx.shake(14.0, 0.5)
-	_flash_sprite(player_sprite, Color.GOLD)
+	CharacterStats.current_hp = CharacterStats.get_max_hp()
+	CharacterStats.current_mp = CharacterStats.get_max_mp()
+	CharacterStats.stats_changed.emit()
 	update_hud(true)
-	await get_tree().create_timer(2.0).timeout
+	AudioManager.play_music("heroe", 0.5)
+	await _fade(flash_overlay, 0.0, 1.2)
+	await _fade(cinema_overlay, 0.0, 0.6)
+	fx.play("buff", _player_center())
+	fx.shake(10.0, 0.4)
+	_log("¡Tu linaje roto despierta! Ahora sos el Héroe.")
+	await get_tree().create_timer(1.2).timeout
+	await Dialog.say_lines(HERO_INTRO_AFTER)
+	_log("Varek solo caerá ante Excalibur con 200 PT. Tus habilidades de Héroe llenan la barra rápido.")
 	get_tree().call_group("player", "save_to_server")
+	set_menu_enabled(true)
 
-const HERO_AWAKEN_LINES: Array[String] = [
-	"Varek: ¿Qué es esa luz? Vos no tenés línea... no elegiste ninguna...",
-	"Los fragmentos que llevás empiezan a brillar. Los cinco. A la vez.",
-	"Moco: ¡No eligió ninguna porque las tiene todas, bobo! Bueno, eso creo. ¡Dale!",
-]
+# Armadura blanca brillante y aura de luz
+func _become_hero_visuals() -> void:
+	player_sprite.sprite_frames = load("res://assets/art/battle/player_battle_heroe_frames.tres")
+	player_sprite.play("idle")
+	hero_aura.visible = true
+	hero_aura.play("idle")
+	var pulse := create_tween().set_loops()
+	pulse.tween_property(hero_aura, "modulate:a", 0.7, 0.8).set_trans(Tween.TRANS_SINE)
+	pulse.tween_property(hero_aura, "modulate:a", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 
 func _enemy_name() -> String:
 	return current_enemy.name if current_enemy else "El enemigo"

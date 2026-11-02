@@ -148,6 +148,10 @@ func _get_equipped_skills() -> Array[Dictionary]:
 		var skill: Dictionary = DataManager.get_skill(CharacterStats.equipped_skills.get(slot, ""))
 		if not skill.is_empty():
 			result.append(skill)
+	# La clase puede sumar una habilidad propia como quinta opción (el Héroe)
+	var extra: Dictionary = CharacterStats.get_class_extra_skill(skill_type)
+	if not extra.is_empty():
+		result.append(extra)
 	return result
 
 func _resource_text() -> String:

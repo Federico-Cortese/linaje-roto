@@ -14,6 +14,11 @@ signal enemy_mastered(enemy_id: String)
 
 # --- PUNTOS DE TÉCNICA (PT) ---
 const MAX_TP: int = 200
+# Ultis: se usan con 100 PT o más y gastan todos los PT. Con 200 PT son x1,5.
+const ULTI_MIN_TP: int = 100
+const ULTI_MAX_BONUS: float = 0.5
+# Las habilidades del Héroe toman el 60% de la suma de fuerza, magia y agilidad
+const HERO_ALL_STATS_FACTOR: float = 0.6
 
 # --- PROGRESIÓN DE HABILIDADES Y RAMAS ---
 # Usos necesarios para subir una habilidad de nivel (el contador vuelve a 0 al subir):
@@ -193,7 +198,7 @@ func _equip_sum(field: String) -> int:
 # Arma de la misma estadística: completo. De otra: la mitad. Mano izquierda: la mitad de eso.
 # scaling "" = ataque básico/genérico (no penaliza por estadística).
 func get_weapon_attack(scaling: String) -> int:
-	var wanted := _normalize_stat(scaling)
+	var wanted := "" if scaling == "todas" else _normalize_stat(scaling)
 	var total := 0.0
 	for slot in ["main_hand", "off_hand"]:
 		var item := get_equipped_item(slot)
@@ -479,6 +484,9 @@ func evolve_to(class_id: String) -> bool:
 # Valor total (base + equipo) de una estadística
 func get_stat_value(stat_name: String) -> int:
 	match stat_name:
+		"todas":
+			# Las habilidades del Héroe escalan con todo: fuerza, magia y agilidad
+			return int((get_total_strength() + get_total_magic() + get_total_agility()) * HERO_ALL_STATS_FACTOR)
 		"fuerza":
 			return get_total_strength()
 		"magia", "mente":
@@ -833,6 +841,35 @@ func add_fragment(fragment_id: String) -> bool:
 
 # --- DESPERTAR DEL HÉROE ---
 # El Héroe despierta en la pelea contra el jefe final si nunca cambiaste de clase.
+# --- ULTIS ---
+## La ulti de tu clase actual ({} si no tiene: el Marginado no tiene)
+func get_class_ulti() -> Dictionary:
+	for skill in DataManager.skills.values():
+		if str(skill.get("skill_type", "")) == "ulti" and str(skill.get("required_class_id", "")) == current_class_id:
+			return skill
+	return {}
+
+## Multiplicador de la ulti según los PT que tengas: 100 PT = x1, 200 PT = x1,5
+func get_ulti_multiplier(tp: int = -1) -> float:
+	var points := current_tp if tp < 0 else tp
+	return 1.0 + ULTI_MAX_BONUS * clampf((points - ULTI_MIN_TP) / float(MAX_TP - ULTI_MIN_TP), 0.0, 1.0)
+
+## Habilidades propias de la clase actual que se suman como quinta opción (por ahora, las del Héroe)
+func get_class_extra_skill(skill_type: String) -> Dictionary:
+	if current_class_id != "heroe":
+		return {}
+	for skill in DataManager.skills.values():
+		if str(skill.get("required_class_id", "")) == "heroe" and str(skill.get("skill_type", "")) == skill_type:
+			return skill
+	return {}
+
+## El ataque básico que se usa en combate: el del Héroe reemplaza al equipado
+func get_basic_skill() -> Dictionary:
+	var hero_basic := get_class_extra_skill("basico")
+	if not hero_basic.is_empty():
+		return hero_basic
+	return DataManager.get_skill(equipped_skills.get("basic", ""))
+
 func can_awaken_hero() -> bool:
 	return current_class_id == "marginado" and not DataManager.get_class_data("heroe").is_empty()
 

@@ -169,6 +169,31 @@ def flee(): return at([(i * 0.06, noise(0.08, 400, 2000, 40) * 0.5) for i in ran
 @sfx
 def potion(): return at([(0, tone(sweep(300, 700, 0.15, 0.5), 0.15, "sine", 10) * 0.4), (0.15, heal() * 0.8)])
 
+@sfx
+def ulti():
+    """Carga de la ulti: subida con acorde."""
+    rise = tone(sweep(200, 1600, 0.6, 1.5), 0.6, "saw", 1.2) * 0.25
+    chord = sum(inst_bell(mtof(nm(n)), 0.8, 0.4) for n in ["C6", "E6", "G6"])
+    return echo(at([(0, rise), (0, noise(0.6, 1500, None, 2) * 0.15), (0.55, chord), (0.55, drum_kick(0.9))]), 0.12, 0.3)
+@sfx
+def awakening():
+    """Moco se vuelve luz: acorde mayor que crece y brilla."""
+    notes_ = ["E5", "G#5", "B5", "E6", "G#6", "B6"]
+    parts = [(i * 0.12, inst_bell(mtof(nm(n)), 2.0, 0.45)) for i, n in enumerate(notes_)]
+    pad_ = sum(inst_choir(mtof(nm(n)), 2.2, 0.6) for n in ["E4", "B4", "G#5"])
+    return echo(at(parts + [(0, pad_ * 0.8), (0, tone(sweep(300, 2400, 1.5, 1.2), 1.5, "sine", 0.8) * 0.2)]), 0.18, 0.4)
+@sfx
+def excalibur_charge():
+    swell = sum(inst_choir(mtof(nm(n)), 1.8, 0.7) for n in ["E4", "B4", "E5", "G#5"])
+    rise = tone(sweep(150, 1200, 1.8, 1.4), 1.8, "saw", 0.6) * 0.18
+    return echo(at([(0, swell * 0.7), (0, rise), (0, noise(1.8, 2000, None, 0.8) * 0.08)]), 0.2, 0.35)
+@sfx
+def excalibur_slash():
+    boom = at([(0, drum_kick(1.0) * 1.2), (0, drum_timpani(1.0) * 0.7)])
+    whoosh = noise(0.5, 400, 6000, 4) * 0.6
+    ring = sum(inst_bell(mtof(nm(n)), 1.6, 0.4) for n in ["E5", "B5", "E6"])
+    return echo(at([(0, whoosh), (0.15, boom), (0.15, drum_crash(1.0) * 0.8), (0.2, ring)]), 0.16, 0.35)
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     for name, fn in SFX.items():

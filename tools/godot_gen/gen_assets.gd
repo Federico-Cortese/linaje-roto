@@ -15,6 +15,7 @@ func _ready() -> void:
 	_strip_frames("objects/archivista_map.png", "objects/archivista_frames.tres", 2, 2.0)
 	_strip_frames("objects/selene_map.png", "objects/selene_frames.tres", 2, 2.0)
 	_strip_frames("objects/varek_map.png", "objects/varek_frames.tres", 2, 2.0)
+	_strip_frames("fx/hero_aura.png", "fx/hero_aura_frames.tres", 2, 4.0)
 	_fx_frames()
 	_battle_frames()
 	_tileset()
@@ -60,7 +61,7 @@ func _strip_frames(src: String, dst: String, count: int, fps: float) -> void:
 
 # player_battle_<arma>.png: 6 cuadros 32x28 (quieto, quieto, preparar, golpe, golpeado, magia)
 func _battle_frames() -> void:
-	for weapon in ["sword", "staff", "dagger"]:
+	for weapon in ["sword", "staff", "dagger", "heroe"]:
 		var tex: Texture2D = load(ART + "battle/player_battle_%s.png" % weapon)
 		var f := func(i): return _atlas(tex, Rect2(i * 32, 0, 32, 28))
 		var sf := SpriteFrames.new()

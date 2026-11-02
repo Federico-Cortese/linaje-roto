@@ -1,12 +1,16 @@
 """Sprites de combate: jugador de perfil con espada, enemigos del Bosque, fondos y retrato."""
 import math
 from lib import *
-from chars import SIDE, PLAYER_PAL
+from chars import SIDE, PLAYER_PAL, palette
+
+# El Héroe: armadura blanca brillante con detalles dorados
+HERO_PAL = palette(hair="brown", hair_d="brown_d", cloth="white", cloth_d="iron_l", pants="iron_l", pants_d="iron", belt="gold", boots="gold_d")
 
 def player_battle(weapon="sword"):
     """6 cuadros 32x28: quieto, quieto, preparar, golpe, golpeado, lanzar magia."""
-    base = from_ascii(SIDE, PLAYER_PAL, 16)
-    BLADE = {"sword": (P["iron_l"], P["iron_d"], 9), "dagger": (P["iron_l"], P["iron_d"], 5), "staff": (P["wood_l"], P["wood"], 13)}
+    base = from_ascii(SIDE, HERO_PAL if weapon == "heroe" else PLAYER_PAL, 16)
+    BLADE = {"sword": (P["iron_l"], P["iron_d"], 9), "dagger": (P["iron_l"], P["iron_d"], 5), "staff": (P["wood_l"], P["wood"], 13),
+             "heroe": (P["gold_l"], P["gold"], 10)}
     light, dark, length = BLADE[weapon]
 
     def draw_weapon(img, pose, dx, dy):
@@ -27,14 +31,14 @@ def player_battle(weapon="sword"):
         if pose == "rest":
             for i in range(length):
                 px(img, 17 + dx + i // 2, 16 + dy + i, light if i < length - 2 else dark)
-            hline(img, 15 + dx, 16 + dy, 5 if weapon == "sword" else 3, P["gold_d"])
+            hline(img, 15 + dx, 16 + dy, 5 if weapon in ("sword", "heroe") else 3, P["gold_d"])
         elif pose == "up":
             for i in range(length + 1):
                 px(img, 12 + dx - i // 3, 14 + dy - i, light)
                 px(img, 13 + dx - i // 3, 14 + dy - i, dark)
-            hline(img, 10 + dx, 15 + dy, 5 if weapon == "sword" else 3, P["gold_d"])
+            hline(img, 10 + dx, 15 + dy, 5 if weapon in ("sword", "heroe") else 3, P["gold_d"])
         else:
-            n = 12 if weapon == "sword" else 7
+            n = 12 if weapon in ("sword", "heroe") else 7
             for i in range(n):
                 px(img, 19 + dx + i, 16 + dy - i // 4, light)
                 px(img, 19 + dx + i, 17 + dy - i // 4, dark)
@@ -207,7 +211,7 @@ def portrait():
     return bg
 
 def build():
-    for w in ("sword", "staff", "dagger"):
+    for w in ("sword", "staff", "dagger", "heroe"):
         save(player_battle(w), f"battle/player_battle_{w}.png")
     save(slime(), "battle/enemy_slime.png")
     save(mushroom(), "battle/enemy_hongo_saltarin.png")

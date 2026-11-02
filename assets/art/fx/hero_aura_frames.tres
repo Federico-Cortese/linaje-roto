@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/fx/hero_aura.png" id="1_32fkp"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_6swje"]
+atlas = ExtResource("1_32fkp")
+region = Rect2(0, 0, 40, 40)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5hcrk"]
+atlas = ExtResource("1_32fkp")
+region = Rect2(40, 0, 40, 40)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_6swje")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5hcrk")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}]

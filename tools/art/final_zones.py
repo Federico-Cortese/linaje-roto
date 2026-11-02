@@ -543,8 +543,9 @@ def ending_true():
     ellipse(img, 160, 71, 14, 3, P["gold_l"])
     rect(img, 150, 94, 20, 4, P["gold"])
     # gente: el héroe y Moco
-    from chars import person_frames, PLAYER_PAL, make_moco
-    hero = person_frames(PLAYER_PAL)[0]
+    from chars import person_frames, palette, make_moco
+    HERO = palette(hair="brown", hair_d="brown_d", cloth="white", cloth_d="iron_l", pants="iron_l", pants_d="iron", belt="gold", boots="gold_d")
+    hero = person_frames(HERO)[0]
     img.alpha_composite(scale(hero, 2), (144, 112))
     moco = make_moco().crop((0, 0, 16, 16))
     img.alpha_composite(scale(moco, 2), (178, 130))
@@ -684,6 +685,58 @@ def _fang():
         hline(img, 5 + i // 4, 2 + i, max(1, 5 - i // 3), P["white"] if i < 9 else P["rift_glow"])
     return outline(img)
 
+# =============================================================== el Héroe
+def hero_aura():
+    """Aura de luz alrededor del Héroe: 2 cuadros de 40x40, se pone detrás del sprite."""
+    frames = []
+    for f in range(2):
+        img = canvas(40, 40)
+        ry = 19.0 if f == 0 else 18.0
+        rx = 16.0 if f == 0 else 17.0
+        for y in range(40):
+            for x in range(40):
+                d = ((x + 0.5 - 20) / rx) ** 2 + ((y + 0.5 - 20) / ry) ** 2
+                if d < 1.0:
+                    a = int(190 * (1 - d) ** 1.4)
+                    img.putpixel((x, y), (255, 222 + int(30 * (1 - d)), 110 + int(120 * (1 - d)), a))
+        for k in range(10):
+            ang = k / 10 * math.tau + f * 0.3
+            img.putpixel((int(20 + 15 * math.cos(ang)), int(20 + 17 * math.sin(ang))), (255, 255, 230, 255))
+        frames.append(img)
+    return sheet(frames, 2)
+
+def excalibur():
+    """La espada de luz: 28x128, la empuñadura abajo (el punto de giro)."""
+    img = canvas(28, 128)
+    # hoja
+    for y in range(4, 104):
+        half = 7 if y > 14 else max(1, (y - 2) // 2)
+        for x in range(14 - half, 14 + half):
+            c = P["gold_l"] if x < 13 else (P["gold"] if x < 16 else P["gold_d"])
+            if x == 14 - half or x == 14 + half - 1:
+                c = P["white"]
+            img.putpixel((x, y), c)
+    vline(img, 14, 8, 94, P["white"]); vline(img, 13, 10, 92, P["gold_l"])
+    # guarda, puño y pomo
+    rect(img, 2, 104, 24, 5, P["gold"]); hline(img, 2, 104, 24, P["gold_l"])
+    rect(img, 11, 109, 6, 13, P["wood_d"])
+    for y in range(110, 122, 3):
+        hline(img, 11, y, 6, P["gold_d"])
+    shade_ellipse(img, 14, 124, 4, 3.5, P["gold"], P["gold_l"], P["gold_d"])
+    rect(img, 12, 105, 4, 3, P["blue_l"])  # gema
+    # brillo alrededor
+    glow = canvas(28, 128)
+    for y in range(128):
+        for x in range(28):
+            if img.getpixel((x, y))[3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < 28 and 0 <= ny < 128 and img.getpixel((nx, ny))[3] > 0:
+                        glow.putpixel((x, y), (255, 240, 160, 120))
+                        break
+    glow.alpha_composite(img)
+    return glow
+
 # =============================================================== build
 def build():
     objs = {
@@ -709,6 +762,8 @@ def build():
     save(bg_archivo(), "battle/bg_archivo.png")
     save(bg_barrios(), "battle/bg_barrios.png")
     save(bg_ciudadela(), "battle/bg_ciudadela.png")
+    save(hero_aura(), "fx/hero_aura.png")
+    save(excalibur(), "fx/excalibur.png")
     save(ending_true(), "ui/ending_true.png")
     save(ending_normal(), "ui/ending_normal.png")
     for name, fn in ICONS.items():

@@ -75,7 +75,7 @@ func _get_branch_skills(branch_id: String) -> Array[Dictionary]:
 	var lineage := CharacterStats.get_class_lineage()
 	var result: Array[Dictionary] = []
 	for skill in DataManager.skills.values():
-		if skill.get("class_type", "") != branch_id:
+		if skill.get("class_type", "") != branch_id or str(skill.get("skill_type", "")) == "ulti":
 			continue
 		var req_class := str(skill.get("required_class_id", ""))
 		if req_class != "" and bool(DataManager.get_class_data(req_class).get("is_secret", false)) and not lineage.has(req_class):
