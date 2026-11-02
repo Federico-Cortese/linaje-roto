@@ -1,0 +1,3 @@
+{"enemies": {"slime": [1,28], "hongo": [2,40], "lobo": [3,55], "rey": [5,320], "rana": [5,60], "mosquito": [6,72], "espantapajaros": [7,88], "bruja": [9,550]},
+ "quests": {"plaga_slimes": 35, "sopa_gelatina": 30, "esporas_fen": 50, "colmillos_forja": 55, "rey_gelatina": 90, "alas_nilo": 70, "ranas_ilse": 95, "paja_ilse": 120, "bruja_ilse": 240},
+ "forest_full": 12, "swamp_full": 12, "forest_main": 7, "swamp_main": 8}

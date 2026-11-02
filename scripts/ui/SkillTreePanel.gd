@@ -108,7 +108,7 @@ func _refresh_details() -> void:
 
 	var level := CharacterStats.get_skill_level(selected_skill_id)
 	var info := "Nv %d/%d  ·  %s" % [level, CharacterStats.MAX_SKILL_LEVEL,
-		"MAX" if level >= CharacterStats.MAX_SKILL_LEVEL else "%d/%d usos" % [CharacterStats.get_skill_uses(selected_skill_id), CharacterStats.USES_PER_SKILL_LEVEL]]
+		"MAX" if level >= CharacterStats.MAX_SKILL_LEVEL else "%d/%d usos" % [CharacterStats.get_skill_uses(selected_skill_id), CharacterStats.get_uses_to_next_level(skill)]]
 	var req_class := str(skill.get("required_class_id", ""))
 	info += "  ·  %s" % ("Exclusiva de %s" % DataManager.get_class_data(req_class).get("name", req_class) if req_class != "" else "General")
 	detail_info.text = info

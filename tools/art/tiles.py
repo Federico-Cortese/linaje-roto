@@ -20,17 +20,17 @@ T = 16
 def tex_grass(x, y, rng, forest=False):
     k = "fgrass" if forest else "grass"
     r = rng.random()
-    if r < 0.06:
+    if r < 0.04:
         return P[k + "_l"]
-    if r < 0.12:
+    if r < 0.08:
         return P[k + "_d"]
     return P[k]
 
 def tex_path(x, y, rng):
     r = rng.random()
-    if r < 0.08:
+    if r < 0.025:
         return P["path_l"]
-    if r < 0.16:
+    if r < 0.05:
         return P["path_d"]
     return P["path"]
 
@@ -44,9 +44,9 @@ def tex_sgrass(x, y, rng):
 
 def tex_mud(x, y, rng):
     r = rng.random()
-    if r < 0.08:
+    if r < 0.03:
         return P["mud_l"]
-    if r < 0.18:
+    if r < 0.07:
         return P["mud_d"]
     return P["mud"]
 

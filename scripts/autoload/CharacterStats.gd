@@ -16,7 +16,10 @@ signal enemy_mastered(enemy_id: String)
 const MAX_TP: int = 200
 
 # --- PROGRESIÓN DE HABILIDADES Y RAMAS ---
-const USES_PER_SKILL_LEVEL: int = 20       # usos necesarios para subir una habilidad de nivel
+# Usos necesarios para subir una habilidad de nivel (el contador vuelve a 0 al subir):
+# [Nv1 -> Nv2, Nv2 -> Nv3]. Los ataques básicos se usan mucho más, por eso piden más.
+const SKILL_USES_TO_LEVEL: Array[int] = [5, 10]
+const BASIC_USES_TO_LEVEL: Array[int] = [10, 20]
 const MAX_SKILL_LEVEL: int = 3
 # Cada nivel que sube una habilidad da 1 punto a su rama.
 # Rama Nv 1 -> 2: 3 puntos · Nv 2 -> 3: 4 puntos · Nv 3 -> 4: 5 puntos... (ver get_branch_exp_to_next)
@@ -36,11 +39,13 @@ const BRANCH_SAVE_PREFIX: Dictionary = {"guerrero": "warrior", "mago": "mage", "
 # Experiencia y Nivel
 var level: int = 1
 var current_xp: int = 0
-var xp_to_next_level: int = 50
+var xp_to_next_level: int = 40
 
-# XP para pasar del nivel L al L+1: sube suave (50, 123, 209, 303 ... ~1000 en el nivel 10)
+# XP para pasar al siguiente nivel: 40, 98, 167, 243, 324, 411, 502, 597, 696...
+# Pensada para un juego corto sin grindeo: recorriendo cada zona una vez (y haciendo
+# las misiones) llegás al nivel justo para su jefe. Ver tools/balance/progresion.py
 static func xp_for_level(lvl: int) -> int:
-	return int(round(50.0 * pow(maxi(1, lvl), 1.3)))
+	return int(round(40.0 * pow(maxi(1, lvl), 1.3)))
 var stat_points: int = 0
 
 # Atributos Primarios
@@ -516,6 +521,12 @@ func reset_tp() -> void:
 func get_skill_level(skill_id: String) -> int:
 	return int(skill_progress.get(skill_id, {}).get("level", 1))
 
+## Usos que le faltan a la habilidad para pasar del nivel actual al siguiente
+func get_uses_to_next_level(skill: Dictionary) -> int:
+	var table: Array[int] = BASIC_USES_TO_LEVEL if str(skill.get("skill_type", "")) == "basico" else SKILL_USES_TO_LEVEL
+	var lvl := get_skill_level(str(skill.get("id", "")))
+	return table[clampi(lvl - 1, 0, table.size() - 1)]
+
 func get_skill_uses(skill_id: String) -> int:
 	return int(skill_progress.get(skill_id, {}).get("uses", 0))
 
@@ -719,7 +730,7 @@ func get_skill_lock_reason(skill: Dictionary) -> String:
 func can_use_skill(skill: Dictionary) -> bool:
 	return not skill.is_empty() and get_skill_lock_reason(skill) == ""
 
-# Registra un uso; al llegar a USES_PER_SKILL_LEVEL sube de nivel y da exp a la rama.
+# Registra un uso; al llegar a los usos necesarios (get_uses_to_next_level) sube de nivel y da exp a la rama.
 func register_skill_use(skill: Dictionary) -> void:
 	var skill_id: String = skill.get("id", "")
 	if skill_id == "":
@@ -729,8 +740,9 @@ func register_skill_use(skill: Dictionary) -> void:
 		skill_progress[skill_id] = progress
 		return
 
+	var needed := get_uses_to_next_level(skill)
 	progress["uses"] = int(progress["uses"]) + 1
-	if int(progress["uses"]) >= USES_PER_SKILL_LEVEL:
+	if int(progress["uses"]) >= needed:
 		progress["uses"] = 0
 		progress["level"] = int(progress["level"]) + 1
 		skill_progress[skill_id] = progress

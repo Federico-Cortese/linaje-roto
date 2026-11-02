@@ -118,12 +118,12 @@ func _build_layers() -> void:
 					break
 			if chosen == "":
 				var r := rng.randf()
-				var v := 0 if r < 0.82 else (1 if r < 0.94 else 2)
+				var v := 0 if r < 0.95 else (1 if r < 0.99 else 2)
 				if swamp:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v, 8))
 				else:
 					ground.set_cell(Vector2i(x, y), 0, Vector2i(v + (4 if forest else 0), 5))
-			elif swamp and chosen == "w" and mask == 15 and terr[y][x] == "w" and rng.randf() < 0.07:
+			elif swamp and chosen == "w" and mask == 15 and terr[y][x] == "w" and rng.randf() < 0.03:
 				ground.set_cell(Vector2i(x, y), 0, Vector2i(4, 8)) # nenúfar
 			else:
 				ground.set_cell(Vector2i(x, y), 0, Vector2i(mask, rows[chosen]))
@@ -190,6 +190,14 @@ func _wall(body: StaticBody2D, r: Rect2) -> void:
 # ---------------- objetos ----------------
 func _px(cx: float, cy: float) -> Vector2:
 	return Vector2(cx * T + T / 2.0, (cy + 1) * T)
+
+# Hay camino, agua o pasarela a menos de `margin` celdas? (para no tapar caminos con árboles)
+func _near_path(cx: int, cy: int, margin: int) -> bool:
+	for y in range(cy - margin - 2, cy + margin + 1):
+		for x in range(cx - margin - 1, cx + margin + 2):
+			if x >= 0 and y >= 0 and x < W and y < H and terr[y][x] in ["p", "s", "b", "w"]:
+				return true
+	return false
 
 func _free(cx: int, cy: int, w := 1, h := 1) -> bool:
 	for y in range(cy - h + 1, cy + 1):
@@ -296,14 +304,27 @@ func _danger(x0: int, y0: int, x1: int, y1: int, zone_id: String) -> void:
 	a.add_child(c)
 	root.add_child(a)
 
+# Pocos árboles sueltos, separados entre sí y lejos de los caminos
+func _scatter_trees(count: int) -> void:
+	var placed := 0
+	for i in 600:
+		if placed >= count:
+			return
+		var x := rng.randi_range(4, W - 5)
+		var y := rng.randi_range(5, H - 4)
+		if _free(x, y, 5, 4) and not _near_path(x, y, 2):
+			_tree(x, y)
+			_mark(x, y, 5, 4)
+			placed += 1
+
 func _scatter(name: String, count: int, col := Vector2.ZERO, tries := 400) -> void:
 	var placed := 0
 	for i in tries:
 		if placed >= count:
 			return
-		var x := rng.randi_range(2, W - 3)
-		var y := rng.randi_range(2, H - 3)
-		if _free(x, y, 2, 2):
+		var x := rng.randi_range(3, W - 4)
+		var y := rng.randi_range(4, H - 3)
+		if _free(x, y, 3, 3) and not _near_path(x, y, 1):
 			_prop(name, x, y, col)
 			_mark(x, y, 2, 2)
 			placed += 1
@@ -372,19 +393,13 @@ func _build_town() -> void:
 
 	# decorados
 	_prop("well", 19, 15, Vector2(22, 10))
-	for p in [Vector2(16, 16), Vector2(28, 16), Vector2(16, 22), Vector2(28, 22), Vector2(37, 18), Vector2(8, 18)]:
+	for p in [Vector2(16, 13), Vector2(28, 13)]:
 		_prop("lamp", p.x, p.y, Vector2(6, 4))
-	for p in [Vector2(36, 12), Vector2(37, 13), Vector2(29, 12)]:
-		_prop("barrel", p.x, p.y, Vector2(10, 6))
-	for p in [Vector2(8, 14), Vector2(9, 15), Vector2(26, 10)]:
-		_prop("crate", p.x, p.y, Vector2(12, 8))
-	_prop("signpost", 43, 16, Vector2(6, 4))
-	for x in range(26, 31):
-		_prop("fence_h", x, 30, Vector2(16, 5))
-	for p in [Vector2(30, 6), Vector2(14, 6), Vector2(3, 22), Vector2(17, 27), Vector2(27, 27), Vector2(38, 30)]:
-		_prop("flowers", p.x, p.y)
-	for p in [Vector2(15, 9), Vector2(29, 9), Vector2(2, 13), Vector2(36, 21), Vector2(19, 25), Vector2(25, 31)]:
+	_prop("signpost", 43, 15, Vector2(6, 4))
+	for p in [Vector2(15, 8), Vector2(36, 21), Vector2(27, 26)]:
 		_prop("bush", p.x, p.y, Vector2(12, 6))
+	for p in [Vector2(4, 22), Vector2(31, 6), Vector2(38, 29)]:
+		_prop("rock", p.x, p.y, Vector2(12, 6))
 
 	# árboles del borde (con hueco al este para ir al bosque)
 	for x in range(0, W, 2):
@@ -394,7 +409,7 @@ func _build_town() -> void:
 		_tree(0, y)
 		if y < 14 or y > 20:
 			_tree(W - 1, y)
-	for p in [Vector2(3, 5), Vector2(9, 3), Vector2(16, 31), Vector2(30, 31), Vector2(36, 32), Vector2(44, 28), Vector2(2, 9), Vector2(30, 3), Vector2(36, 7)]:
+	for p in [Vector2(3, 6), Vector2(16, 30), Vector2(36, 31), Vector2(30, 4)]:
 		if _free(int(p.x), int(p.y), 2, 2):
 			_tree(int(p.x), int(p.y))
 
@@ -447,27 +462,18 @@ func _build_forest() -> void:
 	# borde denso
 	for x in range(0, W, 2):
 		_tree(x, 1)
-		_tree(x + 1, 3)
-		_tree(x, H - 1)
-		_tree(x + 1, H - 3)
-	for y in range(5, H - 3, 2):
+		_tree(x + 1, H - 1)
+	for y in range(3, H - 1, 2):
 		if y < 17 or y > 23:
 			_tree(0, y)
-			_tree(2, y + 1)
 		if y < 24 or y > 30:
 			_tree(W - 1, y)
-			_tree(W - 3, y + 1)
-	# árboles sueltos, troncos, piedras y arbustos
-	for i in 420:
-		var x := rng.randi_range(3, W - 4)
-		var y := rng.randi_range(4, H - 4)
-		if _free(x, y, 3, 2):
-			_tree(x, y)
-			_mark(x, y, 3, 2)
-	_scatter("log", 6, Vector2(24, 6))
-	_scatter("stump", 8, Vector2(10, 5))
-	_scatter("rock", 10, Vector2(12, 6))
-	_scatter("bush", 14, Vector2(12, 6))
+	# pocos árboles sueltos, alguna piedra, arbusto y tronco
+	_scatter_trees(16)
+	_scatter("rock", 5, Vector2(12, 6))
+	_scatter("bush", 5, Vector2(12, 6))
+	_scatter("stump", 2, Vector2(10, 5))
+	_scatter("log", 1, Vector2(24, 6))
 
 	_moco_trigger(4, 20, 2, 5, "bosque_entrada", PackedStringArray([
 		"Moco|Ah, el Bosque Susurrante. Huele a hongo y a gente que no se baña.",
@@ -555,16 +561,11 @@ func _build_swamp() -> void:
 		if y < 16 or y > 22:
 			_tree(0, y)
 		_tree(W - 1, y)
-	for i in 300:
-		var x := rng.randi_range(3, W - 4)
-		var y := rng.randi_range(3, H - 3)
-		if _free(x, y, 3, 2):
-			_tree(x, y)
-			_mark(x, y, 3, 2)
-	_scatter("reeds", 18)
-	_scatter("toadstools", 10)
-	_scatter("rock", 6, Vector2(12, 6))
-	_scatter("stump", 5, Vector2(10, 5))
+	_scatter_trees(12)
+	_scatter("reeds", 5)
+	_scatter("toadstools", 3)
+	_scatter("rock", 4, Vector2(12, 6))
+	_scatter("stump", 2, Vector2(10, 5))
 
 	_moco_trigger(3, 19, 2, 5, "pantano_entrada", PackedStringArray([
 		"Moco|El Pantano Lodazal. Acá el barro te llega a las rodillas. A mí me llega a todo.",

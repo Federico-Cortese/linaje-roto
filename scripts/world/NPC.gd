@@ -89,7 +89,7 @@ func _handle_quests() -> bool:
 		if QuestManager.get_status(id) == "available":
 			var q := QuestManager.get_quest(id)
 			var choice: int = await Dialog.ask(npc_name, "%s\n\n%s  ·  Recompensa: %s" % [q.get("offer_text", q.get("description", "")), QuestManager.objective_text(id), QuestManager.reward_text(id)],
-				["Aceptar misión", "Ahora no"])
+				["Aceptar misión", "No aceptar"])
 			if choice == 0:
 				QuestManager.accept(id)
 				await Dialog.say("", "Misión aceptada: %s. La ves en Inventario → Misiones." % q.get("name", id))

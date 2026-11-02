@@ -7,6 +7,7 @@ extends CanvasLayer
 
 signal _advanced
 signal _chosen(index: int)
+signal _typing_done
 
 const CHARS_PER_SECOND: float = 55.0
 
@@ -44,8 +45,9 @@ func say_lines(pairs: Array) -> void:
 func ask(speaker: String, text: String, options: Array) -> int:
 	_begin()
 	_show_line(speaker, text)
-	if _typing:
-		await _typing.finished
+	# Esperamos a que termine de escribirse (o a que lo saltees tocando)
+	if _typing and _typing.is_running():
+		await _typing_done
 	hint_label.visible = false
 	_waiting_choice = true
 	for child in choices_box.get_children():
@@ -93,15 +95,22 @@ func _show_line(speaker: String, text: String) -> void:
 		_typing.kill()
 	_typing = create_tween()
 	_typing.tween_property(text_label, "visible_ratio", 1.0, maxf(0.15, text.length() / CHARS_PER_SECOND))
-	_typing.finished.connect(func(): hint_label.visible = not _waiting_choice)
+	_typing.finished.connect(_on_typing_finished)
+
+func _on_typing_finished() -> void:
+	hint_label.visible = not _waiting_choice
+	_typing_done.emit()
 
 func _advance() -> void:
-	if not _open or _waiting_choice:
+	if not _open:
+		return
+	if _waiting_choice and not (_typing and _typing.is_running()):
 		return
 	if _typing and _typing.is_running():
+		# saltear la escritura: kill() no avisa "finished", así que avisamos nosotros
 		_typing.kill()
 		text_label.visible_ratio = 1.0
-		hint_label.visible = true
+		_on_typing_finished()
 		return
 	_advanced.emit()
 
@@ -115,8 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_root_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_advance()
-	elif event is InputEventScreenTouch and event.pressed:
-		_advance()
+	# (en el celular el toque llega como clic, así no avanza dos veces)
 
 # Un sonidito cada tres letras mientras se escribe el texto
 func _process(_delta: float) -> void:
