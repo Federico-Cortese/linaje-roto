@@ -11,7 +11,21 @@ signal quests_loaded(quests_data: Array)
 signal game_saved(ok: bool)
 
 var jwt_token: String = ""
-var base_url: String = "http://localhost:8080/api"
+## El APK (Play Store) usa siempre el server público en AWS.
+## Desde el editor de Godot se usa el server local; para probar el de AWS desde
+## el editor, definí la variable de entorno LINAJE_API con la URL (o "prod").
+const PROD_URL := "https://linajeroto.wasabi.net.ar/api"
+const DEV_URL := "http://localhost:8080/api"
+var base_url: String = PROD_URL
+
+func _ready() -> void:
+	var override := OS.get_environment("LINAJE_API")
+	if override == "prod":
+		base_url = PROD_URL
+	elif override != "":
+		base_url = override.trim_suffix("/")
+	elif OS.has_feature("editor"):
+		base_url = DEV_URL
 
 func set_jwt_token(token: String) -> void:
 	jwt_token = token
