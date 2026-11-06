@@ -30,6 +30,13 @@ func _ready() -> void:
 func set_jwt_token(token: String) -> void:
 	jwt_token = token
 
+## Todas las rutas del server (menos el login) piden "Authorization: Bearer <JWT>".
+func _auth_headers() -> PackedStringArray:
+	return PackedStringArray([
+		"Content-Type: application/json",
+		"Authorization: Bearer " + jwt_token,
+	])
+
 # --- CARGAR PARTIDA ---
 func load_game() -> void:
 	if jwt_token == "":
@@ -93,7 +100,7 @@ func fetch_items() -> void:
 	add_child(http_request)
 	http_request.request_completed.connect(_on_items_completed.bind(http_request))
 
-	var headers = ["Content-Type: application/json"]
+	var headers = _auth_headers()
 	http_request.request(base_url + "/items", headers, HTTPClient.METHOD_GET)
 
 func _on_items_completed(result, response_code, headers, body, http_node):
@@ -114,7 +121,7 @@ func fetch_skills() -> void:
 	add_child(http_request)
 	http_request.request_completed.connect(_on_skills_completed.bind(http_request))
 
-	var headers = ["Content-Type: application/json"]
+	var headers = _auth_headers()
 	http_request.request(base_url + "/skills", headers, HTTPClient.METHOD_GET)
 
 func _on_skills_completed(result, response_code, headers, body, http_node):
@@ -134,7 +141,7 @@ func fetch_classes() -> void:
 	var http_request = HTTPRequest.new()
 	add_child(http_request)
 	http_request.request_completed.connect(_on_classes_completed.bind(http_request))
-	http_request.request(base_url + "/classes", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+	http_request.request(base_url + "/classes", _auth_headers(), HTTPClient.METHOD_GET)
 
 func _on_classes_completed(result, response_code, headers, body, http_node):
 	if response_code == 200:
@@ -153,7 +160,7 @@ func fetch_enemies() -> void:
 	var http_request = HTTPRequest.new()
 	add_child(http_request)
 	http_request.request_completed.connect(_on_enemies_completed.bind(http_request))
-	http_request.request(base_url + "/enemies", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+	http_request.request(base_url + "/enemies", _auth_headers(), HTTPClient.METHOD_GET)
 
 func _on_enemies_completed(result, response_code, headers, body, http_node):
 	if response_code == 200:
@@ -176,7 +183,7 @@ func fetch_shops() -> void:
 		else:
 			print("APIService: Error al obtener tiendas. Código:", response_code)
 		http_request.queue_free())
-	http_request.request(base_url + "/shops", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+	http_request.request(base_url + "/shops", _auth_headers(), HTTPClient.METHOD_GET)
 
 # --- CARGAR MISIONES ---
 func fetch_quests() -> void:
@@ -189,4 +196,4 @@ func fetch_quests() -> void:
 		else:
 			print("APIService: Error al obtener misiones. Código:", response_code)
 		http_request.queue_free())
-	http_request.request(base_url + "/quests", ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+	http_request.request(base_url + "/quests", _auth_headers(), HTTPClient.METHOD_GET)
