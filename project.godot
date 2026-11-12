@@ -13,7 +13,7 @@ config_version=5
 config/name="Linaje Roto"
 run/main_scene="uid://b0l46ye01hiw3"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

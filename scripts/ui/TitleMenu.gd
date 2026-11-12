@@ -14,6 +14,8 @@ extends Control
 @onready var music_slider: HSlider = %MusicSlider
 @onready var sfx_slider: HSlider = %SfxSlider
 @onready var touch_toggle: CheckButton = %TouchToggle
+@onready var btn_delete_account: Button = %BtnDeleteAccount
+@onready var confirm_delete: ConfirmationDialog = %ConfirmDelete
 
 func _ready() -> void:
 	AudioManager.play_music("title")
@@ -32,6 +34,9 @@ func _ready() -> void:
 	btn_options_back.pressed.connect(func(): _show_options(false))
 	btn_quit.pressed.connect(func(): get_tree().quit())
 	confirm_new.confirmed.connect(func(): GameFlow.new_game())
+	btn_delete_account.pressed.connect(func(): confirm_delete.popup_centered())
+	confirm_delete.confirmed.connect(_on_delete_account)
+	APIService.account_deleted.connect(_on_account_deleted)
 
 	var has_save := GameFlow.has_progress()
 	btn_continue.disabled = not has_save
@@ -52,3 +57,21 @@ func _on_new() -> void:
 func _show_options(show: bool) -> void:
 	options_panel.visible = show
 	main_box.visible = not show
+
+# --- Eliminar la cuenta (Opciones) ---
+func _on_delete_account() -> void:
+	btn_delete_account.disabled = true
+	btn_delete_account.text = "Eliminando..."
+	APIService.delete_account()
+
+func _on_account_deleted(ok: bool, code: int) -> void:
+	if not ok:
+		btn_delete_account.disabled = false
+		btn_delete_account.text = "Error %d · Reintentar" % code
+		return
+	# Cuenta borrada: se limpia todo lo local y se vuelve al inicio de sesión
+	CharacterStats.reset_to_defaults()
+	InventoryManager.reset()
+	QuestManager.reset()
+	DataManager.current_save_data = {}
+	get_tree().change_scene_to_file("res://scenes/ui/login_menu.tscn")

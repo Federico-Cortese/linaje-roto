@@ -9,6 +9,7 @@ signal enemies_loaded(enemies_data: Array)
 signal shops_loaded(shops_data: Array)
 signal quests_loaded(quests_data: Array)
 signal game_saved(ok: bool)
+signal account_deleted(ok: bool, response_code: int)
 
 var jwt_token: String = ""
 ## El APK (Play Store) usa siempre el server público en AWS.
@@ -197,3 +198,20 @@ func fetch_quests() -> void:
 			print("APIService: Error al obtener misiones. Código:", response_code)
 		http_request.queue_free())
 	http_request.request(base_url + "/quests", _auth_headers(), HTTPClient.METHOD_GET)
+
+# --- ELIMINAR LA CUENTA (lo exige Google Play) ---
+# Borra el usuario y toda su partida en el servidor. Si sale bien, se olvida el token.
+func delete_account() -> void:
+	if jwt_token == "":
+		account_deleted.emit(false, 401)
+		return
+	var http_request := HTTPRequest.new()
+	add_child(http_request)
+	http_request.timeout = 15.0
+	http_request.request_completed.connect(func(_result, response_code, _headers, _body):
+		var ok: bool = response_code == 200
+		if ok:
+			jwt_token = ""
+		account_deleted.emit(ok, response_code)
+		http_request.queue_free())
+	http_request.request(base_url + "/account/delete", _auth_headers(), HTTPClient.METHOD_POST, "{}")

@@ -209,10 +209,24 @@ theme_override_font_sizes/font_size = 15
 text = "La pantalla completa y la velocidad del texto llegan pronto."
 autowrap_mode = 3
 
-[node name="BtnOptionsBack" type="Button" parent="Center/Holder/OptionsPanel/VBox" unique_id=99388048]
+[node name="RowButtons" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=1774100303]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnDeleteAccount" type="Button" parent="Center/Holder/OptionsPanel/VBox/RowButtons" unique_id=1774100301]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BtnAttack"
+theme_override_font_sizes/font_size = 16
+text = "Eliminar mi cuenta"
+
+[node name="BtnOptionsBack" type="Button" parent="Center/Holder/OptionsPanel/VBox/RowButtons" unique_id=99388048]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"BtnSave"
 theme_override_font_sizes/font_size = 20
 text = "Volver"
@@ -224,4 +238,13 @@ ok_button_text = "Empezar de nuevo"
 dialog_text = "Ya tenés una partida guardada.
 Si empezás de nuevo se borra todo tu progreso.
 ¿Seguro?"
+cancel_button_text = "Cancelar"
+
+[node name="ConfirmDelete" type="ConfirmationDialog" parent="." unique_id=1774100302]
+unique_name_in_owner = true
+title = "Eliminar mi cuenta"
+ok_button_text = "Eliminar para siempre"
+dialog_text = "Se van a borrar tu cuenta y toda tu partida
+(nivel, inventario, misiones, historia...).
+No se puede deshacer. ¿Seguro?"
 cancel_button_text = "Cancelar"
