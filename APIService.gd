@@ -12,8 +12,8 @@ signal game_saved(ok: bool)
 signal account_deleted(ok: bool, response_code: int)
 
 var jwt_token: String = ""
-## El APK (Play Store) usa siempre el server público en AWS.
-## Desde el editor de Godot se usa el server local; para probar el de AWS desde
+## El APK (Play Store) usa siempre el server público (Google Cloud).
+## Desde el editor de Godot se usa el server local; para probar el público desde
 ## el editor, definí la variable de entorno LINAJE_API con la URL (o "prod").
 const PROD_URL := "https://linajeroto.wasabi.net.ar/api"
 const DEV_URL := "http://localhost:8080/api"
