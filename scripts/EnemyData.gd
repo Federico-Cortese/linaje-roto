@@ -26,6 +26,17 @@ extends Resource
 @export var family: String = "bestia"
 ## Botín: [{"item_id", "chance", "min_qty", "max_qty"}]
 @export var drops: Array = []
+## Movimientos especiales (además del golpe básico). Cada uno:
+## {"id", "name", "power" (x ataque; 0 = sin daño), "hits", "chance", "phase" (0 siempre, 2 solo en segunda fase),
+##  "ultimate" (solo jefes: se usa al pasar a la segunda fase), "effects": [{"type", "value"}], "text"}
+@export var moves: Array = []
+## Efectos que no le hacen nada (ej. ["veneno"]). Los jefes siempre son inmunes a aturdir.
+@export var immunities: Array = []
+
+func is_immune(effect_type: String) -> bool:
+	if effect_type == "aturdir" and is_boss:
+		return true
+	return immunities.has(effect_type)
 
 static func from_dict(data: Dictionary) -> EnemyData:
 	var e := EnemyData.new()
@@ -49,6 +60,10 @@ static func from_dict(data: Dictionary) -> EnemyData:
 	e.family = str(data.get("family", "bestia"))
 	var raw_drops = data.get("drops", [])
 	e.drops = raw_drops if raw_drops is Array else []
+	var raw_moves = data.get("moves", [])
+	e.moves = raw_moves.filter(func(m): return m is Dictionary) if raw_moves is Array else []
+	var raw_imm = data.get("immunities", [])
+	e.immunities = raw_imm.map(func(x): return str(x)) if raw_imm is Array else []
 	# Sprite: el del backoffice (ruta res://) o el del juego por id (assets/art/battle/enemy_<id>.png).
 	# La hoja tiene 2 cuadros en fila.
 	var sprite_path := str(data.get("sprite", ""))

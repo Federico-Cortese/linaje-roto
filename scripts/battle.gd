@@ -66,8 +66,52 @@ const STATUS_FX: Dictionary = {
 	"envenenado": "poison", "maldito": "curse",
 }
 
+# --- Efectos que duran todo el combate ---
+# Mejoras y males quedan hasta que alguien los limpie o los anule su opuesto. El aturdir, solo 1 turno.
+const PERMANENT := -1
+# Lo que los enemigos te ponen a vos y lo que se ponen ellos (sus movimientos especiales)
+const ENEMY_EFFECTS: Dictionary = {
+	"atk_reducido": {"name": "Ataque reducido", "on": "player"},
+	"def_reducida": {"name": "Defensa reducida", "on": "player"},
+	"lento": {"name": "Lento", "on": "player"},
+	"envenenado": {"name": "Envenenado", "on": "player"},
+	"quemado": {"name": "Quemado", "on": "player"},
+	"maldito": {"name": "Maldito", "on": "player"},
+	"furia_enemigo": {"name": "Enfurecido", "on": "enemy"},
+	"coraza": {"name": "Coraza", "on": "enemy"},
+	"regenera": {"name": "Regeneración", "on": "enemy"},
+	"curarse": {"name": "Se cura", "on": "instant_enemy"},
+	"limpiar": {"name": "Se limpia", "on": "instant_enemy"},
+	"disipar": {"name": "Disipa tus mejoras", "on": "instant_player"},
+}
+const ENEMY_CAP: Dictionary = {"atk_reducido": 60, "def_reducida": 60, "lento": 40, "maldito": 60, "furia_enemigo": 80, "coraza": 100, "regenera": 8}
+# Males que te pone el enemigo (Purificar los limpia todos; las pociones de vida curan veneno y quemadura)
+const PLAYER_DEBUFFS: Array[String] = ["atk_reducido", "def_reducida", "lento", "envenenado", "quemado", "maldito"]
+# Males que le ponés al enemigo (su "limpiar" los saca)
+const ENEMY_DEBUFFS: Array[String] = ["veneno", "quemadura", "sangrado", "vampirico", "debilitado", "quebrado", "ralentizado", "marcado", "cegado", "aturdir"]
+# Tus mejoras (su "disipar" las saca)
+const PLAYER_BUFFS: Array[String] = ["fuerza", "poder_arcano", "guardia", "evasion", "critico", "furia", "regeneracion", "flujo_mana", "escudo", "espinas", "contraataque"]
+# Mejora y mal opuestos se anulan: si tenés Fuerza y te bajan el ataque, perdés la mejora pero tampoco te queda el mal
+const COUNTERS: Dictionary = {
+	"atk_reducido": ["fuerza", "poder_arcano"], "fuerza": ["atk_reducido"], "poder_arcano": ["atk_reducido"],
+	"def_reducida": ["guardia"], "guardia": ["def_reducida"],
+	"lento": ["evasion"], "evasion": ["lento"],
+	"debilitado": ["furia_enemigo"], "furia_enemigo": ["debilitado"],
+	"quebrado": ["coraza"], "coraza": ["quebrado"],
+}
+# Movimientos especiales: % de turnos en que los usan
+const SPECIAL_CHANCE := 40.0
+const BOSS_SPECIAL_CHANCE := 55.0
+# Turnos entre dos ultimates de un jefe (la primera sale al entrar en la segunda fase)
+const ULTIMATE_COOLDOWN := 5
+
 var current_enemy: EnemyData
 var enemy_current_hp: int
+# Fase del jefe (2 desde la mitad de su vida), turnos del enemigo y última ultimate
+var enemy_phase: int = 1
+var enemy_turns: int = 0
+var last_ultimate_turn: int = -99
+var pending_ultimate: bool = false
 
 # --- Efectos activos durante esta batalla ---
 # Cada uno: {"type", "amount", "turns", "source"}. Ver CharacterStats.EFFECTS.
@@ -81,6 +125,8 @@ var ulti_mult: float = 1.0
 # Varek contra el Héroe: solo Excalibur con 200 PT puede terminarlo
 var varek_heroic: bool = false
 var excalibur_kill: bool = false
+# Técnicas o Magias desplegadas (el resto del anillo se oculta)
+var ring_expanded: bool = false
 
 func _ready() -> void:
 	_setup_visuals()
@@ -118,6 +164,7 @@ func _ready() -> void:
 
 	CharacterStats.skill_leveled_up.connect(_on_skill_leveled_up)
 	CharacterStats.branch_leveled_up.connect(_on_branch_leveled_up)
+	TutorialManager.trigger.call_deferred("combate")
 
 func _exit_tree() -> void:
 	if CharacterStats.skill_leveled_up.is_connected(_on_skill_leveled_up):
@@ -291,7 +338,8 @@ func _refresh_ulti_button() -> void:
 	if btn_ulti == null:
 		return
 	var ulti := CharacterStats.get_class_ulti()
-	btn_ulti.visible = not ulti.is_empty()
+	# Con Técnicas o Magias abiertas, el resto del anillo queda oculto
+	btn_ulti.visible = not ulti.is_empty() and not ring_expanded
 	var ready := CharacterStats.current_tp >= CharacterStats.ULTI_MIN_TP
 	btn_ulti.disabled = not ready
 	btn_ulti.text = "Ulti x%.2f" % CharacterStats.get_ulti_multiplier() if ready else "Ulti (100 PT)"
@@ -307,19 +355,71 @@ func _effect_total(list: Array[Dictionary], type: String) -> int:
 func _enemy_has(type: String) -> bool:
 	return _effect_total(enemy_effects, type) > 0
 
-func _add_effect(list: Array[Dictionary], type: String, amount: int, turns: int, source: String) -> void:
-	# La misma habilidad no se apila: renueva su efecto. Habilidades distintas sí suman.
+## Agrega un efecto que dura todo el combate (el aturdir, 1 turno).
+## Si choca con su opuesto (ej. Fuerza contra Ataque reducido) se anulan los dos y devuelve el aviso;
+## si se aplicó, devuelve "".
+func _add_effect(list: Array[Dictionary], type: String, amount: int, _turns: int, source: String) -> String:
+	var opposite: Array = COUNTERS.get(type, [])
+	var removed: Array[String] = []
+	for e in list:
+		if opposite.has(e["type"]) and not removed.has(e["type"]):
+			removed.append(e["type"])
+	if not removed.is_empty():
+		for i in range(list.size() - 1, -1, -1):
+			if removed.has(list[i]["type"]):
+				list.remove_at(i)
+		_refresh_status_labels()
+		var names: Array[String] = []
+		for r in removed:
+			names.append(_effect_name(r))
+		return "%s anula %s" % [_effect_name(type), " y ".join(names)]
+	var turns := 1 if type == "aturdir" else PERMANENT
+	# La misma habilidad no se apila: renueva su efecto. Habilidades distintas sí suman (con tope).
 	for e in list:
 		if e["type"] == type and e["source"] == source:
 			e["amount"] = amount
-			e["turns"] = maxi(int(e["turns"]), turns)
+			e["turns"] = turns
 			_refresh_status_labels()
-			return
+			return ""
 	list.append({"type": type, "amount": amount, "turns": turns, "source": source})
 	_refresh_status_labels()
+	return ""
+
+func _effect_name(type: String) -> String:
+	if ENEMY_EFFECTS.has(type):
+		return str(ENEMY_EFFECTS[type]["name"])
+	return str(CharacterStats.EFFECTS.get(type, {}).get("name", type))
 
 func _cap(type: String, value: int) -> int:
+	if ENEMY_CAP.has(type):
+		return mini(value, int(ENEMY_CAP[type]))
 	return mini(value, int(CharacterStats.CAP_PERCENT.get(type, 999)))
+
+func _capped_total(list: Array[Dictionary], type: String) -> int:
+	return _cap(type, _effect_total(list, type))
+
+# Saca de la lista los efectos de esos tipos; devuelve cuántos sacó
+func _remove_effects(list: Array[Dictionary], types: Array[String]) -> int:
+	var n := 0
+	for i in range(list.size() - 1, -1, -1):
+		if types.has(str(list[i]["type"])):
+			list.remove_at(i)
+			n += 1
+	_refresh_status_labels()
+	return n
+
+func _has_any(list: Array[Dictionary], types: Array[String]) -> bool:
+	for e in list:
+		if types.has(str(e["type"])):
+			return true
+	return false
+
+# Los efectos se van solos solo si tienen turnos (el aturdir); los permanentes, nunca
+func _tick_turns(list: Array[Dictionary]) -> Array[Dictionary]:
+	for e in list:
+		if int(e["turns"]) > 0:
+			e["turns"] = int(e["turns"]) - 1
+	return list.filter(func(e): return (int(e["turns"]) > 0 or int(e["turns"]) == PERMANENT) and (e["type"] != "escudo" or int(e["amount"]) > 0))
 
 # Texto corto de estados: "Veneno 3 · Debilitado 2" (si dos habilidades dan lo mismo, se muestra una vez)
 func _status_text(list: Array[Dictionary]) -> String:
@@ -333,14 +433,18 @@ func _status_text(list: Array[Dictionary]) -> String:
 			continue
 		if not turns.has(type):
 			order.append(type)
-			turns[type] = 0
-		turns[type] = maxi(int(turns[type]), int(e["turns"]))
+			turns[type] = int(e["turns"])
+		elif int(e["turns"]) == PERMANENT or int(turns[type]) == PERMANENT:
+			turns[type] = PERMANENT
+		else:
+			turns[type] = maxi(int(turns[type]), int(e["turns"]))
 	var parts: Array[String] = []
 	if shield > 0:
 		parts.append("Escudo %d" % shield)
 	for type in order:
-		var name: String = {"envenenado": "Envenenado", "maldito": "Maldito"}.get(type, str(CharacterStats.EFFECTS.get(type, {}).get("name", type)))
-		parts.append("%s %d" % [name, int(turns[type])])
+		var t := int(turns[type])
+		# Los permanentes se muestran sin número; el aturdir, con sus turnos
+		parts.append(_effect_name(type) if t == PERMANENT else "%s %d" % [_effect_name(type), t])
 	return "  ·  ".join(parts)
 
 func _refresh_status_labels() -> void:
@@ -357,19 +461,22 @@ func _family_multiplier() -> float:
 	return 1.0 + CharacterStats.get_family_damage_bonus(current_enemy.family) / 100.0
 
 func _player_crit() -> float:
-	return CharacterStats.get_crit_chance() + _effect_total(player_effects, "critico")
+	return CharacterStats.get_crit_chance() + _capped_total(player_effects, "critico")
 
 func _player_evasion() -> float:
-	# Cegado: el enemigo falla más
-	return minf(80.0, CharacterStats.get_evasion() + _effect_total(player_effects, "evasion") + _cap("cegado", _effect_total(enemy_effects, "cegado")))
+	# Cegado: el enemigo falla más. Lento: esquivás menos.
+	var ev := CharacterStats.get_evasion() + _capped_total(player_effects, "evasion") + _capped_total(enemy_effects, "cegado")
+	return clampf(ev - _capped_total(player_effects, "lento"), 0.0, 80.0)
 
 func _get_enemy_defense() -> int:
 	var base := current_enemy.defense if current_enemy else 2
-	return maxi(0, int(base * (1.0 - _cap("quebrado", _effect_total(enemy_effects, "quebrado")) / 100.0)))
+	var mult := (1.0 - _capped_total(enemy_effects, "quebrado") / 100.0) * (1.0 + _capped_total(enemy_effects, "coraza") / 100.0)
+	return maxi(0, int(base * mult))
 
 func _get_enemy_attack() -> int:
 	var base := current_enemy.attack if current_enemy else 10
-	return maxi(1, int(base * (1.0 - _cap("debilitado", _effect_total(enemy_effects, "debilitado")) / 100.0)))
+	var mult := (1.0 - _capped_total(enemy_effects, "debilitado") / 100.0) * (1.0 + _capped_total(enemy_effects, "furia_enemigo") / 100.0)
+	return maxi(1, int(base * mult))
 
 func _get_enemy_evasion() -> float:
 	var base := current_enemy.evasion if current_enemy else 5.0
@@ -377,17 +484,20 @@ func _get_enemy_evasion() -> float:
 
 # Multiplicador del daño que hacés (fuerza/poder arcano según el tipo, furia, marcado, bestiario)
 func _damage_multiplier(is_magic: bool) -> float:
-	var pct := _effect_total(player_effects, "poder_arcano" if is_magic else "fuerza")
-	pct += _effect_total(player_effects, "furia")
-	pct += _effect_total(enemy_effects, "marcado")
-	var cursed := mini(60, _effect_total(player_effects, "maldito"))
+	var buff := "poder_arcano" if is_magic else "fuerza"
+	var pct := _capped_total(player_effects, buff)
+	pct += _capped_total(player_effects, "furia")
+	pct += _capped_total(enemy_effects, "marcado")
+	# Maldito y Ataque reducido (de los enemigos) bajan tu daño, juntos hasta un 60%
+	var cursed := mini(60, _effect_total(player_effects, "maldito") + _effect_total(player_effects, "atk_reducido"))
 	return (1.0 + pct / 100.0) * (1.0 - cursed / 100.0) * _family_multiplier()
 
 # Multiplicador del daño que recibís (guardia lo baja, furia lo sube)
 func _taken_multiplier() -> float:
-	var guard := _cap("guardia", _effect_total(player_effects, "guardia"))
-	var rage := _effect_total(player_effects, "furia") / 2.0
-	return maxf(0.1, (1.0 - guard / 100.0) * (1.0 + rage / 100.0))
+	var guard := _capped_total(player_effects, "guardia")
+	var rage := _capped_total(player_effects, "furia") / 2.0
+	var broken := _capped_total(player_effects, "def_reducida")
+	return maxf(0.1, (1.0 - guard / 100.0) * (1.0 + rage / 100.0) * (1.0 + broken / 100.0))
 
 func _enemy_trait() -> String:
 	return current_enemy.trait_type if current_enemy else "none"
@@ -413,14 +523,18 @@ func _on_attack_pressed() -> void:
 
 # Mientras un botón de habilidades está expandido se ocultan los demás del anillo
 func _on_skill_button_expanded(opened: Button) -> void:
+	ring_expanded = true
 	for child in ring_menu.get_children():
 		if child is Control and child != opened:
 			child.visible = false
 
 func _show_ring_buttons() -> void:
+	ring_expanded = false
 	for child in ring_menu.get_children():
 		if child is Control:
 			child.visible = true
+	# La Ulti solo se ve si la clase tiene una (el Marginado no)
+	_refresh_ulti_button()
 
 func _on_skill_used(skill_data: Dictionary) -> void:
 	_use_skill(skill_data)
@@ -590,21 +704,27 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 		var turns := maxi(1, int(e.get("turns", 1)))
 		match target:
 			"enemy":
+				if current_enemy and current_enemy.is_immune(type):
+					notes.append("%s es inmune a %s" % [_enemy_name(), _effect_name(type).to_lower()])
+					TutorialManager.trigger("inmunidad")
+					continue
 				if type == "aturdir":
 					if randf_range(0.0, 100.0) < amount:
-						_add_effect(enemy_effects, "aturdir", 1, turns, source)
+						_add_effect(enemy_effects, "aturdir", 1, 1, source)
 						_status_fx("aturdir", true)
-						notes.append("¡%s quedó aturdido!" % _enemy_name())
+						notes.append("¡%s quedó aturdido y pierde un turno!" % _enemy_name())
 					else:
 						notes.append("%s resiste el aturdimiento" % _enemy_name())
 				else:
-					_add_effect(enemy_effects, type, amount, turns, source)
+					var cancel := _add_effect(enemy_effects, type, amount, turns, source)
 					_status_fx(type, true)
-					notes.append(CharacterStats.describe_effect(skill, e))
+					notes.append(cancel if cancel != "" else CharacterStats.describe_effect(skill, e))
+					TutorialManager.trigger("anulacion" if cancel != "" else "estados")
 			"self":
-				_add_effect(player_effects, type, amount, turns, source)
+				var cancel := _add_effect(player_effects, type, amount, turns, source)
 				_status_fx(type, false)
-				notes.append(CharacterStats.describe_effect(skill, e))
+				notes.append(cancel if cancel != "" else CharacterStats.describe_effect(skill, e))
+				TutorialManager.trigger("anulacion" if cancel != "" else "estados")
 			"instant":
 				_status_fx(type, false)
 				match type:
@@ -616,7 +736,7 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 					"restaurar_mp":
 						notes.append("Recuperaste %d de maná" % _restore_mp(int(CharacterStats.get_max_mp() * amount / 100.0)))
 					"purificar":
-						player_effects = player_effects.filter(func(x): return not x["type"] in ["envenenado", "maldito"])
+						_remove_effects(player_effects, PLAYER_DEBUFFS)
 						notes.append("Te limpiaste de males")
 	_refresh_status_labels()
 	if not notes.is_empty() and (announce or notes.size() > 0):
@@ -646,22 +766,21 @@ func _fallback_basic_attack() -> void:
 
 # Al comienzo de tu turno: regeneración, flujo de maná, veneno del enemigo y duración de tus mejoras
 func _tick_player_effects() -> void:
-	var regen := _effect_total(player_effects, "regeneracion")
+	var regen := _capped_total(player_effects, "regeneracion")
 	if regen > 0:
 		CharacterStats.heal(maxi(1, int(CharacterStats.get_max_hp() * regen / 100.0)))
-	var flow := _effect_total(player_effects, "flujo_mana")
+	var flow := _capped_total(player_effects, "flujo_mana")
 	if flow > 0:
 		_restore_mp(maxi(1, int(CharacterStats.get_max_mp() * flow / 100.0)))
-	var poison := _effect_total(player_effects, "envenenado")
-	if poison > 0:
-		CharacterStats.take_damage(poison)
-		_log("El veneno te quita %d de vida" % poison)
-		fx.play("poison", _player_center())
-		fx.number(_player_center() + Vector2(0, -70), str(poison), Color(0.6, 1, 0.4))
-		_flash_sprite(player_sprite, Color(0.6, 1, 0.4))
-	for e in player_effects:
-		e["turns"] = int(e["turns"]) - 1
-	player_effects = player_effects.filter(func(e): return int(e["turns"]) > 0 and (e["type"] != "escudo" or int(e["amount"]) > 0))
+	for dot in [["envenenado", "El veneno", "poison", Color(0.6, 1, 0.4)], ["quemado", "La quemadura", "burst_fire", Color(1, 0.6, 0.3)]]:
+		var dmg := _effect_total(player_effects, dot[0])
+		if dmg > 0:
+			CharacterStats.take_damage(dmg)
+			_log("%s te quita %d de vida" % [dot[1], dmg])
+			fx.play(dot[2], _player_center())
+			fx.number(_player_center() + Vector2(0, -70), str(dmg), dot[3])
+			_flash_sprite(player_sprite, dot[3])
+	player_effects = _tick_turns(player_effects)
 	_refresh_status_labels()
 	update_hud(true)
 
@@ -684,6 +803,12 @@ func _tick_enemy_dots() -> void:
 		fx.number(_enemy_top(), str(dmg), Color(0.6, 1, 0.4) if type == "veneno" else Color(1, 0.6, 0.3))
 		_flash_sprite(enemy_sprite, Color(0.6, 1, 0.4) if type == "veneno" else Color(1, 0.6, 0.3))
 
+	# Regeneración que se dio con un movimiento (la quemadura también la corta)
+	var regen_move := _capped_total(enemy_effects, "regenera")
+	if regen_move > 0 and enemy_current_hp > 0 and current_enemy and not _enemy_has("quemadura"):
+		var healed := maxi(1, int(current_enemy.max_hp * regen_move / 100.0))
+		enemy_current_hp = mini(current_enemy.max_hp, enemy_current_hp + healed)
+		_log("%s se regenera %d" % [_enemy_name(), healed])
 	# La quemadura no lo deja regenerarse
 	if _enemy_trait() == "regen" and enemy_current_hp > 0:
 		if _enemy_has("quemadura"):
@@ -696,9 +821,7 @@ func _tick_enemy_dots() -> void:
 
 # Al final del turno enemigo: los estados duran un turno menos
 func _tick_enemy_durations() -> void:
-	for e in enemy_effects:
-		e["turns"] = int(e["turns"]) - 1
-	enemy_effects = enemy_effects.filter(func(e): return int(e["turns"]) > 0)
+	enemy_effects = _tick_turns(enemy_effects)
 	_refresh_status_labels()
 
 func _on_skill_leveled_up(skill_id: String, new_level: int) -> void:
@@ -757,6 +880,7 @@ func _victory() -> void:
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
 			GameFlow.queue_boss_comment(current_enemy.id)
+		TutorialManager.trigger("bestiario")
 		if CharacterStats.record_kill(current_enemy.id):
 			await get_tree().create_timer(1.2).timeout
 			var fam := CharacterStats.get_family_label(current_enemy.family).to_lower()
@@ -816,6 +940,10 @@ func _on_item_chosen(index: int) -> void:
 		parts.append("+%d vida" % (CharacterStats.current_hp - hp_before))
 	if CharacterStats.current_mp > mp_before:
 		parts.append("+%d maná" % (CharacterStats.current_mp - mp_before))
+	# Las pociones de vida también curan el veneno y la quemadura
+	var dots: Array[String] = ["envenenado", "quemado"]
+	if item.hp > 0 and _remove_effects(player_effects, dots) > 0:
+		parts.append("se fue el veneno")
 	_log("Usaste %s%s" % [item.name, (" (%s)" % ", ".join(parts)) if not parts.is_empty() else ""])
 	AudioManager.play_sfx("potion")
 	_play_player("cast")
@@ -846,8 +974,17 @@ func _enemy_turn() -> void:
 		await _victory()
 		return
 
-	if _enemy_has("aturdir"):
+	enemy_turns += 1
+	# Los jefes, a la mitad de su vida, pasan a la segunda fase y sueltan su ultimate
+	if current_enemy and current_enemy.is_boss and enemy_phase == 1 and enemy_current_hp * 2 <= current_enemy.max_hp:
+		await _enter_phase_two()
+
+	var move := _choose_enemy_move()
+	if _enemy_has("aturdir") and not move.get("ultimate", false):
 		_log("%s está aturdido y pierde el turno" % _enemy_name())
+		await get_tree().create_timer(0.6).timeout
+	elif not move.is_empty():
+		await _enemy_use_move(move)
 		await get_tree().create_timer(0.6).timeout
 	else:
 		var attacks := 2 if _enemy_trait() == "double_attack" else 1
@@ -878,11 +1015,12 @@ func _enemy_turn() -> void:
 		return
 	set_menu_enabled(true)
 
-func _enemy_attack_once() -> void:
+## Un golpe del enemigo (power = multiplicador de su ataque). Devuelve si te pegó.
+func _enemy_attack_once(power: float = 1.0) -> bool:
 	AudioManager.play_sfx("swing", -3.0, 0.1)
 	await fx.lunge(enemy_marker, Vector2.LEFT, 110.0)
 	var crit := current_enemy.crit_chance if current_enemy else 3.0
-	var raw := int(_get_enemy_attack() * _taken_multiplier())
+	var raw := int(_get_enemy_attack() * power * _taken_multiplier())
 	var result := _process_attack(raw, _player_evasion(), CharacterStats.get_defense(), crit)
 	if result.dodged:
 		_flash_sprite(player_sprite, Color(1, 1, 1, 0.3))
@@ -900,7 +1038,7 @@ func _enemy_attack_once() -> void:
 			_log("Esquivaste y contraatacás: %d de daño" % dmg)
 		else:
 			_log("Esquivaste el ataque")
-		return
+		return false
 	var damage: int = result.damage
 	# El escudo absorbe primero
 	for e in player_effects:
@@ -937,7 +1075,7 @@ func _enemy_attack_once() -> void:
 				_status_fx("envenenado", false)
 		"curse":
 			if damage > 0:
-				_add_effect(player_effects, "maldito", current_enemy.trait_value, 2, "enemigo")
+				_add_effect(player_effects, "maldito", current_enemy.trait_value, PERMANENT, "enemigo")
 				_status_fx("maldito", false)
 				_log("%s te maldice: hacés menos daño" % _enemy_name())
 		"tp_steal":
@@ -947,6 +1085,182 @@ func _enemy_attack_once() -> void:
 				_log("%s te roba %d PT" % [_enemy_name(), stolen])
 	_refresh_status_labels()
 	update_hud(true)
+	return true
+
+# ======================================================================
+# MOVIMIENTOS ESPECIALES DE LOS ENEMIGOS
+# ======================================================================
+func _enter_phase_two() -> void:
+	enemy_phase = 2
+	pending_ultimate = _find_ultimate().size() > 0
+	_log("¡%s entra en su segunda fase!" % _enemy_name())
+	AudioManager.play_sfx("ulti")
+	await _fade(cinema_overlay, 0.45, 0.25)
+	_flash_sprite(enemy_sprite, Color(1, 0.3, 0.3))
+	fx.shake(14.0, 0.4)
+	await get_tree().create_timer(0.7).timeout
+	await _fade(cinema_overlay, 0.0, 0.25)
+	TutorialManager.trigger("fase_jefe")
+
+func _find_ultimate() -> Dictionary:
+	if current_enemy:
+		for m in current_enemy.moves:
+			if bool(m.get("ultimate", false)):
+				return m
+	return {}
+
+# ¿Sirve usar este movimiento ahora? (no se limpia si no tiene males, no se cura con la vida llena...)
+func _move_is_useful(move: Dictionary) -> bool:
+	if float(move.get("power", 0)) > 0:
+		return true
+	for e in move.get("effects", []):
+		match str(e.get("type", "")):
+			"limpiar":
+				if _has_any(enemy_effects, ENEMY_DEBUFFS):
+					return true
+			"disipar":
+				if _has_any(player_effects, PLAYER_BUFFS):
+					return true
+			"curarse":
+				if current_enemy and enemy_current_hp < current_enemy.max_hp * 0.7:
+					return true
+			"":
+				pass
+			var t:
+				# Un mal o una mejora que todavía no llegó a su tope
+				var on := str(ENEMY_EFFECTS.get(t, {}).get("on", ""))
+				var list := player_effects if on == "player" else enemy_effects
+				if on in ["player", "enemy"] and _capped_total(list, t) < int(ENEMY_CAP.get(t, 999)):
+					return true
+	return false
+
+func _choose_enemy_move() -> Dictionary:
+	if current_enemy == null or current_enemy.moves.is_empty():
+		return {}
+	var ulti := _find_ultimate()
+	if pending_ultimate and not ulti.is_empty():
+		return ulti
+	# En la segunda fase, la ultimate vuelve cada tantos turnos
+	if enemy_phase == 2 and not ulti.is_empty() and enemy_turns - last_ultimate_turn >= ULTIMATE_COOLDOWN and randf() < 0.5:
+		return ulti
+	var chance := BOSS_SPECIAL_CHANCE if current_enemy.is_boss else SPECIAL_CHANCE
+	if randf_range(0.0, 100.0) >= chance:
+		return {}
+	var options: Array[Dictionary] = []
+	var total := 0.0
+	for m in current_enemy.moves:
+		if bool(m.get("ultimate", false)):
+			continue
+		if int(m.get("phase", 0)) == 2 and enemy_phase < 2:
+			continue
+		if not _move_is_useful(m):
+			continue
+		options.append(m)
+		total += maxf(1.0, float(m.get("chance", 1)))
+	if options.is_empty():
+		return {}
+	var roll := randf() * total
+	for m in options:
+		roll -= maxf(1.0, float(m.get("chance", 1)))
+		if roll <= 0.0:
+			return m
+	return options.back()
+
+func _enemy_use_move(move: Dictionary) -> void:
+	var is_ulti := bool(move.get("ultimate", false))
+	if is_ulti:
+		pending_ultimate = false
+		last_ultimate_turn = enemy_turns
+		enemy_effects = enemy_effects.filter(func(e): return e["type"] != "aturdir")
+	var text := str(move.get("text", ""))
+	_log(("¡%s usa %s!" if is_ulti else "%s usa %s") % [_enemy_name(), str(move.get("name", "un ataque especial"))] + ("  ·  " + text if text != "" else ""))
+	enemy_name_label.modulate = Color(1, 0.8, 0.4) if is_ulti else Color.WHITE
+	if is_ulti:
+		AudioManager.play_sfx("ulti")
+		await _fade(cinema_overlay, 0.5, 0.2)
+		await _flash()
+		fx.shake(16.0, 0.45)
+		await _fade(cinema_overlay, 0.0, 0.25)
+	else:
+		AudioManager.play_sfx("magic_cast", -2.0, 0.08)
+		_flash_sprite(enemy_sprite, Color(0.85, 0.55, 1.0))
+	fx.play("debuff", _enemy_center())
+	await get_tree().create_timer(0.7).timeout
+	TutorialManager.trigger("movimiento_enemigo")
+
+	var power := float(move.get("power", 0))
+	var landed := power <= 0.0
+	if power > 0.0:
+		for i in maxi(1, int(move.get("hits", 1))):
+			if await _enemy_attack_once(power):
+				landed = true
+			if CharacterStats.current_hp <= 0 or enemy_current_hp <= 0:
+				break
+			await get_tree().create_timer(0.3).timeout
+	if CharacterStats.current_hp > 0:
+		await _apply_enemy_move_effects(move, landed)
+	enemy_name_label.modulate = Color.WHITE
+
+func _apply_enemy_move_effects(move: Dictionary, landed: bool) -> void:
+	var source := "mov_" + str(move.get("id", move.get("name", "")))
+	var notes: Array[String] = []
+	for e in move.get("effects", []):
+		var type := str(e.get("type", ""))
+		if not ENEMY_EFFECTS.has(type):
+			continue
+		var value := int(e.get("value", 0))
+		match str(ENEMY_EFFECTS[type]["on"]):
+			"player":
+				# Si el golpe falló, el mal tampoco entra
+				if not landed:
+					continue
+				var amount := value
+				if type in ["envenenado", "quemado"]:
+					amount = maxi(1, int(_get_enemy_attack() * value / 100.0))
+				var cancel := _add_effect(player_effects, type, amount, PERMANENT, source)
+				_status_fx("maldito" if type == "maldito" else "envenenado" if type == "envenenado" else "debilitado", false)
+				notes.append(cancel if cancel != "" else _describe_enemy_effect(type, amount))
+				if cancel != "":
+					TutorialManager.trigger("anulacion")
+			"enemy":
+				var cancel := _add_effect(enemy_effects, type, value, PERMANENT, source)
+				fx.play("buff", _enemy_center())
+				notes.append(cancel if cancel != "" else _describe_enemy_effect(type, value))
+				if cancel != "":
+					TutorialManager.trigger("anulacion")
+			"instant_enemy":
+				if type == "curarse" and current_enemy:
+					var before := enemy_current_hp
+					enemy_current_hp = mini(current_enemy.max_hp, enemy_current_hp + int(current_enemy.max_hp * value / 100.0))
+					_animate_bar(enemy_health_bar, enemy_current_hp)
+					fx.play("heal", _enemy_center())
+					notes.append("%s recupera %d de vida" % [_enemy_name(), enemy_current_hp - before])
+				elif type == "limpiar":
+					if _remove_effects(enemy_effects, ENEMY_DEBUFFS) > 0:
+						fx.play("heal", _enemy_center())
+						notes.append("%s se limpia de todos sus males" % _enemy_name())
+			"instant_player":
+				if type == "disipar" and _remove_effects(player_effects, PLAYER_BUFFS) > 0:
+					fx.play("debuff", _player_center())
+					notes.append("¡Te quita todas tus mejoras!")
+	_refresh_status_labels()
+	update_hud(true)
+	if not notes.is_empty():
+		await get_tree().create_timer(0.5).timeout
+		_log("  ·  ".join(notes))
+
+func _describe_enemy_effect(type: String, value: int) -> String:
+	match type:
+		"atk_reducido": return "Te baja el ataque un %d%%" % value
+		"def_reducida": return "Te baja la defensa: recibís +%d%% de daño" % value
+		"lento": return "Te vuelve lento: -%d de evasión" % value
+		"envenenado": return "Te envenena: %d por turno" % value
+		"quemado": return "Te quema: %d por turno" % value
+		"maldito": return "Te maldice: hacés -%d%% de daño" % value
+		"furia_enemigo": return "%s se enfurece: +%d%% de ataque" % [_enemy_name(), value]
+		"coraza": return "%s se acoraza: +%d%% de defensa" % [_enemy_name(), value]
+		"regenera": return "%s se regenera %d%% por turno" % [_enemy_name(), value]
+	return _effect_name(type)
 
 # ======================================================================
 # ULTIS

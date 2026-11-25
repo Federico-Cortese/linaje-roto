@@ -597,7 +597,12 @@ const EFFECTS: Dictionary = {
 	"botin": {"name": "Botín", "target": "hit"},
 }
 # Topes para que nada se rompa
-const CAP_PERCENT: Dictionary = {"debilitado": 60, "quebrado": 80, "guardia": 70, "aturdir": 90, "cegado": 60, "sangrado": 8}
+# (los efectos duran todo el combate, así que los topes evitan que se apilen sin fin)
+const CAP_PERCENT: Dictionary = {
+	"debilitado": 60, "quebrado": 80, "guardia": 70, "aturdir": 90, "cegado": 60, "sangrado": 8,
+	"fuerza": 100, "poder_arcano": 100, "furia": 60, "marcado": 60, "critico": 50, "evasion": 40,
+	"regeneracion": 10, "flujo_mana": 10, "espinas": 100, "contraataque": 150,
+}
 const EXECUTE_HP_RATIO: float = 0.35
 
 func get_skill_category(skill: Dictionary) -> String:
@@ -675,8 +680,8 @@ func get_mp_restore_amount(skill: Dictionary) -> int:
 # Texto de un efecto ya calculado (para la UI y el registro de combate)
 func describe_effect(skill: Dictionary, e: Dictionary) -> String:
 	var a := get_effect_amount(skill, e)
-	var turns := int(e.get("turns", 0))
-	var tt := (" · %d t" % turns) if turns > 0 else ""
+	# Los efectos duran todo el combate (hasta que alguien los limpie); el aturdir, un turno
+	var tt := ""
 	match str(e["type"]):
 		"veneno": return "Veneno %d/turno%s" % [a, tt]
 		"quemadura": return "Quemadura %d/turno, sin regenerar%s" % [a, tt]
@@ -687,7 +692,7 @@ func describe_effect(skill: Dictionary, e: Dictionary) -> String:
 		"ralentizado": return "Ralentizado -%d de evasión%s" % [a, tt]
 		"marcado": return "Marcado +%d%% de daño recibido%s" % [a, tt]
 		"cegado": return "Cegado: falla %d%% más%s" % [a, tt]
-		"aturdir": return "%d%% de aturdir%s" % [a, tt]
+		"aturdir": return "%d%% de aturdir (pierde 1 turno)" % a
 		"fuerza": return "+%d%% de daño físico%s" % [a, tt]
 		"poder_arcano": return "+%d%% de daño mágico%s" % [a, tt]
 		"guardia": return "-%d%% de daño recibido%s" % [a, tt]
