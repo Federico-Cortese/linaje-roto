@@ -12,5 +12,12 @@ Flujo: el juego pide `/api/auth/google/config` (client ID web), llama a
 `GoogleSignIn.signIn(client_id, silent)`, recibe `sign_in_success(id_token, email, nombre)` y
 lo manda a `POST /api/auth/google/token`, que lo verifica y devuelve el JWT del juego.
 
-Para que Google acepte la app hacen falta clientes OAuth de tipo Android en Google Cloud con el
-paquete `com.wasabi.linajeroto` y el SHA-1 de cada clave que firma la app (la de Play y la de carga).
+Para que Google acepte la app hacen falta clientes OAuth de tipo Android en Google Cloud (proyecto
+Linaje-roto, el mismo del client ID web) con el paquete `com.wasabi.linajeroto` y el SHA-1 de CADA
+clave que firma la app. Hoy hay tres: la clave de firma de Play actual, la anterior (con la que Play
+sigue firmando las descargas) y la de carga.
+
+Si el login dice `[28444] Developer console is not set up correctly`, la app instalada está firmada con
+una clave que no tiene cliente. Para ver su SHA-1 con el celular conectado:
+`adb shell pm path com.wasabi.linajeroto`, `adb pull <ruta> app.apk` y leer el certificado del bloque de
+firma v2 (por ejemplo con `apksigner verify --print-certs app.apk`).

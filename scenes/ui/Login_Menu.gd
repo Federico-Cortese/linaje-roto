@@ -168,7 +168,8 @@ func _on_native_failed(code: String, message: String) -> void:
 			pass
 		_:
 			push_warning("Login nativo falló (%s): %s" % [code, message])
-			_native_fallback("No se pudo usar tu cuenta del celular. Probá con el navegador.")
+			# El detalle ayuda a diagnosticar (ej. "[28444] Developer console is not set up correctly")
+			_native_fallback("No se pudo usar tu cuenta del celular. Probá con el navegador.\n(%s: %s)" % [code, message.left(140)])
 
 # Si el login nativo no anda, el botón vuelve a ofrecer el del navegador
 func _native_fallback(text: String) -> void:
