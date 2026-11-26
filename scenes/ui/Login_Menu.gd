@@ -85,9 +85,18 @@ func _ready() -> void:
 	btn_cancel.visible = false
 	_set_status("")
 	_play_intro()
+	_startup.call_deferred()
+
+# Al abrir el juego: primero se fija si la versión sigue sirviendo; después, entra solo si puede
+func _startup() -> void:
+	if await Updates.check_at_startup():
+		btn_google.disabled = true
+		manual_toggle.visible = false
+		_set_status("Tenés que actualizar el juego para seguir jugando.", &"LabelMissing")
+		return
 	# Si ya entraste antes con tu cuenta en este celular, entra solo
 	if _native and _remembers_native_login():
-		_start_native.call_deferred(true)
+		_start_native(true)
 
 func _play_intro() -> void:
 	for node in [title_label, subtitle_label, card]:

@@ -6,5 +6,9 @@
         <meta-data
             android:name="org.godotengine.plugin.v2.GoogleSignIn"
             android:value="com.wasabi.linajeroto.signin.GoogleSignInPlugin" />
+        <!-- Actualizaciones dentro de la app (Google Play) -->
+        <meta-data
+            android:name="org.godotengine.plugin.v2.PlayUpdates"
+            android:value="com.wasabi.linajeroto.signin.PlayUpdatesPlugin" />
     </application>
 </manifest>

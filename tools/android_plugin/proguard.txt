@@ -3,3 +3,7 @@
 -keep class androidx.credentials.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn androidx.credentials.**
+# Actualizaciones de Play: se usan por reflexión
+-keep class com.google.android.play.core.** { *; }
+-keep class com.google.android.gms.tasks.** { *; }
+-dontwarn com.google.android.play.core.**
