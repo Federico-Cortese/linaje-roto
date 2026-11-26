@@ -29,6 +29,8 @@ const TUTORIALS: Dictionary = {
 		"Empezás como Marginado: no tenés clase, pero podés usar habilidades de todas las ramas.\n\nCuando cumplas los requisitos de una clase (nivel de rama y atributos) vas a poder evolucionar desde la pestaña Evolución de tu menú. Cada clase tiene sus pasivas, sus habilidades y su ulti. ¡Ya podés elegir una!"],
 	"puntos": ["Subiste de nivel",
 		"Cada nivel te da 3 puntos para repartir entre Fuerza, Mente y Agilidad desde tu menú.\n\n• Fuerza: daño de golpes y vida.\n• Mente: daño de magias y maná.\n• Agilidad: evasión y críticos.\n\nAlgunas clases piden un mínimo de cada uno."],
+	"fragmentos": ["Fragmentos del Cáliz",
+		"Cada jefe suelta un Fragmento del Cáliz. Nunca se gastan, y sirven para tres cosas:\n\n• Evolucionar: algunas clases piden fragmentos (pestaña Evolución).\n• Hay algo en Raíz Baja que solo se abre con los cinco.\n• El Duque Varek no pelea con nadie que no los traiga todos."],
 	"ulti": ["¡Ulti lista!",
 		"Llegaste a 100 PT: tu ulti está disponible. Cuantos más PT tengas al usarla (hasta 200), más fuerte pega. Gasta todos tus PT."],
 }
@@ -47,6 +49,7 @@ func _ready() -> void:
 	CharacterStats.skill_leveled_up.connect(func(_id, _lv): trigger("nivel_habilidad"))
 	CharacterStats.branch_leveled_up.connect(func(_b, _lv): _on_branch_up())
 	CharacterStats.enemy_mastered.connect(func(_id): trigger("dominio"))
+	CharacterStats.fragment_obtained.connect(func(_id): trigger("fragmentos"))
 	CharacterStats.tp_changed.connect(_on_tp_changed)
 	CharacterStats.stats_changed.connect(_on_stats_changed)
 

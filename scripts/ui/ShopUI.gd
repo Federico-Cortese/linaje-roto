@@ -102,7 +102,8 @@ func _rows() -> Array:
 	if selling:
 		for slot in InventoryManager.items:
 			var item: ItemData = slot["item"]
-			rows.append({"item": item, "price": InventoryManager.get_sell_price(item), "detail": "Tenés %d" % int(slot["quantity"]), "warn": ""})
+			rows.append({"item": item, "price": InventoryManager.get_sell_price(item), "detail": "Tenés %d" % int(slot["quantity"]),
+				"warn": "No se vende" if item.is_unique() else ""})
 	else:
 		for entry in _stock:
 			var item: ItemData = entry.item
@@ -143,8 +144,8 @@ func _refresh_details(rows: Array) -> void:
 	item_desc.text = item.get_summary()
 	btn_action.visible = true
 	if selling:
-		btn_action.text = "Vender por %d oro" % r.price
-		btn_action.disabled = false
+		btn_action.text = "No se vende: es única" if item.is_unique() else "Vender por %d oro" % r.price
+		btn_action.disabled = item.is_unique()
 	else:
 		btn_action.text = "Comprar por %d oro" % r.price
 		btn_action.disabled = CharacterStats.gold < r.price
@@ -155,6 +156,8 @@ func _on_action() -> void:
 		return
 	var r: Dictionary = rows[selected]
 	if selling:
+		if r.item.is_unique():
+			return
 		InventoryManager.remove_at(selected) # las filas de venta siguen el orden de la mochila
 		CharacterStats.add_gold(r.price)
 		AudioManager.play_sfx("coin")

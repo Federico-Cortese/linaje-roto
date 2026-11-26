@@ -4,7 +4,9 @@ extends StaticBody2D
 ##   talk   solo habla
 ##   shop   abre la tienda `shop_id` (los textos salen del backoffice, pestaña Tiendas)
 ##   rest   ofrece descansar por `rest_cost` de oro (vida y maná al máximo)
-##   battle habla y empieza un combate contra `enemy_id`; si ya lo venciste no aparece
+##   battle habla y empieza un combate contra `enemy_id`; si ya lo venciste no aparece.
+##          Con `required_fragments` > 0 no pelea hasta que tengas esos Fragmentos del Cáliz
+##          (dice `locked_lines` y listo).
 
 @export var npc_name: String = "Aldeano"
 @export_multiline var lines: PackedStringArray = []
@@ -12,6 +14,8 @@ extends StaticBody2D
 @export var shop_id: String = ""
 @export var rest_cost: int = 15
 @export var enemy_id: String = ""
+@export var required_fragments: int = 0
+@export_multiline var locked_lines: PackedStringArray = []
 @export var interact_label: String = "Hablar"
 @export var facing: String = "down"
 ## Si da misiones: su id en el backoffice (pestaña Misiones, "Quién la da")
@@ -152,6 +156,12 @@ func interact(player: Node2D) -> void:
 				else:
 					await Dialog.say(npc_name, "No te alcanza, che. Volvé con %d de oro." % rest_cost)
 		"battle":
+			if CharacterStats.fragments.size() < required_fragments:
+				if not locked_lines.is_empty():
+					await Dialog.say_lines(_as_pairs(locked_lines))
+				_face(facing)
+				_busy = false
+				return
 			var said: PackedStringArray = lines
 			if not lines_if_marginado.is_empty() and CharacterStats.current_class_id == "marginado":
 				said = lines_if_marginado

@@ -15,6 +15,7 @@ const MAPS: Dictionary = {
 	"archivo_astro": {"scene": "res://scenes/maps/archivo_astro.tscn", "name": "Archivo del Astro"},
 	"barrios_niebla": {"scene": "res://scenes/maps/barrios_niebla.tscn", "name": "Barrios de la Niebla"},
 	"ciudadela_altalinaje": {"scene": "res://scenes/maps/ciudadela_altalinaje.tscn", "name": "Ciudadela Altalinaje"},
+	"santuario_caliz": {"scene": "res://scenes/maps/santuario_caliz.tscn", "name": "Santuario del Cáliz", "music": "archivo_astro"},
 }
 const START_MAP: String = "raiz_baja"
 const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
@@ -143,9 +144,13 @@ func moco_lines() -> Array:
 	var cs := CharacterStats
 	var beat_king := cs.has_defeated("rey_gelatino")
 	var lines: Array = []
+	var caliz_pending := cs.fragments.size() >= 5 and str(cs.get_flag("arma_caliz", "")) == ""
 	match current_map:
 		"raiz_baja":
-			if beat_king:
+			if caliz_pending:
+				lines = [["Moco", "Cinco fragmentos encima y estamos en casa. ¿Viste la losa al lado del pozo? La de los cinco huecos. Ahora brilla entera."],
+					["Moco", "Yo que vos me acercaba. Yo que yo también, pero de atrás tuyo."]]
+			elif beat_king:
 				lines = [["Moco", "Todavía no puedo creer que le ganaste al Rey Gelatino. Yo lo intenté una vez. Bah, lo miré feo."],
 					["Moco", "Ahora que tenés un fragmento del Cáliz, en el Inventario, pestaña Evolución, vas a ver qué podés llegar a ser."]]
 			else:
@@ -194,11 +199,19 @@ func moco_lines() -> Array:
 		"barrios_niebla":
 			if cs.has_defeated("capitana_selene"):
 				lines = [["Moco", "La Niebla es libre. Bueno, sigue habiendo niebla. Pero libre."],
+					["Moco", "Antes de ir con Varek... ¿te acordás de la losa del pozo de Raíz Baja? Tenía cinco huecos. Nosotros tenemos cinco fragmentos. Solo digo."] if caliz_pending else ["Moco", "Ya tenemos todo lo que hay que tener. Bueno, yo no tengo manos. Pero vos sí."],
 					["Moco", "La puerta de la Ciudadela está al norte. Con la llave de Selene se abre. Varek nos espera. Yo no lo espero a él."]]
 			else:
 				lines = [["Moco", "¡Nilo! ¿Te acordás de Nilo, el de Raíz Baja? Resulta que era de la Niebla. Siempre supe que era raro. En el buen sentido."],
 					["Moco", "Los ladrones esquivan mucho, los perros muerden dos veces y los alquimistas envenenan. Comprá antídotos. O pociones. O valor."],
 					["Moco", "Selene está en la plaza del reloj, al norte. Dicen que antes era una de nosotros."]]
+		"santuario_caliz":
+			if caliz_pending:
+				lines = [["Moco", "El altar del fondo es el Cáliz. Entero, salvo el corazón. Nunca lo vi así. Nadie lo vio así en veinte años."],
+					["Moco", "Te ofrece un arma, pero una sola. Elegí la que vaya con cómo peleás. O la más brillante. Yo elegiría la más brillante."]]
+			else:
+				lines = [["Moco", "Ya elegiste. El Cáliz descansa. Nosotros no: falta Varek."],
+					["Moco", "Cuando todo termine, me gustaría que el Cáliz vuelva a la plaza. Al lado del pozo. Donde cualquiera lo pueda ver."]]
 		"ciudadela_altalinaje":
 			if cs.current_class_id == "marginado":
 				lines = [["Moco", "La Ciudadela de Varek. Todo rojo, todo dorado, todo feo."],
@@ -242,6 +255,7 @@ const BOSS_AFTER_LINES: Dictionary = {
 	"capitana_selene": [
 		["Moco", "Selene se fue sin decir nada. Te dejó su estoque. Y una llave con el escudo de Varek."],
 		["Moco", "Cinco fragmentos. El Cáliz entero, menos el corazón. Y el corazón lo tiene Varek."],
+		["Moco", "Y hablando de cinco: la losa al lado del pozo de Raíz Baja tiene cinco huecos. Siempre me pregunté para qué. Capaz que ahora lo sabemos."],
 		["Moco", "La Ciudadela está al norte. Último tramo. Si querés despedirte de alguien, este es el momento. Yo ya me despedí de mi miedo. Mentira."],
 	],
 }

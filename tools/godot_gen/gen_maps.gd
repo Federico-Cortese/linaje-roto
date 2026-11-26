@@ -31,6 +31,7 @@ func _ready() -> void:
 	_build_archivo()
 	_build_barrios()
 	_build_ciudadela()
+	_build_santuario()
 	print("GEN MAPS OK")
 	get_tree().quit()
 
@@ -41,7 +42,7 @@ func _init_map(w: int, h: int, is_forest: bool, map_id: String, seed_value: int)
 	forest = is_forest
 	swamp = map_id == "pantano_lodazal"
 	biome = {"pantano_lodazal": "swamp", "paso_del_cuervo": "alpine", "minas_hierroviejo": "mine", "archivo_astro": "archivo",
-		"barrios_niebla": "barrios", "ciudadela_altalinaje": "castillo"}.get(map_id, "forest" if is_forest else "town")
+		"barrios_niebla": "barrios", "ciudadela_altalinaje": "castillo", "santuario_caliz": "mine"}.get(map_id, "forest" if is_forest else "town")
 	rng.seed = seed_value
 	terr = []
 	tall = []
@@ -392,6 +393,26 @@ func _scatter(name: String, count: int, col := Vector2.ZERO, tries := 400) -> vo
 			_mark(x, y, 2, 2)
 			placed += 1
 
+# La losa de los cinco fragmentos (va en el piso: abajo de los objetos, encima del terreno)
+func _caliz_slab(cx: float, cy: float) -> void:
+	var seal := Node2D.new()
+	seal.name = "LosaCaliz"
+	seal.set_script(load("res://scripts/world/CalizSeal.gd"))
+	seal.position = Vector2(cx * T + T / 2.0, cy * T + T / 2.0)
+	var spr := Sprite2D.new()
+	spr.name = "Sprite"
+	spr.texture = load(OBJ + "caliz_slab.png")
+	spr.hframes = 6
+	seal.add_child(spr)
+	var glow := Sprite2D.new()
+	glow.name = "Glow"
+	glow.texture = load(OBJ + "caliz_slab_glow.png")
+	glow.visible = false
+	seal.add_child(glow)
+	root.add_child(seal)
+	root.move_child(seal, root.get_node("Detail").get_index() + 1)
+	_mark(int(cx), int(cy), 2, 1)
+
 func _save_map(path: String) -> void:
 	_own(root, root)
 	var packed := PackedScene.new()
@@ -456,6 +477,7 @@ func _build_town() -> void:
 
 	# decorados
 	_prop("well", 19, 15, Vector2(22, 10))
+	_caliz_slab(19, 17)
 	for p in [Vector2(16, 13), Vector2(28, 13)]:
 		_prop("lamp", p.x, p.y, Vector2(6, 4))
 	_prop("signpost", 43, 15, Vector2(6, 4))
@@ -479,6 +501,7 @@ func _build_town() -> void:
 	_spawn("start", 22, 19)
 	_spawn("tavern", 22, 12)
 	_spawn("from_forest", 43, 17)
+	_spawn("from_santuario", 19, 19)
 	_exit(45, 17, 5, "bosque_susurrante", "from_town")
 	_save_map("res://scenes/maps/raiz_baja.tscn")
 
@@ -1024,6 +1047,10 @@ func _build_ciudadela() -> void:
 			used[y][x] = true
 	var boss := _npc("Varek", "res://assets/art/objects/varek_frames.tres", 22, 6, {
 		"npc_name": "Duque Varek", "action": "battle", "enemy_id": "duque_varek", "interact_label": "Enfrentar",
+		"required_fragments": 5,
+		"locked_lines": PackedStringArray([
+			"¿Venís a verme con los bolsillos medio vacíos? Traeme los cinco fragmentos. No pierdo el tiempo con migajas.",
+			"Moco|Nos echó. Educadamente, pero nos echó. Faltan fragmentos: hay que ganarle a los cinco jefes."]),
 		"lines": PackedStringArray([
 			"Así que vos sos el que me trae mis fragmentos. Cinco. Qué servicial.",
 			"Hace veinte años bebí del Cáliz y el Cáliz me rechazó. Se rompió en mis manos. Pero me quedé con su corazón.",
@@ -1065,3 +1092,35 @@ func _build_ciudadela() -> void:
 	_spawn("from_barrios", 22, 41)
 	_exit_h(22, 43, 3, "barrios_niebla", "from_ciudadela")
 	_save_map("res://scenes/maps/ciudadela_altalinaje.tscn")
+
+# ---------------- Santuario del Cáliz (debajo del pozo de Raíz Baja) ----------------
+func _build_santuario() -> void:
+	_init_map(22, 18, false, "santuario_caliz", 909)
+	_vline(11, 7, 17)
+	_ellipse(11.0, 5.0, 5.5, 3.2, "p")     # la sala del altar
+	_ellipse(4.5, 11.0, 2.4, 3.0, "w")     # pozos de agua quieta
+	_ellipse(17.5, 11.0, 2.4, 3.0, "w")
+	_build_layers()
+	_dark(Color(0.78, 0.74, 0.86))
+
+	var altar := _prop("caliz_altar", 11, 4, Vector2(30, 10))
+	altar.set_script(load("res://scripts/world/CalizAltar.gd"))
+	_mark(11, 4, 3, 3)
+	for p in [Vector2(6, 4), Vector2(16, 4), Vector2(8, 10), Vector2(14, 10)]:
+		_prop("pillar", p.x, p.y, Vector2(14, 6))
+	for p in [Vector2(8, 6), Vector2(14, 6), Vector2(9, 15), Vector2(13, 15)]:
+		_prop("brazier", p.x, p.y, Vector2(12, 6))
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		if x < 10 or x > 12:
+			_tree(x, H - 1)
+	for y in range(3, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+
+	_moco_trigger(11, 14, 3, 2, "santuario_entrada", PackedStringArray([
+		"Moco|Esto estuvo todo el tiempo abajo del pozo. Veinte años tirando monedas arriba de un santuario. Raíz Baja, siempre tan humilde.",
+		"Moco|Al fondo hay algo que brilla. Si es un cofre con mis monedas, son mías. Si es otra cosa, es tuya."]))
+	_spawn("start", 11, 15)
+	_exit_h(11, 17, 3, "raiz_baja", "from_santuario")
+	_save_map("res://scenes/maps/santuario_caliz.tscn")

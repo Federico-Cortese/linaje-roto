@@ -108,6 +108,10 @@ func is_material() -> bool:
 func is_equippable() -> bool:
 	return not is_consumable() and not is_material()
 
+# Armas del Cáliz: únicas (una por partida), no se venden
+func is_unique() -> bool:
+	return id.begins_with("caliz_")
+
 func is_weapon() -> bool:
 	return equip_slot == "weapon"
 

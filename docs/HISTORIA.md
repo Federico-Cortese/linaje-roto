@@ -48,8 +48,15 @@ Raíz Baja → Bosque Susurrante → Pantano Lodazal. Ilse, que no duerme desde 
   - El refugio de los Marginados: Sor Alba (descanso), Mora (tienda) y Pip, que busca a su perro Bigote.
   - Jefa: **Capitana Selene**, la cazadora de Varek. Antes era una Marginada de la Niebla; Varek le dio un apellido y de comer. Al vencerla elige volver con los suyos, te deja su estoque y la llave de la Ciudadela. Fragmento 5.
 
+### Camino oculto: el Santuario del Cáliz
+- Al lado del pozo de la plaza de Raíz Baja hay una **losa con un cáliz tallado y cinco huecos**. Se ve desde el principio; cada fragmento que juntás enciende un hueco.
+- Con los cinco se corre y baja al **Santuario del Cáliz**, un mapa chico debajo del pozo (sin enemigos). Moco lo insinúa al vencer a Selene y si le hablás en Raíz Baja o en los Barrios.
+- En el altar está el Cáliz entero salvo el corazón. Ofrece tres armas únicas y te quedás con **una sola, una vez por partida** (`story_flags.arma_caliz`): Martillo del Primer Yunque (fuerza), Cetro del Astro Dormido (mente) o Colmillos de la Niebla Antigua (agilidad). Nivel 24, no se venden.
+- Elegir un arma no cambia la clase: un Marginado sigue camino al final verdadero.
+- Los fragmentos **nunca se gastan**: sirven para evolucionar, abrir el Santuario y que Varek acepte pelear.
+
 ### Acto III
-- **Ciudadela Altalinaje** (al norte de los Barrios). Varek espera en el salón del trono, al lado del altar roto del Cáliz.
+- **Ciudadela Altalinaje** (al norte de los Barrios). Varek espera en el salón del trono, al lado del altar roto del Cáliz. No pelea si no llevás los cinco fragmentos.
   - Si seguís siendo Marginado, Varek se sorprende: "Ni siquiera elegiste una línea". Moco: "Roto no es lo mismo que vacío".
 
 ## El Héroe y los finales

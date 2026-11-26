@@ -34,6 +34,9 @@
 [ext_resource type="Script" path="res://scripts/InventoryUI.gd" id="32_kl8md"]
 [ext_resource type="PackedScene" path="res://scenes/world/map_exit.tscn" id="33_5nism"]
 [ext_resource type="Script" path="res://scripts/world/MapExit.gd" id="34_f88mb"]
+[ext_resource type="Script" path="res://scripts/world/CalizSeal.gd" id="caliz_seal_gd"]
+[ext_resource type="Texture2D" path="res://assets/art/objects/caliz_slab.png" id="caliz_slab_png"]
+[ext_resource type="Texture2D" path="res://assets/art/objects/caliz_slab_glow.png" id="caliz_slab_glow_png"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_igbs0"]
 size = Vector2(58, 10)
@@ -378,6 +381,18 @@ tile_set = ExtResource("2_uv0l0")
 
 [node name="Detail" type="TileMapLayer" parent="." unique_id=1830036197]
 tile_set = ExtResource("2_uv0l0")
+
+[node name="LosaCaliz" type="Node2D" parent="." unique_id=1855218258]
+position = Vector2(312, 280)
+script = ExtResource("caliz_seal_gd")
+
+[node name="Sprite" type="Sprite2D" parent="LosaCaliz" unique_id=1411488704]
+texture = ExtResource("caliz_slab_png")
+hframes = 6
+
+[node name="Glow" type="Sprite2D" parent="LosaCaliz" unique_id=1515107695]
+visible = false
+texture = ExtResource("caliz_slab_glow_png")
 
 [node name="Walls" type="StaticBody2D" parent="." unique_id=1277695748]
 
@@ -1683,6 +1698,9 @@ position = Vector2(360, 206)
 
 [node name="from_forest" type="Marker2D" parent="Spawns" unique_id=52751265]
 position = Vector2(696, 286)
+
+[node name="from_santuario" type="Marker2D" parent="Spawns" unique_id=1269854909]
+position = Vector2(312, 318)
 
 [node name="UILayer" type="CanvasLayer" parent="." unique_id=1913825090]
 layer = 10
