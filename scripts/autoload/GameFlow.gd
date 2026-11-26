@@ -66,6 +66,29 @@ func change_scene(path: String) -> void:
 	_busy = false
 
 # --- Partida ---
+## Resumen de las partidas del usuario (lo trae el login y el menú): [{slot, level, ...}]
+var save_slots: Array = []
+
+## ¿Esa partida tiene algo jugado? (las que el server creó vacías no cuentan)
+func slot_has_progress(summary: Dictionary) -> bool:
+	return bool(summary.get("intro_done", false)) or int(summary.get("level", 1)) > 1 or int(summary.get("experience", 0)) > 0
+
+func get_slot_summary(slot: int) -> Dictionary:
+	for s in save_slots:
+		if s is Dictionary and int(s.get("slot", 0)) == slot and slot_has_progress(s):
+			return s
+	return {}
+
+## Texto para el menú: "Partida 1 · Nv 5 · Guerrero · Bosque Susurrante" o "Partida 2 · Vacía"
+func slot_label(slot: int) -> String:
+	var s := get_slot_summary(slot)
+	if s.is_empty():
+		return "Partida %d · Vacía" % slot
+	var class_data: Dictionary = DataManager.get_class_data(str(s.get("current_class_id", "marginado")))
+	var class_name_text := str(class_data.get("name", str(s.get("current_class_id", "")).capitalize()))
+	var map_id := str(s.get("map", ""))
+	return "Partida %d · Nv %d · %s · %s" % [slot, int(s.get("level", 1)), class_name_text, get_map_name(map_id if map_id != "" else START_MAP)]
+
 func has_progress() -> bool:
 	var cs := CharacterStats
 	return bool(cs.get_flag("intro_done", false)) or cs.level > 1 or cs.current_xp > 0
@@ -74,6 +97,7 @@ func go_to_title() -> void:
 	change_scene(TITLE_SCENE)
 
 func new_game() -> void:
+	DataManager.current_save_data = {}
 	CharacterStats.reset_to_defaults()
 	InventoryManager.reset()
 	QuestManager.reset()

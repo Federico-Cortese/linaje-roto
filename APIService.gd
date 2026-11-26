@@ -10,6 +10,9 @@ signal shops_loaded(shops_data: Array)
 signal quests_loaded(quests_data: Array)
 signal game_saved(ok: bool)
 signal account_deleted(ok: bool, response_code: int)
+## Partidas del usuario (resumen de cada una), para elegir cuál jugar
+signal saves_listed(saves: Array)
+signal save_deleted(ok: bool)
 
 var jwt_token: String = ""
 ## El APK (Play Store) usa siempre el server público (Google Cloud).
@@ -28,6 +31,9 @@ func _ready() -> void:
 	elif OS.has_feature("editor"):
 		base_url = DEV_URL
 
+## Partida que se está jugando (1, 2 o 3): ahí se carga y se guarda
+var current_slot: int = 1
+
 func set_jwt_token(token: String) -> void:
 	jwt_token = token
 
@@ -39,7 +45,9 @@ func _auth_headers() -> PackedStringArray:
 	])
 
 # --- CARGAR PARTIDA ---
-func load_game() -> void:
+## Carga la partida (1 a 3). Si no existe, el server la crea vacía.
+func load_game(slot: int = current_slot) -> void:
+	current_slot = clampi(slot, 1, 3)
 	if jwt_token == "":
 		print("APIService: No hay token JWT asignado")
 		return
@@ -53,7 +61,7 @@ func load_game() -> void:
 		"Authorization: Bearer " + jwt_token
 	]
 	
-	http_request.request(base_url + "/load", headers, HTTPClient.METHOD_GET)
+	http_request.request(base_url + "/load?slot=%d" % current_slot, headers, HTTPClient.METHOD_GET)
 
 func _on_load_completed(result, response_code, headers, body, http_node):
 	if response_code == 200:
@@ -84,7 +92,7 @@ func save_game(save_data: Dictionary) -> void:
 	]
 	
 	var body_json = JSON.stringify(save_data)
-	http_request.request(base_url + "/save", headers, HTTPClient.METHOD_POST, body_json)
+	http_request.request(base_url + "/save?slot=%d" % current_slot, headers, HTTPClient.METHOD_POST, body_json)
 
 func _on_save_completed(result, response_code, headers, body, http_node):
 	if response_code == 200:
@@ -198,6 +206,31 @@ func fetch_quests() -> void:
 			print("APIService: Error al obtener misiones. Código:", response_code)
 		http_request.queue_free())
 	http_request.request(base_url + "/quests", _auth_headers(), HTTPClient.METHOD_GET)
+
+# --- PARTIDAS (hasta 3 por usuario) ---
+## Pide el resumen de las partidas que existen. Responde con saves_listed (o load_failed).
+func fetch_saves() -> void:
+	var http_request := HTTPRequest.new()
+	add_child(http_request)
+	http_request.timeout = 15.0
+	http_request.request_completed.connect(func(_result, response_code, _headers, body):
+		var data = JSON.parse_string(body.get_string_from_utf8()) if response_code == 200 else null
+		if data is Array:
+			saves_listed.emit(data)
+		else:
+			load_failed.emit(response_code)
+		http_request.queue_free())
+	http_request.request(base_url + "/saves", _auth_headers(), HTTPClient.METHOD_GET)
+
+## Borra una partida (para empezar una nueva en ese lugar). Responde con save_deleted.
+func delete_save(slot: int) -> void:
+	var http_request := HTTPRequest.new()
+	add_child(http_request)
+	http_request.timeout = 15.0
+	http_request.request_completed.connect(func(_result, response_code, _headers, _body):
+		save_deleted.emit(response_code == 204 or response_code == 200)
+		http_request.queue_free())
+	http_request.request(base_url + "/saves/delete?slot=%d" % clampi(slot, 1, 3), _auth_headers(), HTTPClient.METHOD_POST, "{}")
 
 # --- ELIMINAR LA CUENTA (lo exige Google Play) ---
 # Borra el usuario y toda su partida en el servidor. Si sale bien, se olvida el token.

@@ -1,6 +1,8 @@
 extends Control
 
 ## Menú principal: Nueva partida, Continuar, Opciones y Salir. El layout vive en title_menu.tscn.
+## Cada usuario tiene hasta 3 partidas: "Nueva partida" pide en cuál empezar y "Continuar",
+## cuál seguir. Al guardar, se guarda en la partida elegida (APIService.current_slot).
 
 @onready var btn_new: Button = %BtnNew
 @onready var btn_continue: Button = %BtnContinue
@@ -29,30 +31,115 @@ func _ready() -> void:
 		AudioManager.set_sfx_volume(v / 100.0)
 		AudioManager.play_sfx("coin"))
 	btn_new.pressed.connect(_on_new)
-	btn_continue.pressed.connect(func(): GameFlow.continue_game())
+	btn_continue.pressed.connect(_on_continue)
 	btn_options.pressed.connect(func(): _show_options(true))
 	btn_options_back.pressed.connect(func(): _show_options(false))
 	btn_quit.pressed.connect(func(): get_tree().quit())
-	confirm_new.confirmed.connect(func(): GameFlow.new_game())
 	btn_delete_account.pressed.connect(func(): confirm_delete.popup_centered())
 	confirm_delete.confirmed.connect(_on_delete_account)
 	APIService.account_deleted.connect(_on_account_deleted)
 
-	var has_save := GameFlow.has_progress()
-	btn_continue.disabled = not has_save
-	if has_save:
-		var cs := CharacterStats
-		save_info.text = "Nv %d · %s · %s" % [cs.level, cs.get_class_name(), GameFlow.get_map_name(str(cs.get_flag("map", GameFlow.START_MAP)))]
-		btn_continue.grab_focus()
-	else:
+	_refresh_slots()
+	# Al volver de una partida, el resumen se actualiza desde el server
+	if not APIService.saves_listed.is_connected(_on_saves_listed):
+		APIService.saves_listed.connect(_on_saves_listed)
+	APIService.fetch_saves()
+
+func _on_saves_listed(saves: Array) -> void:
+	GameFlow.save_slots = saves
+	_refresh_slots()
+
+func _used_slots() -> Array[int]:
+	var used: Array[int] = []
+	for slot in [1, 2, 3]:
+		if not GameFlow.get_slot_summary(slot).is_empty():
+			used.append(slot)
+	return used
+
+func _refresh_slots() -> void:
+	var used := _used_slots()
+	btn_continue.disabled = used.is_empty()
+	if used.is_empty():
 		save_info.text = ""
 		btn_new.grab_focus()
+		return
+	# Muestra la última partida jugada
+	var last: Dictionary = {}
+	for slot in used:
+		var s := GameFlow.get_slot_summary(slot)
+		if last.is_empty() or str(s.get("updated_at", "")) > str(last.get("updated_at", "")):
+			last = s
+	save_info.text = GameFlow.slot_label(int(last.get("slot", 1))) + ("   (+%d más)" % (used.size() - 1) if used.size() > 1 else "")
+	btn_continue.grab_focus()
+
+# --- Elegir partida ---
+## Muestra las partidas para elegir; devuelve 1-3, o 0 si tocó Volver.
+func _ask_slot(title: String, only_used: bool) -> int:
+	var slots: Array[int] = [1, 2, 3]
+	if only_used:
+		slots = _used_slots()
+	var options: Array = []
+	for slot in slots:
+		options.append(GameFlow.slot_label(slot))
+	options.append("Volver")
+	var i: int = await Dialog.ask("Linaje Roto", title, options)
+	return slots[i] if i >= 0 and i < slots.size() else 0
+
+func _on_continue() -> void:
+	var used := _used_slots()
+	var slot: int = used[0] if used.size() == 1 else 0
+	if used.size() > 1:
+		slot = await _ask_slot("¿Qué partida querés seguir?", true)
+	if slot == 0:
+		return
+	_set_buttons_disabled(true)
+	APIService.load_game(slot)
+	var data = await _wait_loaded()
+	if data == null:
+		_set_buttons_disabled(false)
+		save_info.text = "No se pudo cargar la partida. Probá de nuevo."
+		return
+	DataManager.set_save_data(data)
+	GameFlow.continue_game()
 
 func _on_new() -> void:
-	if GameFlow.has_progress():
-		confirm_new.popup_centered()
-	else:
-		GameFlow.new_game()
+	var slot := await _ask_slot("¿En qué lugar empezás la partida nueva?", false)
+	if slot == 0:
+		return
+	if not GameFlow.get_slot_summary(slot).is_empty():
+		var sure: int = await Dialog.ask("Linaje Roto", "La %s se va a borrar para siempre. ¿Empezás de nuevo ahí?" % GameFlow.slot_label(slot), ["Sí, empezar de nuevo", "No"])
+		if sure != 0:
+			return
+		_set_buttons_disabled(true)
+		APIService.delete_save(slot)
+		if not await APIService.save_deleted:
+			_set_buttons_disabled(false)
+			save_info.text = "No se pudo borrar la partida. Probá de nuevo."
+			return
+	APIService.current_slot = slot
+	GameFlow.new_game()
+
+# Espera game_loaded o load_failed; devuelve los datos o null
+func _wait_loaded():
+	var result := {"done": false, "data": null}
+	var on_ok := func(d):
+		result["data"] = d
+		result["done"] = true
+	var on_fail := func(_code):
+		result["done"] = true
+	APIService.game_loaded.connect(on_ok, CONNECT_ONE_SHOT)
+	APIService.load_failed.connect(on_fail, CONNECT_ONE_SHOT)
+	while not result["done"]:
+		await get_tree().process_frame
+	if APIService.game_loaded.is_connected(on_ok):
+		APIService.game_loaded.disconnect(on_ok)
+	if APIService.load_failed.is_connected(on_fail):
+		APIService.load_failed.disconnect(on_fail)
+	return result["data"]
+
+func _set_buttons_disabled(disabled: bool) -> void:
+	btn_new.disabled = disabled
+	btn_continue.disabled = disabled or _used_slots().is_empty()
 
 func _show_options(show: bool) -> void:
 	options_panel.visible = show

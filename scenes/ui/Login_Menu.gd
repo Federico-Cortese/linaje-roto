@@ -64,8 +64,8 @@ func _ready() -> void:
 		_native.connect("sign_in_success", _on_native_success)
 		_native.connect("sign_in_failed", _on_native_failed)
 
-	if not APIService.game_loaded.is_connected(_on_game_loaded):
-		APIService.game_loaded.connect(_on_game_loaded)
+	if not APIService.saves_listed.is_connected(_on_saves_listed):
+		APIService.saves_listed.connect(_on_saves_listed)
 	if not APIService.load_failed.is_connected(_on_load_failed):
 		APIService.load_failed.connect(_on_load_failed)
 	if not APIService.skills_loaded.is_connected(DataManager.set_skills):
@@ -260,7 +260,8 @@ func _login_with_token(token: String) -> void:
 	APIService.fetch_enemies()
 	APIService.fetch_shops()
 	APIService.fetch_quests()
-	APIService.load_game()
+	# Las partidas (hasta 3) se eligen en el menú principal
+	APIService.fetch_saves()
 
 func _on_confirm_token_pressed() -> void:
 	var token := _clean_token_input(token_input.text.strip_edges())
@@ -269,8 +270,8 @@ func _on_confirm_token_pressed() -> void:
 		return
 	_login_with_token(token)
 
-func _on_game_loaded(save_data: Dictionary) -> void:
-	DataManager.set_save_data(save_data)
+func _on_saves_listed(saves: Array) -> void:
+	GameFlow.save_slots = saves
 	GameFlow.go_to_title()
 
 func _on_load_failed(response_code: int) -> void:
