@@ -1,12 +1,18 @@
+class_name LoginMenu
 extends Control
 
 ## Pantalla de inicio de Linaje Roto.
-## Login automático: el juego genera un código de sesión, abre el navegador en el server
-## y le pregunta cada POLL_INTERVAL segundos si el login con Google ya terminó.
+## En Android: inicio de sesión nativo (la ventanita de cuentas de Google, sin salir del juego)
+## con el plugin GoogleSignIn; el server verifica el ID token en /api/auth/google/token.
+## Si ya entraste antes en este celular, entra solo al abrir el juego.
+## En la compu (o si el nativo falla): el juego genera un código de sesión, abre el navegador
+## en el server y le pregunta cada POLL_INTERVAL segundos si el login con Google ya terminó.
 ## El ingreso manual del código queda como respaldo.
 
 const POLL_INTERVAL: float = 1.5
 const LOGIN_TIMEOUT: float = 300.0
+# Acá se recuerda si ya entraste con el login nativo (para entrar solo la próxima vez)
+const LOGIN_CFG := "user://login.cfg"
 
 @onready var title_label: Label = %Title
 @onready var subtitle_label: Label = %Subtitle
@@ -24,6 +30,11 @@ var _poll_timer: Timer
 var _poll_http: HTTPRequest
 var _waiting_since: float = 0.0
 var _dots: int = 0
+# Login nativo de Android (null en la compu)
+var _native: Object = null
+var _native_http: HTTPRequest
+var _native_silent := false
+var _google_client_id := ""
 
 func _ready() -> void:
 	AudioManager.play_music("title")
@@ -44,6 +55,14 @@ func _ready() -> void:
 	_poll_http.timeout = 10.0
 	_poll_http.request_completed.connect(_on_poll_completed)
 	add_child(_poll_http)
+
+	_native_http = HTTPRequest.new()
+	_native_http.timeout = 15.0
+	add_child(_native_http)
+	if Engine.has_singleton("GoogleSignIn"):
+		_native = Engine.get_singleton("GoogleSignIn")
+		_native.connect("sign_in_success", _on_native_success)
+		_native.connect("sign_in_failed", _on_native_failed)
 
 	if not APIService.game_loaded.is_connected(_on_game_loaded):
 		APIService.game_loaded.connect(_on_game_loaded)
@@ -66,6 +85,9 @@ func _ready() -> void:
 	btn_cancel.visible = false
 	_set_status("")
 	_play_intro()
+	# Si ya entraste antes con tu cuenta en este celular, entra solo
+	if _native and _remembers_native_login():
+		_start_native.call_deferred(true)
 
 func _play_intro() -> void:
 	for node in [title_label, subtitle_label, card]:
@@ -83,8 +105,85 @@ func _set_status(text: String, style: StringName = &"LabelSoft") -> void:
 	status_label.theme_type_variation = style
 	status_label.visible = text != ""
 
-# --- Login automático ---
+# --- Login nativo (Android) ---
+static func forget_native_login() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("login", "native", false)
+	cfg.save(LOGIN_CFG)
+	if Engine.has_singleton("GoogleSignIn"):
+		Engine.get_singleton("GoogleSignIn").call("signOut")
+
+func _remembers_native_login() -> bool:
+	var cfg := ConfigFile.new()
+	return cfg.load(LOGIN_CFG) == OK and bool(cfg.get_value("login", "native", false))
+
+func _remember_native_login() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("login", "native", true)
+	cfg.save(LOGIN_CFG)
+
+func _start_native(silent: bool) -> void:
+	_native_silent = silent
+	btn_google.disabled = true
+	_set_status("Entrando con tu cuenta de Google..." if silent else "Elegí tu cuenta de Google...")
+	# El client ID web lo da el server (no es secreto) y se guarda para la próxima
+	if _google_client_id == "":
+		if _native_http.request("%s/auth/google/config" % APIService.base_url) != OK:
+			_native_fallback("No se pudo contactar al servidor.")
+			return
+		var res: Array = await _native_http.request_completed
+		var data = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8()) if res[1] == 200 else null
+		if not data is Dictionary or str(data.get("client_id", "")) == "":
+			_native_fallback("No hay conexión con el servidor. Probá de nuevo." if res[0] != HTTPRequest.RESULT_SUCCESS else "El servidor no tiene configurado el login.")
+			return
+		_google_client_id = str(data["client_id"])
+	_native.call("signIn", _google_client_id, silent)
+
+func _on_native_success(id_token: String, _email: String, _name: String) -> void:
+	_set_status("Verificando tu cuenta...")
+	var body := JSON.stringify({"id_token": id_token})
+	if _native_http.request("%s/auth/google/token" % APIService.base_url, ["Content-Type: application/json"], HTTPClient.METHOD_POST, body) != OK:
+		_native_fallback("No se pudo contactar al servidor.")
+		return
+	var res: Array = await _native_http.request_completed
+	var data = JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8()) if res[1] == 200 else null
+	if data is Dictionary and str(data.get("token", "")) != "":
+		_remember_native_login()
+		_login_with_token(str(data["token"]))
+	elif res[0] != HTTPRequest.RESULT_SUCCESS:
+		_native_fallback("No hay conexión con el servidor. Probá de nuevo.")
+	else:
+		_native_fallback("El servidor no aceptó tu cuenta (error %d)." % res[1])
+
+func _on_native_failed(code: String, message: String) -> void:
+	btn_google.disabled = false
+	if _native_silent:
+		# Al abrir el juego: si no entró solo, esperamos a que toque el botón
+		_set_status("")
+		return
+	match code:
+		"cancelled":
+			_set_status("Cancelaste el inicio de sesión.")
+		"busy":
+			pass
+		_:
+			push_warning("Login nativo falló (%s): %s" % [code, message])
+			_native_fallback("No se pudo usar tu cuenta del celular. Probá con el navegador.")
+
+# Si el login nativo no anda, el botón vuelve a ofrecer el del navegador
+func _native_fallback(text: String) -> void:
+	btn_google.disabled = false
+	if _native_silent:
+		_set_status("")
+		return
+	_native = null
+	_set_status(text, &"LabelMissing")
+
+# --- Login por navegador ---
 func _on_google_login_pressed() -> void:
+	if _native:
+		_start_native(false)
+		return
 	session_id = Crypto.new().generate_random_bytes(16).hex_encode()
 	OS.shell_open("%s/auth/google?session=%s" % [APIService.base_url, session_id])
 	_waiting_since = Time.get_ticks_msec() / 1000.0

@@ -1,0 +1,5 @@
+# El juego llama al plugin por reflexión (Godot) y Credential Manager carga sus proveedores por nombre
+-keep class com.wasabi.linajeroto.signin.** { *; }
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.**

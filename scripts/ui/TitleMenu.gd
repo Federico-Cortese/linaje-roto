@@ -74,4 +74,6 @@ func _on_account_deleted(ok: bool, code: int) -> void:
 	InventoryManager.reset()
 	QuestManager.reset()
 	DataManager.current_save_data = {}
+	# Que el login nativo no vuelva a entrar solo con esa cuenta
+	LoginMenu.forget_native_login()
 	get_tree().change_scene_to_file("res://scenes/ui/login_menu.tscn")
