@@ -1,226 +1,174 @@
-"""Sprites de combate: jugador de perfil con espada, enemigos del Bosque, fondos y retrato."""
+"""Sprites de combate del jugador (de perfil mirando al enemigo) y retrato del HUD.
+
+player_battle_<arma>.png: 6 cuadros de 32x28 en fila, en este orden (lo usan los
+player_battle_*_frames.tres): quieto, quieto (respira), preparar, golpe, golpeado, magia.
+Usa las mismas plantillas que el protagonista del mapa (chars.py). Los enemigos están en enemigos.py."""
 import math
 from lib import *
-from chars import SIDE, PLAYER_PAL, palette
+from chars import SIDE, DOWN, PLAYER_PAL, palette
+
+FW, FH = 32, 28
 
 # El Héroe: armadura blanca brillante con detalles dorados
-HERO_PAL = palette(hair="brown", hair_d="brown_d", cloth="white", cloth_d="iron_l", pants="iron_l", pants_d="iron", belt="gold", boots="gold_d")
+HERO_PAL = palette(hair="brown", hair_d="brown_d", cloth="white", cloth_d="iron_l", pants="iron_l", pants_d="iron",
+                   belt="gold", boots="gold", boots_d="gold_d", vest=("gold", "gold_d"))
 
-def player_battle(weapon="sword"):
-    """6 cuadros 32x28: quieto, quieto, preparar, golpe, golpeado, lanzar magia."""
-    base = from_ascii(SIDE, HERO_PAL if weapon == "heroe" else PLAYER_PAL, 16)
-    BLADE = {"sword": (P["iron_l"], P["iron_d"], 9), "dagger": (P["iron_l"], P["iron_d"], 5), "staff": (P["wood_l"], P["wood"], 13),
-             "heroe": (P["gold_l"], P["gold"], 10)}
-    light, dark, length = BLADE[weapon]
+WEAPONS = {
+    #          hoja/vara, sombra, punta, largo, guarda
+    "sword": (P["iron_l"], P["iron_d"], P["white"], 10, P["gold_d"]),
+    "dagger": (P["iron_l"], P["iron_d"], P["white"], 5, P["gold_d"]),
+    "staff": (P["wood_l"], P["wood_d"], None, 13, None),
+    "heroe": (P["gold_l"], P["gold"], P["white"], 11, P["gold_d"]),
+}
 
-    def draw_weapon(img, pose, dx, dy):
-        if weapon == "staff":
-            if pose == "rest":
-                for i in range(length):
-                    px(img, 19 + dx, 6 + dy + i, light if i % 4 else dark)
-                shade_ellipse(img, 19.5 + dx, 5 + dy, 2.5, 2.5, P["purple"], P["purple_l"], P["purple_d"])
-            elif pose == "up":
-                for i in range(length):
-                    px(img, 13 + dx - i // 4, 16 + dy - i, light)
-                shade_ellipse(img, 10 + dx, 3 + dy, 2.5, 2.5, P["purple"], P["purple_l"], P["purple_d"])
-            else:  # golpe / magia: bastón hacia adelante con el orbe brillando
-                for i in range(length):
-                    px(img, 18 + dx + i, 16 + dy - i // 3, light)
-                shade_ellipse(img, 31 + dx, 11 + dy, 3, 3, P["purple_l"], P["white"], P["purple"])
-            return
-        if pose == "rest":
-            for i in range(length):
-                px(img, 17 + dx + i // 2, 16 + dy + i, light if i < length - 2 else dark)
-            hline(img, 15 + dx, 16 + dy, 5 if weapon in ("sword", "heroe") else 3, P["gold_d"])
-        elif pose == "up":
-            for i in range(length + 1):
-                px(img, 12 + dx - i // 3, 14 + dy - i, light)
-                px(img, 13 + dx - i // 3, 14 + dy - i, dark)
-            hline(img, 10 + dx, 15 + dy, 5 if weapon in ("sword", "heroe") else 3, P["gold_d"])
-        else:
-            n = 12 if weapon in ("sword", "heroe") else 7
-            for i in range(n):
-                px(img, 19 + dx + i, 16 + dy - i // 4, light)
-                px(img, 19 + dx + i, 17 + dy - i // 4, dark)
-            vline(img, 18 + dx, 14 + dy, 5, P["gold_d"])
 
-    def frame(body_dy=0, pose="rest", tint=None, dx=0, glow=False):
-        img = canvas(32, 28)
-        img.alpha_composite(base, (6 + dx, 3 + body_dy))
-        draw_weapon(img, pose, dx, body_dy)
-        if glow:
-            for (x, y) in ((24, 6), (27, 9), (22, 3), (28, 4)):
-                px(img, x + dx, y, P["gold_l"])
-        img = outline(img)
-        if tint:
-            for y in range(img.height):
-                for x in range(img.width):
-                    c = img.getpixel((x, y))
-                    if c[3] > 0:
-                        img.putpixel((x, y), (min(255, c[0] + 90), c[1] // 2, c[2] // 2, c[3]))
-        return img
-    frames = [
-        frame(0, "rest"), frame(1, "rest"), frame(0, "up", dx=-1), frame(0, "strike", dx=2),
-        frame(0, "rest", tint=True, dx=-2), frame(-1, "strike" if weapon == "staff" else "up", glow=True),
-    ]
-    return sheet(frames, 6)
+def _line(img, a, b, c):
+    """Línea de 1 px (paso a paso) de a a b."""
+    (x0, y0), (x1, y1) = a, b
+    n = max(abs(x1 - x0), abs(y1 - y0), 1)
+    pts = []
+    for i in range(n + 1):
+        p = (round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n))
+        if p not in pts:
+            pts.append(p)
+    pts = [p for p in pts if 0 <= p[0] < FW and 0 <= p[1] < FH]
+    for p in pts:
+        img.putpixel(p, c)
+    return pts
 
-def slime(rx=11, ry=8, w=32, h=24, crown=False, colors=("slime", "slime_l", "slime_d")):
-    frames = []
-    for f in range(2):
-        img = canvas(w, h)
-        sq = f * 1.0
-        cx, cy = w / 2, h - ry - 1 + sq * 0.5
-        shade_ellipse(img, cx, cy, rx + sq, ry - sq * 0.6, P[colors[0]], P[colors[1]], P[colors[2]])
-        # base plana
-        hline(img, int(cx - rx + 2), h - 2, int(rx * 2 - 4), P[colors[2]])
-        # ojos (mirando a la izquierda)
-        ey = int(cy - ry * 0.2)
-        for ex in (int(cx - rx * 0.55), int(cx - rx * 0.05)):
-            rect(img, ex, ey - 1, 2, 3, P["outline"])
-            px(img, ex, ey - 1, P["white"])
-        # boca
-        hline(img, int(cx - rx * 0.35), ey + 3, 3, P["slime_dd"])
-        # brillo
-        px(img, int(cx - rx * 0.6), int(cy - ry * 0.6), P["white"])
-        px(img, int(cx - rx * 0.6) + 1, int(cy - ry * 0.6), P["white"])
-        if crown:
-            top = int(cy - ry + sq * 0.6) - 1
-            cx0 = int(cx - 8)
-            rect(img, cx0, top - 4, 16, 5, P["gold"])
-            for i in range(4):
-                px(img, cx0 + 1 + i * 5, top - 6, P["gold"]); px(img, cx0 + 1 + i * 5, top - 5, P["gold"])
-            hline(img, cx0, top, 16, P["gold_d"])
-            px(img, cx0 + 4, top - 2, P["red"]); px(img, cx0 + 10, top - 2, P["blue_l"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
 
-def mushroom():
-    frames = []
-    for f in range(2):
-        img = canvas(26, 30)
-        dy = -3 if f == 1 else 0
-        # pie
-        rect(img, 9, 15 + dy, 8, 11, P["cream"])
-        vline(img, 16, 15 + dy, 11, P["wall_d"])
-        # piernitas
-        if f == 0:
-            rect(img, 9, 26, 3, 2, P["wood_d"]); rect(img, 14, 26, 3, 2, P["wood_d"])
-        else:
-            rect(img, 8, 25 + dy, 3, 2, P["wood_d"]); rect(img, 15, 25 + dy, 3, 2, P["wood_d"])
-        # sombrero
-        for y in range(11):
-            half = int(12 * math.sqrt(max(0, 1 - ((10 - y) / 11) ** 2)))
-            for x in range(13 - half, 13 + half):
-                c = P["red"]
-                if x > 13 + half - 4 or y > 8:
-                    c = P["red_d"]
-                if y < 3 and x < 13:
-                    c = P["red_l"]
-                px(img, x, 4 + y + dy, c)
-        for (x, y) in ((8, 7), (15, 6), (11, 10), (19, 10)):
-            rect(img, x, y + dy, 2, 2, P["white"])
-        # cara
-        px(img, 10, 19 + dy, P["outline"]); px(img, 10, 20 + dy, P["outline"])
-        px(img, 13, 19 + dy, P["outline"]); px(img, 13, 20 + dy, P["outline"])
-        hline(img, 11, 22 + dy, 2, P["red_d"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
+def _outline_new(img, pts, color=None):
+    s = set(pts)
+    for (x, y) in pts:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = (x + dx, y + dy)
+            if q not in s and 0 <= q[0] < FW and 0 <= q[1] < FH and img.getpixel(q)[3] == 0:
+                img.putpixel(q, color or P["outline"])
 
-def wolf():
-    frames = []
-    for f in range(2):
-        img = canvas(44, 30)
-        dy = f
-        fur, fur_l, fur_d = P["stone"], P["stone_l"], P["stone_d"]
-        # cola
-        for i in range(8):
-            px(img, 36 + i // 2, 12 + i - (i // 3) + dy, fur_d); px(img, 37 + i // 2, 12 + i - (i // 3) + dy, fur)
-        # patas
-        for (x, off) in ((12, 0), (16, 1), (28, 1), (32, 0)):
-            o = off if f == 0 else 1 - off
-            rect(img, x, 19 + dy, 3, 8 - o, fur_d if x in (16, 32) else fur)
-            hline(img, x - 1, 26 + dy - o, 4, P["outline"]) if False else None
-        # cuerpo
-        shade_ellipse(img, 24, 15 + dy, 13, 7, fur, fur_l, fur_d)
-        # manchas de sarna
-        for (x, y) in ((22, 13), (28, 16), (19, 17)):
-            px(img, x, y + dy, P["skin_d"]); px(img, x + 1, y + dy, P["skin_d"])
-        # cabeza
-        shade_ellipse(img, 10, 11 + dy, 7, 6, fur, fur_l, fur_d)
-        # hocico
-        rect(img, 2, 12 + dy, 6, 4, fur_l)
-        px(img, 2, 12 + dy, P["outline"])
-        hline(img, 3, 15 + dy, 4, P["outline"])
-        px(img, 4, 16 + dy, P["white"])
-        # orejas
-        for (x0) in (8, 13):
-            for i in range(4):
-                hline(img, x0 + i // 2, 2 + i + dy, 3 - i // 2, fur_d if i < 2 else fur)
-        # ojo
-        px(img, 8, 9 + dy, P["red"]); px(img, 7, 9 + dy, P["gold"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
 
-def battle_bg_forest():
-    w, h = 320, 180
-    img = canvas(w, h)
-    rng = noise_rng(5)
-    # cielo
-    for y in range(h):
-        t = y / 110
-        c = tuple(int(a * (1 - t) + b * t) for a, b in zip((120, 186, 230), (196, 228, 222))) + (255,)
-        hline(img, 0, y, w, c if y < 110 else P["fgrass"])
-    # lejanos: siluetas de árboles
-    for layer, (base_y, col, step) in enumerate(((100, (92, 140, 120), 18), (113, (63, 110, 82), 14))):
-        for x0 in range(-10, w + 10, step):
-            hh = rng.randrange(26, 44)
-            for i in range(hh):
-                half = int((i + 1) * 0.35) + 2
-                hline(img, x0 + 8 - half, base_y - hh + i, half * 2, col + (255,))
-    # suelo
-    for y in range(110, h):
-        for x in range(w):
-            r = rng.random()
-            c = P["fgrass"] if r > 0.1 else (P["fgrass_l"] if r > 0.05 else P["fgrass_d"])
-            if y > 150:
-                c = P["fgrass_d"] if r > 0.12 else P["fgrass"]
-            px(img, x, y, c)
-    # sendero claro en el medio
-    for y in range(118, 170):
-        half = 40 + (y - 118) * 2
-        for x in range(w // 2 - half, w // 2 + half):
-            if rng.random() > 0.15:
-                px(img, x, y, P["path"] if rng.random() > 0.1 else P["path_d"])
-    # árboles cercanos a los costados
-    from objects import tree, pine
-    for (x, y, k) in ((-6, 84, 0), (24, 96, 1), (270, 86, 0), (296, 100, 1)):
-        t = pine(3 + x) if k else tree(9 + x)
-        img.alpha_composite(scale(t, 2), (x, y - 40))
+def _weapon(img, kind, hand, ang, glow=False):
+    """Dibuja el arma desde la mano con el ángulo dado (0 = hacia el enemigo, negativo = arriba)."""
+    light, dark, tip, length, guard = WEAPONS[kind]
+    hx, hy = hand
+    ca, sa = math.cos(ang), math.sin(ang)
+    if kind == "staff":
+        a = (round(hx - ca * 4), round(hy - sa * 4))
+        b = (round(hx + ca * (length - 4)), round(hy + sa * (length - 4)))
+        pts = _line(img, a, b, light)
+        for (x, y) in pts[::3]:
+            img.putpixel((x, y), dark)
+        _outline_new(img, pts)
+        ox, oy = b[0] + round(ca * 1.5), b[1] + round(sa * 1.5)             # orbe violeta
+        orb = []
+        for y in range(oy - 2, oy + 3):
+            for x in range(ox - 2, ox + 3):
+                d = math.hypot(x - ox, y - oy)
+                if d <= 2.2 and 0 <= x < FW and 0 <= y < FH:
+                    c = P["white"] if glow and d < 1 else P["purple_l"] if x - ox + y - oy < -0.5 else P["purple"] if d < 1.6 else P["purple_d"]
+                    img.putpixel((x, y), c)
+                    orb.append((x, y))
+        _outline_new(img, orb)
+        return
+    b = (round(hx + ca * length), round(hy + sa * length))
+    blade = _line(img, (round(hx + ca * 2), round(hy + sa * 2)), b, light)
+    shade = [(x + round(-sa), y + round(ca)) for (x, y) in blade[1:-1]]      # canto en sombra de un lado
+    for (x, y) in shade:
+        if 0 <= x < FW and 0 <= y < FH and img.getpixel((x, y))[3] == 0:
+            img.putpixel((x, y), dark)
+    if tip:
+        img.putpixel(b, tip) if 0 <= b[0] < FW and 0 <= b[1] < FH else None
+    gx, gy = round(hx + ca * 1.5), round(hy + sa * 1.5)                     # guarda cruzada
+    gpts = _line(img, (round(gx - sa * 2), round(gy + ca * 2)), (round(gx + sa * 2), round(gy - ca * 2)), guard)
+    _outline_new(img, blade + shade + gpts)
+
+
+def _arm(img, pal, shoulder, hand):
+    """Brazo (manga y mano) del hombro a la mano, por encima del cuerpo."""
+    pts = _line(img, shoulder, hand, pal["g"])
+    if len(pts) > 1:
+        for (x, y) in pts[:len(pts) // 2]:
+            if 0 <= x < FW and 0 <= y + 1 < FH:
+                img.putpixel((x, y + 1), pal["G"])
+    if 0 <= hand[0] < FW and 0 <= hand[1] < FH:
+        img.putpixel(hand, pal["s"])
+    _outline_new(img, pts)
+
+
+def _tint_hurt(img):
+    """Golpeado: todo pasa a la rampa roja según su luz (se ve el destello sin perder la forma)."""
+    ramp = [P["rift"], P["red_d"], P["red"], P["red_l"], hexc("ffc0b0")]
+    for y in range(FH):
+        for x in range(FW):
+            c = img.getpixel((x, y))
+            if c[3]:
+                lum = (c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15) / 255
+                img.putpixel((x, y), ramp[min(4, int(lum * 5))][:3] + (c[3],))
     return img
 
+
+def player_battle(weapon="sword"):
+    pal = HERO_PAL if weapon == "heroe" else PLAYER_PAL
+    body = from_ascii(SIDE, pal, 16)
+
+    def frame(dx=0, dy=0, pose="rest", hurt=False, glow=False):
+        img = canvas(FW, FH)
+        ox, oy = 8 + dx, 3 + dy
+        img.alpha_composite(body, (ox, oy))
+        shoulder = (ox + 9, oy + 14)
+        if pose == "rest":
+            hand = (ox + 11, oy + 18)
+            ang = 1.05 if weapon != "staff" else -1.45
+        elif pose == "up":
+            hand = (ox + 7, oy + 11)
+            ang = -2.1 if weapon != "staff" else -2.0
+        elif pose == "strike":
+            hand = (ox + 14, oy + 16)
+            ang = -0.05 if weapon != "staff" else -0.25
+        else:                                                    # magia: el arma en alto hacia adelante
+            hand = (ox + 13, oy + 13)
+            ang = -0.95 if weapon != "staff" else -0.6
+        if weapon == "staff" and pose == "rest":
+            hand = (ox + 15, oy + 17)
+        _weapon(img, weapon, hand, ang, glow)
+        _arm(img, pal, shoulder, hand)
+        if pose == "strike":                                     # estela del golpe
+            light = WEAPONS[weapon][0]
+            for k in range(6):
+                a = -1.4 + k * 0.25
+                r = WEAPONS[weapon][3] - 1
+                x, y = round(hand[0] + math.cos(a) * r), round(hand[1] + math.sin(a) * r)
+                if 0 <= x < FW and 0 <= y < FH and img.getpixel((x, y))[3] == 0:
+                    img.putpixel((x, y), (light[0], light[1], light[2], 150 if k % 2 else 90))
+        if glow:                                                 # chispas de la magia
+            for (x, y, c) in ((26, 4, "gold_l"), (29, 7, "white"), (24, 1, "gold"), (30, 2, "gold_l"), (27, 9, "gold")):
+                if img.getpixel((x, y))[3] == 0:
+                    img.putpixel((x, y), P[c])
+        if hurt:
+            _tint_hurt(img)
+        return img
+
+    frames = [frame(0, 0, "rest"), frame(0, 1, "rest"), frame(-1, 0, "up"), frame(2, 0, "strike"),
+              frame(-2, 0, "rest", hurt=True), frame(0, -1, "cast", glow=True)]
+    return sheet(frames, 6)
+
+
 def portrait():
-    from chars import DOWN_HALF
-    rows = mirror_rows(DOWN_HALF)[:13]
-    img = from_ascii(rows + ["................"] * 3, PLAYER_PAL, 16)
+    """Retrato 16x16 del HUD: la cabeza del protagonista de frente sobre fondo gris."""
+    head = from_ascii(DOWN[:14] + ["." * 16] * 2, PLAYER_PAL, 16)
     bg = canvas(16, 16, P["roof_g_d"])
-    bg.alpha_composite(img, (0, 2))
+    for y in range(16):
+        for x in range(16):
+            if (x + y) % 2 == 0 and y > 11:
+                bg.putpixel((x, y), P["roof_g"])
+    bg.alpha_composite(head, (0, 2))
     return bg
+
 
 def build():
     for w in ("sword", "staff", "dagger", "heroe"):
         save(player_battle(w), f"battle/player_battle_{w}.png")
-    save(slime(), "battle/enemy_slime.png")
-    save(mushroom(), "battle/enemy_hongo_saltarin.png")
-    save(wolf(), "battle/enemy_lobo_sarnoso.png")
-    save(slime(rx=22, ry=16, w=56, h=48, crown=True, colors=("slime", "slime_l", "slime_d")), "battle/enemy_rey_gelatino.png")
-    save(battle_bg_forest(), "battle/bg_forest.png")
     save(portrait(), "battle/portrait.png")
-    # el Rey Gelatino también aparece en el mapa (más chico)
-    save(slime(rx=11, ry=8, w=30, h=26, crown=True), "objects/rey_gelatino_map.png")
+
 
 if __name__ == "__main__":
     build()

@@ -1,233 +1,198 @@
 """Pantano Lodazal: objetos del mapa, enemigos, fondo de combate, materiales y marcas de misión."""
 import math
 from lib import *
-from objects import building, tree
+from objects import building, FRAMES, R, wv, shadow, grain, cyl, OUT_C
+from enemigos import Field, ell, cap, sel_outline
 
 # ---------- objetos del mapa ----------
-def dead_tree(seed=3):
-    img = canvas(32, 42)
+# Los que se mueven dejan además objects/<nombre>_anim.png (ver objects.py y PropAnimator.gd).
+def dead_tree_frame(seed=3, t=0, n=FRAMES):
+    """Árbol muerto retorcido con musgo colgante que se mece."""
+    W, H = 32, 42
     rng = noise_rng(seed)
-    rect(img, 13, 18, 6, 22, P["brown_d"])
-    vline(img, 13, 18, 22, P["brown"])
-    rect(img, 10, 38, 12, 3, P["brown_d"])
-    # ramas retorcidas
-    for (x0, y0, dx, dy, n) in ((15, 20, -1, -1, 9), (17, 16, 1, -1, 10), (16, 10, -1, -1, 6), (18, 24, 1, -1, 7)):
-        x, y = x0, y0
-        for i in range(n):
-            rect(img, x, y, 2, 2, P["brown_d"] if i % 3 else P["brown"])
-            x += dx
-            y += dy if i % 2 == 0 else 0
-    # musgo colgante
-    for _ in range(8):
-        x = rng.randrange(6, 26)
-        y = rng.randrange(6, 18)
-        if img.getpixel((x, y))[3] > 0:
-            for j in range(rng.randrange(2, 5)):
-                px(img, x, y + j, P["sgrass_l"] if j < 2 else P["sgrass"])
-    outline(img)
+    f = Field(W, H)
+    def wood(nx, ny, d, x, y):
+        return 0.6 - 0.45 * nx + grain(x * 2, y * 0.6, seed, 1, 0.2)
+    f.paint(cap(16, 40, 15.5, 20, 3.6, 2.2), "w", wood)
+    f.paint(cap(14.5, 39, 9.5, 41.2, 1.8, 0.8), "w", wood)
+    f.paint(cap(17.5, 39, 23, 41.2, 1.8, 0.8), "w", wood)
+    # ramas: cada una dobla una vez y termina en puntas finas
+    tips = []
+    for (x0, y0, ang, L, r) in ((15, 24, -2.65, 15, 2.0), (16.5, 21, -0.5, 15, 1.9), (15.5, 21, -1.7, 13, 1.7), (17, 29, -0.15, 9, 1.4), (15, 30, -3.0, 8, 1.3)):
+        ang += (rng.random() - 0.5) * 0.4
+        x1, y1 = x0 + math.cos(ang) * L * 0.55, y0 + math.sin(ang) * L * 0.55
+        a2 = ang + (0.5 if math.cos(ang) < 0 else -0.5) * (rng.random() + 0.3)
+        x2, y2 = x1 + math.cos(a2) * L * 0.5, y1 + math.sin(a2) * L * 0.5
+        f.paint(cap(x0, y0, x1, y1, r, r * 0.7), "w", wood)
+        f.paint(cap(x1, y1, x2, y2, r * 0.7, 0.55), "w", wood)
+        x3, y3 = x1 + math.cos(a2 - 0.9) * 3.5, y1 + math.sin(a2 - 0.9) * 3.5
+        f.paint(cap(x1, y1, x3, y3, 0.7, 0.45), "w", wood)
+        tips += [(x1, y1), ((x1 + x2) / 2, (y1 + y2) / 2), (x0 + (x1 - x0) * 0.5, y0 + (y1 - y0) * 0.5)]
+    img = f.resolve({"w": R("seco")})
+    # hueco en el tronco
+    for (x, y) in ((15, 30), (16, 30), (15, 31), (16, 31), (16, 32)):
+        px(img, x, y, R("seco")[0])
+    px(img, 15, 29, R("seco")[1])
+    # musgo colgante: cuelga de las ramas y se mece
+    rm = R("musgo")
+    for i, (x, y) in enumerate(tips):
+        L = 3 + (i * 5 + seed) % 5
+        for j in range(L):
+            sw = 0.9 * wv(t, n, 1, i * 0.9) * (j / L)
+            xx, yy = int(x + sw + 0.5), int(y) + 1 + j
+            if 0 <= xx < W and yy < H - 3:
+                px(img, xx, yy, rm[5 - min(5, j * 5 // L)] if j < L - 1 else rm[1])
+                if j < L // 2 and (i + j) % 2 == 0 and xx + 1 < W:
+                    px(img, xx + 1, yy, rm[2])
+    sel_outline(img, OUT_C, R("seco")[0])
+    shadow(img, 16, 40.5, 10, 1.4)
     return img
 
-def reeds():
+
+def dead_tree(seed=3):
+    return dead_tree_frame(seed, 0)
+
+
+def reeds_frame(t=0, n=FRAMES):
+    """Juncos con espigas que se mecen con el viento."""
     img = canvas(16, 20)
     rng = noise_rng(9)
+    rj = R("junco")
     for i in range(7):
         x = 2 + i * 2
         h = rng.randrange(9, 16)
+        lean = 0.5 * (i % 3 - 1)
         for j in range(h):
-            px(img, x + (1 if j > h * 0.7 and i % 2 else 0), 19 - j, P["reed_l"] if j > h - 3 else P["reed"])
+            k = j / h
+            sw = (1.3 * wv(t, n, 1, i * 0.7) + lean) * k * k
+            xx = int(x + sw + 0.5)
+            c = rj[3] if j > h * 0.6 else rj[2]
+            if j < 3:
+                c = rj[1]
+            px(img, xx, 19 - j, c)
         if i % 2 == 0:
-            rect(img, x, 19 - h - 2, 2, 3, P["brown"])
-    outline(img)
+            sw = 1.3 * wv(t, n, 1, i * 0.7) + lean
+            xx = int(x + sw + 0.5)
+            for j in range(3):
+                px(img, xx, 19 - h - j, P["brown"] if j else P["brown_l"])
+                px(img, xx + 1, 19 - h - j, P["brown_d"])
+        else:
+            # hoja que se dobla
+            hx = int(x + 1 + wv(t, n, 1, i))
+            px(img, hx, 19 - h // 2, rj[3]); px(img, hx + 1, 19 - h // 2 + 1, rj[2])
+    sel_outline(img, OUT_C)
     return img
+
+
+def reeds():
+    return reeds_frame(0)
+
+
+def toadstools_frame(t=0, n=FRAMES):
+    """Hongos violetas con lunares; sueltan esporas que brillan y suben."""
+    W, H = 16, 12
+    f = Field(W, H)
+    rh = R("hongo")
+    for (x, y, r) in ((5, 5.5, 3.6), (11, 7, 2.8)):
+        f.paint(cap(x, y + 5, x, y, 1.2, 1.1), "s", cyl)
+        def capsh(nx, ny, d, xx, yy):
+            return 0.62 - 0.35 * nx - 0.45 * ny
+        f.paint(lambda xx, yy, x=x, y=y, r=r: (ell(x, y, r + 1, r * 0.75)(xx, yy)[0] and yy < y + 1.2,) + ell(x, y, r + 1, r * 0.75)(xx, yy)[1:], "c", capsh)
+    img = f.resolve({"s": [P["wall_d"], P["cream"], P["white"]], "c": rh})
+    for (x, y) in ((4, 3), (6, 4), (10, 6), (3, 5)):
+        if img.getpixel((x, y))[3]:
+            px(img, x, y, P["cream"])
+    sel_outline(img, OUT_C, rh[0])
+    shadow(img, 8, 11, 6, 0.9)
+    for p in range(2):
+        age = ((t + p * n / 2) % n) / n
+        x = int(5 + p * 6 + 1.2 * math.sin(age * 6 + p))
+        y = int(4 - age * 5)
+        if 0 <= y < H and age < 0.85:
+            px(img, x, y, rh[4] if age < 0.5 else rh[3])
+    return img
+
 
 def toadstools():
-    img = canvas(16, 12)
-    for (x, y, r) in ((5, 6, 3), (11, 7, 2.5)):
-        rect(img, int(x) - 1, y, 2, 5, P["cream"])
-        ellipse(img, x, y, r + 1, r * 0.7, P["purple"])
-        px(img, int(x) - 1, y - 1, P["white"])
-    outline(img)
-    return img
+    return toadstools_frame(0)
+
 
 def hut():
-    """Casa de Ilse sobre pilotes."""
+    """Casa de Ilse sobre pilotes, con escalera y el agua del pantano mojando los postes."""
     img = building(72, 64, "roof_p", wall="wood", sign="star", windows=2, roof_h=34, beams=False, seed=8)
     out = canvas(72, 74)
     out.alpha_composite(img, (0, 0))
-    for x in (8, 30, 50, 62):
-        rect(out, x, 62, 3, 11, P["wood_dd"])
-    rect(out, 4, 62, 64, 2, P["wood_d"])
+    rc = R("corteza")
+    for x in range(4, 68):
+        px(out, x, 62, rc[3]); px(out, x, 63, rc[1])
+    for x in (6, 22, 48, 64):
+        for y in range(64, 73):
+            px(out, x, y, rc[3]); px(out, x + 1, y, rc[2]); px(out, x + 2, y, rc[1])
+        hline(out, x - 1, 70, 5, P["bog_l"])
+        px(out, x - 1, 69, P["sgrass"])
+    # escalera hasta la puerta
+    for i, y in enumerate(range(64, 73, 3)):
+        hline(out, 30 - i, y, 12 + 2 * i, rc[4]); hline(out, 30 - i, y + 1, 12 + 2 * i, rc[1])
+    vline(out, 29, 64, 9, rc[2]); vline(out, 42, 64, 9, rc[2])
+    outline(out)
     return out
 
-def cauldron():
-    img = canvas(20, 16)
-    ellipse(img, 10, 9, 8, 6, P["iron_dd"])
-    ellipse(img, 10, 5, 8, 2, P["green"])
-    px(img, 8, 4, P["green_l"]); px(img, 12, 5, P["green_l"])
-    rect(img, 3, 13, 2, 3, P["iron_dd"]); rect(img, 15, 13, 2, 3, P["iron_dd"])
-    outline(img)
-    return img
 
-# ---------- enemigos (hojas de 2 cuadros) ----------
-def frog():
-    frames = []
-    for f in range(2):
-        img = canvas(32, 26)
-        dy = -3 if f else 0
-        shade_ellipse(img, 16, 17 + dy, 11, 7, P["green"], P["green_l"], P["green_d"])
-        ellipse(img, 16, 19 + dy, 7, 3, P["cream"])
-        # patas
-        if f:
-            rect(img, 4, 18, 5, 3, P["green_d"]); rect(img, 23, 18, 5, 3, P["green_d"])
+def cauldron_frame(t=0, n=FRAMES, top=10):
+    """Caldero de la bruja: caldo verde que burbujea y echa vapor."""
+    W, H = 20, 16
+    f = Field(W, H)
+    f.paint(ell(10, 9.5, 8.5, 6.2), "i", lambda nx, ny, d, x, y: 0.55 - 0.4 * nx - 0.3 * ny + (0.25 if d > 0.85 and nx < -0.3 else 0))
+    f.paint(cap(4.5, 13, 3.5, 15.5, 1.2, 0.9), "i", cyl)
+    f.paint(cap(15.5, 13, 16.5, 15.5, 1.2, 0.9), "i", cyl)
+    body = f.resolve({"i": R("hierro")})
+    rc = R("caldo")
+    for y in range(3, 7):
+        for x in range(1, 20):
+            nx, ny = (x + 0.5 - 10) / 8.4, (y + 0.5 - 4.8) / 1.9
+            d = nx * nx + ny * ny
+            if d <= 1:
+                c = R("hierro")[3] if d > 0.72 and ny < 0 else (R("hierro")[1] if d > 0.72 else rc[2])
+                if d <= 0.72 and ((x * 5 + t * 3) % 11) < 2:
+                    c = rc[3]
+                px(body, x, y, c)
+    sel_outline(body, OUT_C)
+    # brasas abajo
+    for (x, y) in ((8, 15), (10, 15), (12, 15)):
+        px(body, x, y, P["red_l"] if (x + t) % 3 else P["gold"])
+    fr = canvas(W, H + top)
+    shadow(body, 10, 15, 8, 0.8)
+    fr.alpha_composite(body, (0, top))
+    # burbujas que revientan y vapor que sube
+    for p in range(3):
+        age = ((t + p * n / 3) % n) / n
+        bx = 6 + p * 4
+        if age < 0.35:
+            r = 0.6 + age * 3
+            px(fr, bx, top + 4 - int(age * 4), rc[4])
+            if r > 1.2:
+                px(fr, bx + 1, top + 4, rc[3])
         else:
-            rect(img, 5, 21, 6, 3, P["green_d"]); rect(img, 21, 21, 6, 3, P["green_d"])
-        # ojos saltones
-        for ex in (10, 17):
-            ellipse(img, ex + 1.5, 10 + dy, 3, 3, P["green_l"])
-            rect(img, ex + 1, 9 + dy, 2, 2, P["black"])
-        # manchas venenosas
-        for (x, y) in ((12, 14), (20, 15), (16, 12)):
-            px(img, x, y + dy, P["purple"]); px(img, x + 1, y + dy, P["purple_l"])
-        hline(img, 9, 16 + dy, 6, P["red_d"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
+            a2 = (age - 0.35) / 0.65
+            y = int(top + 2 - a2 * (top + 2))
+            x = int(bx + 2 * math.sin(a2 * 5 + p))
+            r = 1.4 + 2.2 * a2
+            for yy in range(int(y - r), int(y + r) + 1):
+                for xx in range(int(x - r), int(x + r) + 1):
+                    if not (0 <= xx < W and 0 <= yy < top + 3) or (xx - x) ** 2 + (yy - y) ** 2 > r * r:
+                        continue
+                    if (bayer(xx, yy) + 0.5) / 16 < (a2 - 0.6) * 2.5:
+                        continue
+                    c = rc[4] if a2 < 0.3 else (R("humo")[4] if yy < y else R("humo")[3])
+                    px(fr, xx, yy, c)
+    return fr
 
-def mosquito():
-    frames = []
-    for f in range(2):
-        img = canvas(34, 30)
-        dy = 1 if f else 0
-        # alas
-        wy = 5 if f else 9
-        for (cx,) in ((12,), (20,)):
-            ellipse(img, cx, wy, 6, 4, (220, 235, 255, 150))
-        # cuerpo
-        shade_ellipse(img, 17, 15 + dy, 7, 4, P["stone_d"], P["stone"], P["stone_dd"])
-        shade_ellipse(img, 25, 18 + dy, 5, 4, P["red_d"], P["red"], P["outline"])  # abdomen lleno
-        shade_ellipse(img, 9, 13 + dy, 4, 4, P["stone_d"], P["stone"], P["stone_dd"])
-        rect(img, 7, 11 + dy, 2, 2, P["red"])
-        # aguijón
-        for i in range(7):
-            px(img, 4 - i // 2, 15 + i // 2 + dy, P["outline"])
-        # patas
-        for x in (12, 16, 20):
-            for j in range(6):
-                px(img, x + j // 3, 18 + j + dy, P["outline"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
 
-def scarecrow():
-    frames = []
-    for f in range(2):
-        img = canvas(34, 46)
-        lean = 1 if f else 0
-        # poste
-        rect(img, 16, 18, 3, 28, P["wood_d"])
-        # brazos (palo)
-        rect(img, 3, 20 + lean, 28, 3, P["wood"])
-        # ropa
-        rect(img, 10, 18, 14, 16, P["blue_d"])
-        rect(img, 10, 18, 14, 2, P["blue"])
-        for (x, y) in ((12, 24), (19, 28)):
-            rect(img, x, y, 3, 3, P["red_d"])  # parches
-        # paja de las mangas y abajo
-        for x in (3, 4, 29, 30):
-            for j in range(4):
-                px(img, x, 23 + j + lean, P["gold"])
-        for x in range(11, 23, 2):
-            vline(img, x, 34, 3, P["gold"])
-        # cabeza de bolsa
-        shade_ellipse(img, 17, 12, 7, 7, P["path"], P["path_l"], P["path_d"])
-        rect(img, 13, 10, 2, 2, P["black"]); rect(img, 19, 10, 2, 2, P["black"])
-        for i in range(6):
-            px(img, 14 + i, 15 + (i % 2), P["black"])
-        # sombrero
-        rect(img, 7, 5, 20, 2, P["brown_d"])
-        rect(img, 11, 0, 12, 6, P["brown"])
-        # ojos que brillan (encantado)
-        if f:
-            px(img, 13, 10, P["gold_l"]); px(img, 19, 10, P["gold_l"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
+def cauldron():
+    return cauldron_frame(0).crop((0, 10, 20, 26))
 
-def witch():
-    frames = []
-    for f in range(2):
-        img = canvas(48, 56)
-        bob = 1 if f else 0
-        # escoba
-        for i in range(30):
-            px(img, 8 + i, 44 - i // 6 + bob, P["wood"])
-        for j in range(7):
-            hline(img, 34, 37 + j + bob, 8, P["gold_d"] if j % 2 else P["gold"])
-        # vestido
-        for y in range(22, 46):
-            half = 6 + (y - 22) // 2
-            hline(img, 22 - half, y + bob, half * 2, P["purple_d"] if y % 5 else P["roof_p_d"])
-        # cara verde
-        shade_ellipse(img, 22, 17 + bob, 6, 6, P["witch"], P["green_l"], P["witch_d"])
-        rect(img, 18, 16 + bob, 2, 2, P["gold_l"]); rect(img, 23, 16 + bob, 2, 2, P["gold_l"])
-        rect(img, 15, 18 + bob, 3, 2, P["witch_d"])  # nariz
-        hline(img, 19, 21 + bob, 5, P["black"])
-        # pelo
-        for x in (15, 16, 28, 29):
-            vline(img, x, 14 + bob, 12, P["stone_d"])
-        # sombrero
-        hline(img, 10, 11 + bob, 24, P["black"]); hline(img, 11, 12 + bob, 22, P["roof_g_d"])
-        for i in range(10):
-            hline(img, 16 + i // 2, 10 - i + bob, 12 - i, P["black"] if i % 3 else P["roof_g_d"])
-        rect(img, 17, 9 + bob, 10, 2, P["green"])  # cinta
-        # mano con chispa
-        rect(img, 33, 26 + bob, 3, 3, P["witch"])
-        if f:
-            for (x, y) in ((37, 23), (39, 25), (36, 21)):
-                px(img, x, y, P["green_l"])
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
 
-def battle_bg_swamp():
-    w, h = 320, 180
-    img = canvas(w, h)
-    rng = noise_rng(17)
-    for y in range(h):
-        t = y / 110
-        c = tuple(int(a * (1 - t) + b * t) for a, b in zip((120, 140, 120), (170, 186, 150))) + (255,)
-        hline(img, 0, y, w, c if y < 110 else P["sgrass"])
-    # niebla lejana: árboles muertos en silueta
-    for x0 in range(-10, w + 10, 26):
-        hh = rng.randrange(30, 52)
-        col = (96, 112, 92, 255)
-        rect(img, x0 + 10, 108 - hh, 4, hh, col)
-        for k in range(3):
-            yy = 108 - hh + 6 + k * 9
-            hline(img, x0 + 4 + k * 2, yy, 16 - k * 3, col)
-    for y in range(110, h):
-        for x in range(w):
-            r = rng.random()
-            px(img, x, y, P["sgrass"] if r > 0.1 else (P["sgrass_l"] if r > 0.05 else P["sgrass_d"]))
-    # charcos del pantano
-    for (cx, cy, rx, ry) in ((60, 150, 40, 8), (250, 160, 55, 10), (170, 130, 30, 5)):
-        ellipse(img, cx, cy, rx, ry, P["bog"])
-        ellipse(img, cx - 5, cy - 1, rx * 0.6, ry * 0.5, P["bog_l"])
-    # barro en el medio
-    for y in range(120, 170):
-        half = 36 + (y - 120) * 2
-        for x in range(w // 2 - half, w // 2 + half):
-            if rng.random() > 0.2:
-                px(img, x, y, P["mud"] if rng.random() > 0.15 else P["mud_d"])
-    # niebla baja
-    for y in range(96, 122):
-        a = int(70 * (1 - abs(y - 108) / 14))
-        hline(img, 0, y, w, (210, 225, 205, max(0, a)))
-    for (x, y) in ((-8, 70), (276, 74)):
-        img.alpha_composite(scale(dead_tree(x + 40), 2), (x, y))
-    return img
-
-# ---------- materiales (íconos 16x16) ----------
+# (los enemigos del pantano están en enemigos.py)
 def _icon():
     return canvas(16, 16)
 
@@ -296,41 +261,17 @@ MATERIALS = {
 }
 
 # ---------- marcas de misión (3 cuadros de 12x16: !, ? listo, ? en curso) ----------
-def quest_marks():
-    frames = []
-    for kind in ("avail", "ready", "progress"):
-        img = canvas(12, 16)
-        fill = P["gold"] if kind != "progress" else P["stone"]
-        light = P["gold_l"] if kind != "progress" else P["stone_l"]
-        if kind == "avail":
-            rect(img, 4, 1, 4, 9, fill)
-            vline(img, 4, 1, 9, light)
-            rect(img, 4, 12, 4, 3, fill)
-        else:
-            rect(img, 3, 1, 6, 2, fill)
-            rect(img, 7, 2, 3, 4, fill)
-            rect(img, 5, 6, 3, 3, fill)
-            rect(img, 5, 12, 3, 3, fill)
-            hline(img, 3, 1, 6, light)
-            px(img, 2, 3, fill); px(img, 2, 4, fill)
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 3)
-
 def build():
-    for name, fn in (("dead_tree", dead_tree), ("reeds", reeds), ("toadstools", toadstools), ("house_ilse", hut), ("cauldron", cauldron)):
-        save(fn(), f"objects/{name}.png")
-    save(dead_tree(11), "objects/dead_tree2.png")
-    save(frog(), "battle/enemy_rana_venenosa.png")
-    save(mosquito(), "battle/enemy_mosquito_colosal.png")
-    save(scarecrow(), "battle/enemy_espantapajaros.png")
-    save(witch(), "battle/enemy_bruja_cenagosa.png")
-    w = witch()
-    save(w, "objects/bruja_map.png")
-    save(battle_bg_swamp(), "battle/bg_swamp.png")
+    save(hut(), "objects/house_ilse.png")
+    anim = {"dead_tree": lambda t: dead_tree_frame(3, t), "dead_tree2": lambda t: dead_tree_frame(11, t),
+            "reeds": reeds_frame, "toadstools": toadstools_frame, "cauldron": cauldron_frame}
+    for name, fn in anim.items():
+        frames = [fn(t) for t in range(FRAMES)]
+        still = frames[0] if name != "cauldron" else cauldron()
+        save(still, f"objects/{name}.png")
+        save(sheet(frames, FRAMES), f"objects/{name}_anim.png")
     for name, fn in MATERIALS.items():
         save(fn(), f"items/{name}.png")
-    save(quest_marks(), "ui/quest_marks.png")
 
 if __name__ == "__main__":
     build()

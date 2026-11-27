@@ -7,6 +7,7 @@ func _ready() -> void:
 	bg.texture = load("res://assets/art/battle/bg_forest.png")
 	bg.position = Vector2(640, 360)
 	bg.scale = Vector2(4, 4)
+	bg.set_script(load("res://scripts/BattleBackground.gd"))  # pasa sola a la hoja bg_*_anim.png si existe
 	var pm: Node2D = b.get_node("PlayerMarker")
 	pm.position = Vector2(330, 520)
 	pm.scale = Vector2(4, 4)
@@ -23,6 +24,7 @@ func _ready() -> void:
 	es.position = Vector2.ZERO
 	es.sprite_frames = SpriteFrames.new()
 	es.animation = &"default"
+	es.set_script(load("res://scripts/EnemySprite.gd"))  # pasa sola a la tira enemy_*_anim.png si existe
 	var name_label: Label = b.get_node("UILayer/EnemyNameLabel")
 	name_label.add_theme_constant_override("outline_size", 8)
 	name_label.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.12))

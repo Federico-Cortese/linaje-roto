@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/ui/TitleMenu.gd" id="1_4uchd"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/title_bg.png" id="2_rn6uu"]
+[ext_resource type="Script" path="res://scripts/ui/SheetAnimation.gd" id="3_tbg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/title_intro.png" id="4_tintro"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/title_loop.png" id="5_tloop"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/title_dim.png" id="6_tdim"]
 
 [node name="TitleMenu" type="Control" unique_id=690604236]
 layout_mode = 3
@@ -18,13 +22,22 @@ mouse_filter = 2
 texture = ExtResource("2_rn6uu")
 expand_mode = 1
 stretch_mode = 6
+script = ExtResource("3_tbg")
+intro_sheet = ExtResource("4_tintro")
+intro_frames = 58
+intro_columns = 8
+loop_sheet = ExtResource("5_tloop")
+loop_frames = 36
+loop_columns = 6
 
-[node name="Dim" type="ColorRect" parent="." unique_id=1912394302]
+[node name="Dim" type="TextureRect" parent="." unique_id=1912394302]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.05, 0.03, 0.1, 0.35)
+texture = ExtResource("6_tdim")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="Center" type="VBoxContainer" parent="." unique_id=295528504]
 layout_mode = 0
@@ -36,6 +49,7 @@ theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Center" unique_id=719633919]
 layout_mode = 2
+modulate = Color(1, 1, 1, 0)
 theme_type_variation = &"LabelGameTitle"
 text = "Linaje Roto"
 horizontal_alignment = 1

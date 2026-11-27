@@ -260,10 +260,21 @@ func _title_menu() -> void:
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# animación del título (rayo + logo), cuadros generados por tools/art/titulo.py
+	bg.set_script(load("res://scripts/ui/SheetAnimation.gd"))
+	bg.set("intro_sheet", load("res://assets/art/ui/title_intro.png"))
+	bg.set("intro_frames", 58)
+	bg.set("intro_columns", 8)
+	bg.set("loop_sheet", load("res://assets/art/ui/title_loop.png"))
+	bg.set("loop_frames", 36)
+	bg.set("loop_columns", 6)
 	root.add_child(bg)
-	var dim := _full(ColorRect.new())
+	# velo que oscurece la zona de los botones pero no el logo
+	var dim := _full(TextureRect.new())
 	dim.name = "Dim"
-	dim.color = Color(0.05, 0.03, 0.1, 0.35)
+	dim.texture = load("res://assets/art/ui/title_dim.png")
+	dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
 
@@ -274,6 +285,7 @@ func _title_menu() -> void:
 	root.add_child(center)
 	var title := _label("Title", "Linaje Roto", &"LabelGameTitle")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.modulate = Color(1, 1, 1, 0)  # el logo está dibujado en el fondo; el Label solo guarda el lugar
 	center.add_child(title)
 	var sub := _label("Subtitle", "Un linaje roto puede aprenderlo todo", &"LabelSubtitle", 20)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -361,6 +373,7 @@ func _intro() -> void:
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.set_script(load("res://scripts/ui/SheetAnimation.gd"))  # viñetas animadas (hojas *_anim.png)
 	root.add_child(_u(pic))
 	var panel := PanelContainer.new()
 	panel.name = "TextPanel"

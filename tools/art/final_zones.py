@@ -2,601 +2,565 @@
 jefes (Archivista, Selene, Varek), NPCs, fondos de combate, íconos e imágenes de los finales."""
 import math
 from lib import *
-from objects import building
+from lib import _hash01
+from objects import building, smoke_frames, FRAMES, R, wv, shadow, cyl, OUT_C
+from enemigos import Field, ell, cap, supell, sel_outline
 import items as it
 
 # =============================================================== objetos
+# Los que se mueven dejan además objects/<nombre>_anim.png (ver objects.py y PropAnimator.gd).
+def candle_flame(img, x, y, t, k=0):
+    """Llamita de vela de 1x3 que titila (x, y es la punta de la mecha)."""
+    rf = R("fuego")
+    h = (3, 2, 3, 3, 2, 3, 3, 2)[(t + k * 3) % 8]
+    lean = (0, 0, 1, 0, 0, -1, 0, 0)[(t + k * 5) % 8]
+    for j in range(h):
+        c = rf[4] if j == 0 else (rf[3] if j == 1 else rf[2])
+        px(img, x + (lean if j == h - 1 else 0), y - j, c)
+
+
+def fire(img, cx, base_y, width, height, t, n=FRAMES, seed=0):
+    """Fuego de brasero: campo de calor que sube y baila."""
+    rf = R("fuego")
+    for y in range(int(base_y - height * 1.3), int(base_y) + 1):
+        for x in range(int(cx - width - 2), int(cx + width + 3)):
+            if not (0 <= x < img.width and 0 <= y < img.height):
+                continue
+            u = (base_y - y) / height
+            if u < 0 or u > 1.3:
+                continue
+            sway = 1.0 * math.sin(math.tau * t / n + u * 3 + seed) * u
+            dx = x + 0.5 - cx - sway
+            w = width * max(0.0, 1 - u) ** 0.8 + 0.3
+            lick = 0.6 * math.sin(math.tau * (t / n) * 2 + x * 1.3 + seed) * u
+            heat = 1 - abs(dx) / w - u * 0.55 + lick * 0.3
+            if heat > 0:
+                img.putpixel((x, y), rf[band(min(1.0, heat * 1.3), 5, x, y, 0.25)])
+
+
 def bookshelf(seed=0):
-    img = canvas(32, 44)
+    W, H = 32, 44
+    img = canvas(W, H)
     rng = noise_rng(600 + seed)
-    rect(img, 1, 2, 30, 42, P["wood_d"])
-    rect(img, 1, 0, 30, 3, P["wood"])
+    rc = R("corteza")
+    # mueble
+    for y in range(H):
+        for x in range(W):
+            v = 0.5 - 0.3 * x / W
+            px(img, x, y, rc[band(v, 6, x, y, 0.2)])
+    for y in range(0, 3):
+        hline(img, 0, y, W, rc[(5, 4, 2)[y]])
+    for x in range(2):
+        vline(img, x, 3, H - 3, rc[4 - x])
+        vline(img, W - 1 - x, 3, H - 3, rc[1 + x])
+    cols = (("alfombra", 2), ("astral", 2), ("caldo", 1), ("hongo", 1), ("tejas_o", 1), ("tejas_b", 1), ("seco", 3))
     for row in range(4):
         y0 = 5 + row * 10
-        rect(img, 3, y0, 26, 8, P["wood_dd"])
+        rect(img, 2, y0, W - 4, 8, rc[0])
         x = 3
-        while x < 28:
-            w = rng.choice((2, 2, 3))
-            h = rng.choice((6, 7, 8))
-            col = rng.choice(("red_d", "blue_d", "green_d", "purple_d", "roof_o_d", "astral", "brown"))
-            rect(img, x, y0 + 8 - h, w, h, P[col])
-            px(img, x, y0 + 8 - h + 1, P["gold"]) if rng.random() < 0.3 else None
+        while x < W - 4:
+            w = rng.choice((2, 2, 3, 3))
+            h = rng.choice((6, 7, 7, 8))
+            if rng.random() < 0.12 and x < W - 9:
+                # libro tumbado
+                name, k = cols[rng.randrange(len(cols))]
+                r = R(name)
+                for i in range(2):
+                    hline(img, x, y0 + 6 + i, 5, r[k + 1 - i])
+                px(img, x + 4, y0 + 6, P["gold"])
+                x += 6
+                continue
+            name, k = cols[rng.randrange(len(cols))]
+            r = R(name)
+            lean = 1 if rng.random() < 0.1 else 0
+            for i in range(w):
+                for j in range(h):
+                    yy = y0 + 8 - h + j
+                    c = r[min(len(r) - 1, k + 1)] if i == 0 else (r[k] if i < w - 1 else r[max(0, k - 1)])
+                    px(img, min(W - 4, x + i + (lean if j < h // 2 else 0)), yy, c)
+                if rng.random() < 0.35:
+                    px(img, x + i, y0 + 8 - h + 2, P["gold"])
             x += w
-        hline(img, 1, y0 + 8, 30, P["wood"])
-    return outline(img)
+        hline(img, 1, y0 + 8, W - 2, rc[4]); hline(img, 1, y0 + 9, W - 2, rc[2])
+    outline(img)
+    return img
+
+
+def reading_desk_frame(t=0, n=FRAMES):
+    W, H = 28, 22
+    img = canvas(W, H)
+    rc = R("corteza")
+    # tablero y patas
+    for y in range(8, 12):
+        for x in range(1, 27):
+            px(img, x, y, rc[(5, 4, 3, 1)[y - 8]])
+    for x0 in (3, 22):
+        for y in range(12, 21):
+            px(img, x0, y, rc[3]); px(img, x0 + 1, y, rc[2]); px(img, x0 + 2, y, rc[1])
+    hline(img, 4, 17, 20, rc[1])
+    # libro abierto con renglones
+    for y in range(3, 9):
+        for x in range(6, 20):
+            c = P["cream"] if x < 13 else P["wall_d"]
+            if y == 3 and x in (6, 19):
+                continue
+            px(img, x, y, c)
+    vline(img, 13, 3, 6, R("lona")[0])
+    for y in (4, 6):
+        hline(img, 7, y, 5, R("piedra")[2]); hline(img, 14, y, 5, R("piedra")[2])
+    hline(img, 6, 8, 14, R("alfombra")[1])
+    # vela
+    rect(img, 22, 4, 2, 5, P["white"]); px(img, 23, 4, P["cream"]); px(img, 22, 8, P["cream"])
+    px(img, 22, 3, P["outline"])
+    outline(img)
+    candle_flame(img, 22, 2, t)
+    shadow(img, 14, 21, 13, 0.9)
+    return img
+
 
 def reading_desk():
-    img = canvas(28, 22)
-    rect(img, 1, 8, 26, 4, P["wood"]); hline(img, 1, 8, 26, P["wood_l"])
-    rect(img, 3, 12, 3, 9, P["wood_d"]); rect(img, 22, 12, 3, 9, P["wood_d"])
-    rect(img, 7, 3, 12, 6, P["cream"]); vline(img, 13, 3, 6, P["wall_d"])
-    for y in (4, 6):
-        hline(img, 8, y, 4, P["stone_d"]); hline(img, 14, y, 4, P["stone_d"])
-    rect(img, 20, 4, 2, 5, P["white"]); px(img, 20, 3, P["gold_l"])
-    return outline(img)
+    return reading_desk_frame(0)
+
+
+def candelabra_frame(t=0, n=FRAMES):
+    W, H = 14, 26
+    img = canvas(W, H)
+    ro = R("oro")
+    for y in range(8, 23):
+        px(img, 7, y, ro[2]); px(img, 6, y, ro[3])
+    for y in (12, 16):
+        hline(img, 5, y, 4, ro[1])
+    for y in range(22, 26):
+        w = (y - 21) * 2 + 1
+        for x in range(7 - w // 2 - 1, 7 + w // 2 + 1):
+            px(img, x, y, ro[3] if x < 7 else ro[1])
+    # brazos curvos
+    for i in range(6):
+        y = 9 - (1 if i in (0, 5) else 0)
+        px(img, 1 + i, 9 + (1 if 1 <= i <= 4 else 0), ro[2])
+        px(img, 7 + i, 9 + (1 if 1 <= i <= 4 else 0), ro[2])
+    for x in (1, 7, 12):
+        hline(img, x - 1, 8, 3, ro[3])
+        rect(img, x, 4, 1, 4, P["white"]); px(img, x - 1 if x > 1 else x + 1, 5, P["cream"]) if False else None
+        px(img, x, 3, P["outline"])
+    outline(img)
+    for k, x in enumerate((1, 7, 12)):
+        candle_flame(img, x, 2, t, k)
+    shadow(img, 7, 25.5, 5, 0.6)
+    return img
+
 
 def candelabra():
-    img = canvas(14, 26)
-    vline(img, 7, 6, 18, P["gold_d"]); rect(img, 4, 23, 7, 3, P["gold_d"])
-    hline(img, 2, 8, 11, P["gold"])
-    for x in (2, 7, 12):
-        rect(img, x - 1 if x else x, 4, 2, 4, P["white"])
-        px(img, x - (1 if x else 0), 2, P["gold_l"]); px(img, x - (1 if x else 0), 3, P["gold"])
-    return outline(img)
+    return candelabra_frame(0)
+
+
+def astral_globe_frame(t=0, n=FRAMES):
+    """Globo celeste: las estrellas giran y el aro dorado lo cruza."""
+    W, H = 22, 28
+    f = Field(W, H)
+    f.paint(ell(11, 10, 8, 8), "a", lambda nx, ny, d, x, y: 0.6 - 0.35 * nx - 0.4 * ny - 0.2 * d)
+    f.paint(cap(11, 18, 11, 24, 1.6, 2.2), "w", cyl)
+    f.paint(supell(11, 25, 6, 1.8, 3), "w", cyl)
+    img = f.resolve({"a": R("astral"), "w": R("corteza")})
+    # estrellas en la esfera que giran con el tiempo
+    rng = noise_rng(42)
+    for i in range(9):
+        lon = rng.random() * math.tau + math.tau * t / n * 0.25
+        lat = (rng.random() - 0.5) * 2.6
+        z = math.cos(lon) * math.cos(lat)
+        if z <= 0.05:
+            continue
+        x = 11 + 7.2 * math.sin(lon) * math.cos(lat)
+        y = 10 + 7.2 * math.sin(lat) * 0.95
+        px(img, int(x), int(y), P["gold_l"] if z > 0.5 else P["gold"])
+    # meridiano y eclíptica dorados
+    for i in range(40):
+        a = math.tau * i / 40
+        x, y = 11 + 9 * math.cos(a), 10 + 3 * math.sin(a) - 2.5 * math.cos(a) * 0.5
+        if 0 <= int(y) < H and (math.sin(a) > 0 or not (2 < x < 19)) :
+            px(img, int(x), int(y), R("oro")[2] if math.sin(a) > 0 else R("oro")[1])
+    sel_outline(img, OUT_C)
+    shadow(img, 11, 27, 7, 0.8)
+    return img
+
 
 def astral_globe():
-    img = canvas(22, 28)
-    rect(img, 9, 18, 4, 7, P["wood_d"]); rect(img, 5, 24, 12, 3, P["wood"])
-    shade_ellipse(img, 11, 10, 8, 8, P["astral"], P["astral_l"], P["astral_d"])
-    for (x, y) in ((8, 7), (13, 9), (10, 13), (15, 6)):
-        px(img, x, y, P["gold_l"])
-    for i in range(18):
-        px(img, 2 + i, int(10 + 4 * math.sin(i / 3)), P["gold"])
-    return outline(img)
+    return astral_globe_frame(0)
+
 
 def column(color="marble"):
-    img = canvas(18, 44)
-    rect(img, 1, 0, 16, 4, P[color + "_l"]); rect(img, 1, 40, 16, 4, P[color + "_d"])
-    rect(img, 3, 4, 12, 36, P[color])
-    for x in (5, 9, 13):
-        vline(img, x, 5, 34, P[color + "_d"])
-    return outline(img)
+    """Columna estriada con capitel y basa."""
+    W, H = 18, 44
+    img = canvas(W, H)
+    r = R("marmol") if color == "marble" else R("sillar")
+    n = len(r)
+    for y in range(4, 40):
+        for x in range(3, 15):
+            nx = (x + 0.5 - 9) / 6
+            v = 0.62 - 0.45 * nx
+            if (x - 3) % 3 == 2:
+                v -= 0.25
+            if (x - 3) % 3 == 0:
+                v += 0.12
+            px(img, x, y, r[band(v, n, x, y, 0.15)])
+    for (y0, rows) in ((0, (0.95, 0.75, 0.6, 0.35)), (40, (0.85, 0.65, 0.45, 0.3))):
+        for j, v0 in enumerate(rows):
+            inset = 1 if (y0 == 0 and j == 3) or (y0 == 40 and j == 0) else 0
+            for x in range(1 + inset, 17 - inset):
+                v = v0 - 0.3 * (x - 1) / 16
+                px(img, x, y0 + j, r[band(v, n, x, y0 + j, 0.15)])
+    if color != "marble":
+        for (x, y) in ((6, 15), (7, 16), (7, 17), (8, 18), (11, 28), (11, 29), (12, 30)):
+            px(img, x, y, r[0])
+    outline(img)
+    return img
+
+
+def statue_astro_frame(t=0, n=FRAMES):
+    """Estatua del Astro: figura de túnica con una estrella entre las manos que destella."""
+    W, H = 22, 40
+    f = Field(W, H)
+    rm = R("marmol")
+    def robe(x, y):
+        if not (11.5 <= y <= 32):
+            return False, 0, 0, 2
+        u = (y - 11.5) / 20.5
+        half = 3.6 + 4.6 * u
+        nx = (x - 11) / half
+        return abs(nx) <= 1, nx, 0, nx * nx
+    def robe_sh(nx, ny, d, x, y):
+        fold = 0.15 * math.sin((x - 11) * 1.3 + (y - 12) * 0.08)
+        return 0.62 - 0.4 * nx + fold - 0.12 * (y - 12) / 20
+    f.paint(robe, "m", robe_sh)
+    f.paint(ell(11, 7.5, 3.8, 4.4), "m", lambda nx, ny, d, x, y: 0.7 - 0.35 * nx - 0.35 * ny)
+    f.paint(cap(7.5, 13, 10.5, 16, 1.5, 1.4), "m", lambda nx, ny, d, x, y: 0.75 - 0.3 * ny)
+    f.paint(cap(14.5, 13, 11.5, 16, 1.5, 1.4), "m", lambda nx, ny, d, x, y: 0.5 - 0.3 * ny)
+    img = f.resolve({"m": rm})
+    # pedestal
+    for y in range(32, 40):
+        for x in range(2, 20):
+            v = 0.7 - 0.4 * (x - 2) / 18 - (0.35 if y == 32 + 1 else 0) - (0.2 if y > 37 else 0)
+            px(img, x, y, rm[band(v, 6, x, y, 0.15)])
+    hline(img, 2, 32, 18, rm[5])
+    # capucha y estrella
+    hline(img, 8, 4, 6, rm[2]); px(img, 8, 5, rm[2])
+    outline(img)
+    ro = R("oro")
+    for (x, y) in ((11, 14), (10, 15), (12, 15), (11, 16), (11, 13), (11, 15)):
+        px(img, x, y, ro[3] if (x, y) != (11, 15) else ro[4])
+    k = t % n
+    if k in (0, 1):
+        px(img, 11, 12 - k, ro[4]); px(img, 9 - k, 15, ro[3]); px(img, 13 + k, 15, ro[3]); px(img, 11, 17 + k, ro[3])
+    shadow(img, 11, 39.5, 10, 0.7)
+    return img
+
 
 def statue_astro():
-    img = canvas(22, 40)
-    rect(img, 2, 32, 18, 8, P["marble_d"]); hline(img, 2, 32, 18, P["marble"])
-    for y in range(12, 32):
-        half = 4 + (y - 12) // 4
-        hline(img, 11 - half, y, half * 2, P["marble"] if y % 6 else P["marble_d"])
-    shade_ellipse(img, 11, 8, 4, 4.5, P["marble"], P["marble_l"], P["marble_d"])
-    # estrella en las manos
-    for (x, y) in ((11, 14), (10, 15), (12, 15), (11, 16), (11, 13)):
-        px(img, x, y, P["gold_l"])
-    return outline(img)
+    return statue_astro_frame(0)
+
 
 def row_house(roof, wall, seed):
     return building(64, 64, roof, wall=wall, windows=2, beams=True, seed=seed)
 
+
 def refugio():
     return building(96, 72, "roof_g", wall="wood", sign="star", windows=4, chimney=True, roof_h=38, seed=21)
 
+
 def clock_tower():
-    img = canvas(48, 104)
-    rect(img, 6, 30, 36, 74, P["cstone"])
-    for y in range(32, 104, 8):
-        hline(img, 6, y, 36, P["cstone_d"])
-    vline(img, 6, 30, 74, P["cstone_l"])
-    # techo
+    """Torre del reloj de los Barrios: piedra, techo en punta, reloj y ventanita encendida."""
+    W, H = 48, 104
+    img = canvas(W, H)
+    rs = R("sillar")
+    for y in range(30, H):
+        for x in range(6, 42):
+            row = (y - 30) // 6
+            off = 4 if row % 2 else 0
+            v = 0.66 - 0.4 * (x - 6) / 36 + (_hash01((x + off) // 8, row, 91) - 0.5) * 0.22
+            if (y - 30) % 6 == 5 or (x + off) % 8 == 0:
+                v -= 0.28
+            px(img, x, y, rs[band(v, 6, x, y, 0.15)])
+    # cornisas
+    for y0 in (30, 60):
+        for x in range(4, 44):
+            px(img, x, y0, rs[5]); px(img, x, y0 + 1, rs[3]); px(img, x, y0 + 2, rs[1])
+    # techo en punta de pizarra
+    rt = R("tejas_g")
     for y in range(0, 32):
-        half = 2 + y * 22 // 32
-        hline(img, 24 - half, y, half * 2, P["roof_g"] if y % 5 else P["roof_g_d"])
+        half = 2 + y * 22 / 32
+        for x in range(W):
+            dx = x + 0.5 - 24
+            if abs(dx) > half:
+                continue
+            u = dx / half
+            v = 0.75 - 0.45 * (u + 1) / 2 - (0.3 if y % 4 == 3 else 0) + (0.1 if y % 4 == 0 else 0)
+            px(img, x, y, rt[band(v, 5, x, y, 0.15)])
+    vline(img, 24, 0, 2, R("oro")[2]); px(img, 24, 0, R("oro")[3])
     # reloj
-    shade_ellipse(img, 24, 46, 9, 9, P["cream"], P["white"], P["wall_d"])
-    vline(img, 24, 39, 7, P["outline"]); hline(img, 24, 46, 5, P["outline"])
-    # puerta
-    rect(img, 18, 84, 12, 20, P["wood_dd"]); rect(img, 19, 85, 10, 19, P["wood_d"])
-    return outline(img)
+    ro = R("oro")
+    for y in range(36, 57):
+        for x in range(14, 35):
+            d = math.hypot(x + 0.5 - 24.5, y + 0.5 - 46.5)
+            if d <= 10:
+                if d > 8.6:
+                    c = ro[2] if (x + y) % 2 or x < 24 else ro[1]
+                else:
+                    c = P["cream"] if (x - 24) + (y - 46) * 0.3 < 3 else P["wall_d"]
+                px(img, x, y, c)
+    for i in range(12):
+        a = math.tau * i / 12
+        px(img, int(24.5 + 7 * math.sin(a)), int(46.5 - 7 * math.cos(a)), R("sillar")[1])
+    vline(img, 24, 40, 7, P["outline"]); hline(img, 24, 46, 5, P["outline"])
+    # ventana encendida y puerta
+    rl = R("lamp")
+    for y in range(66, 76):
+        for x in range(21, 28):
+            if y == 66 and x in (21, 27):
+                continue
+            px(img, x, y, rl[3] if y < 70 else rl[2])
+    vline(img, 24, 66, 10, R("corteza")[1])
+    rc = R("corteza")
+    for y in range(84, H):
+        for x in range(17, 31):
+            if y == 84 and x in (17, 30):
+                continue
+            px(img, x, y, rc[1] if x in (17, 30) else (rc[3] if (x - 17) % 3 else rc[2]))
+    px(img, 27, 94, P["gold"])
+    outline(img)
+    return img
+
+
+def _masonry(img, x0, y0, x1, y1, r, bh, bw, seed):
+    """Sillería: bloques escalonados con junta, cada uno con un tono propio. Se repite cada 16 px."""
+    n = len(r)
+    for y in range(y0, y1):
+        row = (y - y0) // bh
+        off = bw // 2 if row % 2 else 0
+        for x in range(x0, x1):
+            bx = ((x + off) // bw) % (16 // bw * 2)
+            v = 0.58 + (_hash01(bx, row, seed) - 0.5) * 0.26
+            if (y - y0) % bh == 0:
+                v += 0.15
+            if (y - y0) % bh == bh - 1 or (x + off) % bw == 0:
+                v -= 0.3
+            px(img, x, y, r[band(v, n, x, y, 0.05)])
+
 
 def city_wall(seed=0):
-    img = canvas(32, 40)
-    for y in range(4, 40):
-        for x in range(32):
-            bx = (x + (8 if (y // 6) % 2 else 0)) % 16
-            c = P["cstone_d"] if (y % 6 == 5 or bx == 15) else P["cstone"]
-            img.putpixel((x, y), c)
-    for x in range(0, 32, 8):
-        rect(img, x, 0, 5, 5, P["cstone_l"])
-    return outline(img)
+    W, H = 32, 40
+    img = canvas(W, H)
+    rs = R("sillar")
+    _masonry(img, 0, 6, W, H, rs, 6, 8, 800 + seed)
+    # almenas
+    for x in range(0, W, 8):
+        for y in range(0, 6):
+            for i in range(5):
+                px(img, x + i, y, rs[5] if y == 0 else (rs[4] if i < 2 else rs[3]))
+    for x in range(W):
+        px(img, x, 6, rs[1])
+    # musgo o hiedra en una
+    if seed % 2:
+        rm = R("musgo")
+        for (x, y0, L) in ((5, 7, 9), (6, 7, 6), (22, 7, 12), (23, 7, 7)):
+            for j in range(L):
+                px(img, x + (j // 4) % 2, y0 + j, rm[4] if j % 3 else rm[2])
+    outline(img)
+    return img
+
 
 def castle_wall(seed=0):
-    img = canvas(32, 44)
-    rng = noise_rng(700 + seed)
-    for y in range(44):
-        for x in range(32):
-            bx = (x + (8 if (y // 8) % 2 else 0)) % 16
-            c = P["cstone_dd"] if (y % 8 == 7 or bx == 15) else (P["cstone_d"] if rng.random() > 0.1 else P["cstone"])
-            img.putpixel((x, y), c)
+    W, H = 32, 44
+    img = canvas(W, H)
+    rs = R("sillar")
+    _masonry(img, 0, 0, W, H, rs[:5], 8, 8, 700 + seed)
     if seed % 2 == 0:
-        rect(img, 12, 10, 8, 14, P["rcarpet"]); rect(img, 14, 14, 4, 4, P["gold"])
-    return outline(img)
+        # tapiz de la Casa Pura
+        ra = R("alfombra")
+        for y in range(8, 26):
+            for x in range(11, 21):
+                if y > 22 and abs(x + 0.5 - 16) < (y - 22) * 1.6:
+                    continue
+                px(img, x, y, ra[3] if x < 13 else (ra[2] if x < 19 else ra[1]))
+        hline(img, 10, 8, 12, R("oro")[2])
+        for (x, y) in ((15, 12), (16, 12), (14, 13), (17, 13), (15, 14), (16, 14), (15, 15), (16, 15), (15, 16), (16, 16), (14, 17), (17, 17)):
+            px(img, x, y, P["pure"])
+    else:
+        # antorcha apagada en la pared
+        rh = R("hierro")
+        rect(img, 15, 18, 3, 2, rh[2]); vline(img, 16, 12, 6, R("corteza")[2]); px(img, 16, 11, R("seco")[0])
+    outline(img)
+    return img
+
+
+def banner_frame(t=0, n=FRAMES):
+    """Estandarte de la Casa Pura colgado de una barra; flamea suave."""
+    W, H = 20, 42
+    img = canvas(W, H)
+    ra, ro = R("alfombra"), R("oro")
+    hline(img, 0, 1, W, ro[2]); hline(img, 0, 2, W, ro[1])
+    px(img, 0, 1, ro[3]); px(img, W - 1, 1, ro[3])
+    for y in range(3, 38):
+        u = (y - 3) / 35
+        w = 16 if y < 32 else 16 - (y - 32) * 2.4
+        sh = 1.2 * u * wv(t, n, 1, u * 3)
+        x0 = 10 - w / 2 + sh
+        for x in range(W):
+            if not (x0 <= x + 0.5 <= x0 + w):
+                continue
+            fx = (x + 0.5 - x0) / w
+            ripple = math.sin(fx * 7 + math.tau * t / n) * 0.2 * u
+            v = 0.6 - 0.25 * fx + ripple
+            c = ra[band(v, 5, x, y, 0.06)]
+            if fx < 0.1 or fx > 0.9:
+                c = ro[1]
+            px(img, x, y, c)
+    # emblema
+    sx = round(1.2 * 0.35 * wv(t, n, 1, 1.0))
+    emb = [(x, y) for y in (12, 13, 14) for x in range(7, 13) if not (y == 14 and x in (7, 12))]
+    emb += [(x, y) for y in range(15, 19) for x in (9, 10)] + [(x, 19) for x in range(7, 13)]
+    for (x, y) in emb:
+        px(img, x + sx, y, P["pure"] if y > 12 else P["white"])
+    for x in range(W):
+        if img.getpixel((x, 37))[3]:
+            pass
+    outline(img)
+    return img
+
 
 def banner():
-    img = canvas(20, 42)
-    hline(img, 0, 1, 20, P["gold_d"])
-    for y in range(3, 38):
-        w = 16 if y < 32 else 16 - (y - 32) * 2
-        hline(img, 10 - w // 2, y, w, P["rcarpet"] if y % 9 else P["rcarpet_d"])
-    rect(img, 7, 12, 6, 3, P["pure"]); rect(img, 9, 15, 2, 4, P["pure"]); rect(img, 7, 19, 6, 1, P["pure"])
-    return outline(img)
+    return banner_frame(0)
+
+
+def brazier_frame(t=0, n=FRAMES, top=8):
+    W, H = 18, 26
+    img = canvas(W, H + top)
+    rh = R("hierro")
+    for y in range(12, 24):
+        px(img, 8, y + top, rh[3]); px(img, 9, y + top, rh[1])
+    for i in range(4):
+        hline(img, 5 - i // 2, 22 + i + top, 8 + i, rh[2] if i < 2 else rh[0])
+    # cuenco
+    for y in range(8, 13):
+        w = 14 - (y - 8) * 2
+        for x in range(9 - w // 2, 9 + w // 2):
+            v = 0.7 - 0.5 * (x - (9 - w // 2)) / max(1, w)
+            px(img, x, y + top, rh[band(v, 5, x, y, 0.2)])
+    hline(img, 2, 8 + top, 14, rh[4])
+    for x in range(3, 15):
+        px(img, x, 7 + top, P["red_d"] if x % 2 else R("seco")[1])
+    sel_outline(img, OUT_C)
+    fire(img, 9, 7 + top, 5, 9, t, n)
+    # chispa
+    age = (t % n) / n
+    px(img, int(8 + 3 * math.sin(age * 6)), int(top - 2 - age * 5) % (top + 4), R("fuego")[4])
+    shadow(img, 9, H + top - 0.5, 6, 0.7)
+    return img
+
 
 def brazier():
-    img = canvas(18, 26)
-    rect(img, 7, 12, 4, 12, P["iron_d"]); rect(img, 4, 23, 10, 3, P["iron_dd"])
-    rect(img, 2, 8, 14, 5, P["iron"])
-    for (x, y, c) in ((5, 6, "red"), (8, 3, "gold"), (11, 5, "red_l"), (9, 6, "gold_l"), (7, 1, "red_l"), (12, 2, "gold")):
-        rect(img, x, y, 2, 3, P[c])
-    return outline(img)
+    return brazier_frame(0).crop((0, 8, 18, 34))
+
 
 def throne():
-    img = canvas(44, 52)
-    rect(img, 6, 0, 32, 40, P["rcarpet_d"]); rect(img, 9, 3, 26, 34, P["rcarpet"])
-    for x in (4, 38):
-        rect(img, x, 0, 4, 52, P["gold_d"])
-    rect(img, 4, 36, 36, 6, P["gold"]); rect(img, 2, 42, 40, 10, P["cstone_d"])
-    for (x, y) in ((6, -1), (21, -3), (36, -1)):
-        rect(img, x, max(0, y), 3, 4, P["gold_l"])
-    # el cáliz roto tallado
-    rect(img, 18, 12, 8, 3, P["gold"]); rect(img, 20, 15, 4, 6, P["gold"]); rect(img, 18, 21, 8, 2, P["gold"])
-    px(img, 22, 13, P["rift_glow"])
-    return outline(img)
+    """Trono de Varek: respaldo de terciopelo, marco dorado y el cáliz roto tallado."""
+    W, H = 44, 52
+    img = canvas(W, H)
+    ra, ro, rs = R("alfombra"), R("oro"), R("sillar")
+    # gradas
+    for y in range(42, 52):
+        for x in range(2, 42):
+            v = 0.6 - 0.35 * (x - 2) / 40 - (0.3 if (y - 42) % 5 == 4 else 0) + (0.2 if (y - 42) % 5 == 0 else 0)
+            px(img, x, y, rs[band(v, 6, x, y, 0.15)])
+    # respaldo
+    for y in range(2, 40):
+        for x in range(8, 36):
+            fx = (x - 8) / 28
+            v = 0.55 - 0.3 * fx - 0.15 * y / 40
+            # capitoné
+            if (x - 10) % 6 == 0 and (y - 6) % 6 == 0:
+                v -= 0.35
+            elif ((x - 10) % 6 in (1, 5)) and ((y - 6) % 6 in (1, 5)):
+                v += 0.12
+            px(img, x, y, ra[band(v, 5, x, y, 0.06)])
+    # marco dorado y patas
+    for x0 in (4, 36):
+        for y in range(0, 52):
+            for i in range(4):
+                px(img, x0 + i, y, ro[(3, 2, 2, 1)[i]])
+        for y in (0, 1):
+            hline(img, x0 - 1, y, 6, ro[3])
+    for y in range(36, 42):
+        for x in range(4, 40):
+            px(img, x, y, ro[3] if y == 36 else (ro[2] if y < 40 else ro[1]))
+    # remates
+    for (x, y) in ((5, 0), (21, 0), (37, 0)):
+        rect(img, x, y, 3, 3, ro[3]); px(img, x + 1, y, ro[4])
+    hline(img, 8, 2, 28, ro[2])
+    # el cáliz roto tallado, con la grieta brillando
+    for (x, y, w) in ((17, 12, 10), (18, 13, 8), (19, 14, 6), (21, 15, 2), (21, 16, 2), (21, 17, 2), (21, 18, 2), (19, 19, 6), (18, 20, 8)):
+        hline(img, x, y, w, ro[2])
+    hline(img, 17, 12, 10, ro[3])
+    rg = R("grieta")
+    for (x, y) in ((22, 12), (21, 13), (22, 14), (21, 15)):
+        px(img, x, y, rg[2])
+    outline(img)
+    return img
+
+
+def broken_altar_frame(t=0, n=FRAMES):
+    """El altar donde estaba el Cáliz: piedra partida y la grieta que late."""
+    W, H = 36, 30
+    img = canvas(W, H)
+    rs, ro, rg = R("sillar"), R("oro"), R("grieta")
+    for y in range(16, 30):
+        for x in range(2, 34):
+            v = 0.62 - 0.35 * (x - 2) / 32 + (0.25 if y == 16 else 0) - (0.25 if y > 27 else 0)
+            v += (_hash01(x // 6, (y - 16) // 5, 55) - 0.5) * 0.2
+            if (y - 16) % 5 == 4:
+                v -= 0.25
+            px(img, x, y, rs[band(v, 6, x, y, 0.15)])
+    # la losa partida en dos: grieta que baja por el medio
+    pulse = 0.5 + 0.5 * wv(t, n)
+    for y in range(16, 30):
+        x = 17 + int(1.5 * math.sin(y * 0.9))
+        px(img, x, y, rg[2 + round(pulse)]); px(img, x + 1, y, rg[1])
+    # pedazos dorados del cáliz caídos
+    for (x, y) in ((10, 11), (15, 7), (22, 9), (26, 12)):
+        for k in range(3):
+            hline(img, x - k, y + k, k * 2 + 1, ro[3] if k == 0 else (ro[2] if k < 2 else ro[1]))
+    outline(img)
+    # chispas rojas que suben de la grieta
+    for p in range(4):
+        age = ((t + p * 2) % n) / n
+        x = int(8 + p * 6 + 1.5 * math.sin(age * 5 + p))
+        y = int(15 - age * 14)
+        if 0 <= y:
+            px(img, x, y, rg[4] if age < 0.4 else rg[3] if age < 0.7 else rg[2])
+    shadow(img, 18, 29.5, 16, 0.6)
+    return img
+
 
 def broken_altar():
-    """El altar donde estaba el Cáliz."""
-    img = canvas(36, 30)
-    rect(img, 2, 16, 32, 14, P["cstone"]); hline(img, 2, 16, 32, P["cstone_l"])
-    for (x, y) in ((10, 10), (15, 6), (21, 8), (25, 11)):
-        for k in range(3):
-            hline(img, x - k, y + k, k * 2 + 1, P["gold"] if k < 2 else P["gold_d"])
-    for i in range(8):
-        px(img, 6 + i * 3, 14 - (i % 3), P["rift_glow"])
-    return outline(img)
+    return broken_altar_frame(0)
 
-# =============================================================== enemigos y jefes
-def _frames(draw, w, h):
-    frames = []
-    for f in range(2):
-        img = canvas(w, h)
-        draw(img, f)
-        outline(img)
-        frames.append(img)
-    return sheet(frames, 2)
-
-def flying_book():
-    def d(img, f):
-        dy = -2 if f else 0
-        ang = 6 if f else 2
-        # tapas abiertas como alas
-        for i in range(12):
-            hline(img, 4 + i, 12 - (i * ang) // 12 + dy, 2, P["purple_d"])
-            hline(img, 26 - i, 12 - (i * ang) // 12 + dy, 2, P["purple_d"])
-        rect(img, 8, 12 + dy, 16, 10, P["cream"])
-        vline(img, 16, 12 + dy, 10, P["wall_d"])
-        for y in (14, 16, 18):
-            hline(img, 9, y + dy, 6, P["stone_d"]); hline(img, 17, y + dy, 6, P["stone_d"])
-        # ojos rúnicos
-        rect(img, 11, 9 + dy, 2, 2, P["gold_l"]); rect(img, 19, 9 + dy, 2, 2, P["gold_l"])
-        for (x, y) in ((4, 4), (28, 6), (16, 2)):
-            px(img, x, y + (0 if f else 3), P["gold"])
-    return _frames(d, 32, 28)
-
-def empty_armor():
-    def d(img, f):
-        dy = 1 if f else 0
-        rect(img, 12, 36, 5, 13, P["iron_d"]); rect(img, 19, 36, 5, 13, P["iron_d"])
-        rect(img, 9, 16 + dy, 18, 21, P["iron"]); rect(img, 9, 16 + dy, 18, 3, P["iron_l"])
-        vline(img, 18, 19 + dy, 16, P["iron_d"])
-        for (x, y) in ((12, 22), (23, 28), (14, 31)):
-            px(img, x, y + dy, P["astral_l"])  # runas
-        rect(img, 4, 17 + dy, 5, 14, P["iron_d"]); rect(img, 27, 17 + dy, 5, 14, P["iron_d"])
-        # espada grande
-        for y in range(4, 34):
-            px(img, 33, y + dy, P["iron_l"]); px(img, 34, y + dy, P["iron"])
-        hline(img, 30, 30 + dy, 8, P["gold_d"])
-        # yelmo vacío: adentro oscuro con dos luces
-        shade_ellipse(img, 18, 10 + dy, 6.5, 7, P["iron"], P["iron_l"], P["iron_d"])
-        rect(img, 13, 9 + dy, 11, 4, P["void"])
-        px(img, 15, 10 + dy, P["astral_l"]); px(img, 21, 10 + dy, P["astral_l"])
-    return _frames(d, 40, 50)
-
-def specter():
-    def d(img, f):
-        dy = -1 if f else 1
-        for y in range(10, 44):
-            half = 8 + (y - 10) // 5
-            wav = int(2 * math.sin(y / 3 + f))
-            for x in range(17 - half + wav, 17 + half + wav):
-                if y < 40 or (x + f) % 4 < 2:
-                    px(img, x, y + dy, P["ghost"] if x < 17 else P["ghost_d"])
-        shade_ellipse(img, 17, 10 + dy, 7, 7, P["ghost"], (230, 250, 255, 200), P["ghost_d"])
-        rect(img, 13, 9 + dy, 3, 3, P["void"]); rect(img, 19, 9 + dy, 3, 3, P["void"])
-        rect(img, 15, 14 + dy, 4, 2, P["void"])
-        # librito y anteojos
-        rect(img, 23, 22 + dy, 7, 6, P["red_d"]); vline(img, 26, 22 + dy, 6, P["gold"])
-        hline(img, 12, 9 + dy, 11, P["gold_d"])
-    return _frames(d, 34, 46)
-
-def archivista():
-    def d(img, f):
-        dy = 1 if f else 0
-        # túnica
-        for y in range(20, 56):
-            half = 8 + (y - 20) // 3
-            hline(img, 24 - half, y, half * 2, P["astral"] if y % 6 else P["astral_d"])
-        for y in range(22, 56, 6):
-            px(img, 24, y, P["gold"])
-        # manos y cara
-        shade_ellipse(img, 24, 13 + dy, 6, 7, P["skin"], P["skin"], P["skin_d"])
-        rect(img, 21, 12 + dy, 2, 2, P["outline"]); rect(img, 26, 12 + dy, 2, 2, P["outline"])
-        hline(img, 20, 11 + dy, 9, P["gold_d"])  # anteojos
-        # pelo gris recogido
-        for x in range(17, 32):
-            px(img, x, 7 + dy, P["stone_l"])
-        shade_ellipse(img, 24, 4 + dy, 5, 3.5, P["stone_l"], P["white"], P["stone"])
-        for x in (17, 18, 30, 31):
-            vline(img, x, 8 + dy, 8, P["stone_l"])
-        # libros flotando
-        for (bx, by, c) in ((4, 16, "red_d"), (40, 22, "blue_d"), (6, 34, "green_d"), (38, 40, "purple_d")):
-            yy = by + (2 if f else -2) * (1 if bx < 20 else -1)
-            rect(img, bx, yy, 7, 6, P[c]); vline(img, bx + 3, yy, 6, P["gold"])
-        # fragmento brillando en la mano
-        for (x, y) in ((33, 26), (34, 27), (33, 28), (32, 27)):
-            px(img, x, y + dy, P["gold_l"])
-        rect(img, 30, 27 + dy, 3, 3, P["skin"])
-    return _frames(d, 48, 58)
-
-def thief():
-    def d(img, f):
-        dy = 1 if f else 0
-        rect(img, 12, 34, 4, 12, P["nground_d"]); rect(img, 19, 34, 4, 12, P["nground_d"])
-        for y in range(16, 36):
-            half = 7 + (y - 16) // 6
-            hline(img, 17 - half, y + dy, half * 2, P["roof_g"] if y % 5 else P["roof_g_d"])
-        # capucha y pañuelo
-        shade_ellipse(img, 17, 10 + dy, 7, 7.5, P["roof_g_d"], P["roof_g"], P["outline"])
-        rect(img, 12, 9 + dy, 10, 4, P["skin"])
-        rect(img, 13, 10 + dy, 2, 1, P["outline"]); rect(img, 19, 10 + dy, 2, 1, P["outline"])
-        rect(img, 11, 13 + dy, 12, 3, P["red_d"])
-        # cuchillo
-        for i in range(7):
-            px(img, 28 + i // 2, 26 - i + (0 if f else 3), P["iron_l"])
-        rect(img, 26, 26 + (0 if f else 3), 3, 3, P["skin"])
-        # bolsa robada
-        shade_ellipse(img, 7, 30 + dy, 4, 4, P["brown_l"], P["path_l"], P["brown"])
-    return _frames(d, 34, 46)
-
-def war_dog():
-    def d(img, f):
-        dy = 1 if f else 0
-        shade_ellipse(img, 18, 16 + dy, 13, 7, P["brown_d"], P["brown"], P["wood_dd"])
-        for (x, lift) in ((8, 0), (13, 2), (22, 0), (27, 2)):
-            rect(img, x, 20, 3, 9 - (lift if f else 0), P["brown_d"])
-        shade_ellipse(img, 33, 11 + dy, 6, 5, P["brown"], P["brown_l"], P["brown_d"])
-        rect(img, 36, 13 + dy, 5, 3, P["brown_d"])
-        for x in (36, 38, 40):
-            px(img, x, 16 + dy, P["white"])
-        rect(img, 31, 6 + dy, 2, 3, P["brown_d"]); rect(img, 34, 5 + dy, 2, 3, P["brown_d"])
-        px(img, 35, 10 + dy, P["red_l"])
-        # collar de púas
-        for x in range(28, 34):
-            px(img, x, 15 + dy, P["iron"])
-            if x % 2 == 0:
-                px(img, x, 14 + dy, P["iron_l"])
-        # cola
-        for i in range(6):
-            px(img, 5 - i // 2, 12 - i + dy, P["brown_d"])
-    return _frames(d, 44, 30)
-
-def alchemist():
-    def d(img, f):
-        dy = 1 if f else 0
-        rect(img, 12, 36, 5, 11, P["iron_dd"]); rect(img, 19, 36, 5, 11, P["iron_dd"])
-        rect(img, 9, 16 + dy, 18, 21, P["pure"]); vline(img, 26, 16 + dy, 21, P["pure_d"])
-        rect(img, 15, 22 + dy, 6, 2, P["pure_red"]); rect(img, 17, 24 + dy, 2, 3, P["pure_red"])
-        # máscara de pico
-        shade_ellipse(img, 18, 10 + dy, 6, 6.5, P["pure_d"], P["pure"], P["stone_d"])
-        for i in range(6):
-            hline(img, 22 + i, 11 + i // 2 + dy, 2, P["wood_dd"])
-        rect(img, 14, 8 + dy, 3, 3, P["green_l"]); rect(img, 19, 8 + dy, 3, 3, P["green_l"])
-        # frascos
-        for (x, y, c) in ((4, 26, "green"), (30, 22, "purple")):
-            yy = y + (0 if f else -3) if x > 20 else y
-            rect(img, x, yy, 4, 6, P[c]); rect(img, x + 1, yy - 2, 2, 2, P["cream"])
-    return _frames(d, 36, 48)
-
-def selene():
-    def d(img, f):
-        dy = 1 if f else 0
-        # capa
-        for y in range(16, 50):
-            half = 10 + (y - 16) // 4
-            hline(img, 22 - half, y, half * 2, P["roof_b_d"] if y % 6 else P["astral_d"])
-        rect(img, 15, 18 + dy, 14, 22, P["iron"]); rect(img, 15, 18 + dy, 14, 2, P["iron_l"])
-        rect(img, 19, 24 + dy, 6, 2, P["pure_red"]); rect(img, 21, 26 + dy, 2, 3, P["pure_red"])
-        rect(img, 16, 40, 5, 14, P["iron_dd"]); rect(img, 23, 40, 5, 14, P["iron_dd"])
-        # cara y pelo plateado largo
-        shade_ellipse(img, 22, 11 + dy, 6, 7, P["skin"], P["skin"], P["skin_d"])
-        rect(img, 19, 10 + dy, 2, 2, P["outline"]); rect(img, 24, 10 + dy, 2, 2, P["outline"])
-        px(img, 25, 13 + dy, P["red_d"])  # cicatriz
-        for x in range(15, 30):
-            px(img, x, 4 + dy, P["iron_l"])
-        for x in (15, 16, 28, 29):
-            vline(img, x, 5 + dy, 18, P["iron_l"])
-        # estoque
-        for i in range(18):
-            px(img, 30 + i, 30 - i // 3 - (6 if f else 0), P["iron_l"])
-        rect(img, 28, 29 - (6 if f else 0), 3, 3, P["gold"])
-    return _frames(d, 50, 58)
-
-def pure_knight():
-    def d(img, f):
-        dy = 1 if f else 0
-        rect(img, 13, 38, 6, 14, P["iron_d"]); rect(img, 21, 38, 6, 14, P["iron_d"])
-        rect(img, 9, 17 + dy, 22, 22, P["iron_l"]); vline(img, 30, 17 + dy, 22, P["iron"])
-        rect(img, 12, 20 + dy, 16, 14, P["pure"])
-        rect(img, 17, 22 + dy, 6, 2, P["pure_red"]); rect(img, 19, 24 + dy, 2, 4, P["pure_red"]); rect(img, 17, 28 + dy, 6, 1, P["pure_red"])
-        # escudo
-        for y in range(18, 36):
-            half = 6 if y < 30 else 6 - (y - 30)
-            hline(img, 6 - half + 6, y + dy, half * 2, P["rcarpet"])
-        rect(img, 9, 24 + dy, 6, 3, P["gold"])
-        # yelmo con cimera
-        shade_ellipse(img, 20, 10 + dy, 7, 7.5, P["iron_l"], P["white"], P["iron"])
-        rect(img, 14, 10 + dy, 12, 2, P["outline"])
-        for i in range(6):
-            rect(img, 19 + i, 1 + i // 2 + dy, 2, 2, P["red"])
-        # espada
-        for y in range(10, 38):
-            px(img, 34, y + dy, P["iron_l"])
-        hline(img, 31, 34 + dy, 7, P["gold"])
-    return _frames(d, 40, 54)
-
-def pure_mage():
-    def d(img, f):
-        dy = 1 if f else 0
-        for y in range(16, 50):
-            half = 7 + (y - 16) // 4
-            hline(img, 18 - half, y, half * 2, P["pure"] if y % 7 else P["pure_d"])
-        vline(img, 18, 18, 30, P["gold"])
-        rect(img, 15, 24 + dy, 6, 2, P["pure_red"])
-        shade_ellipse(img, 18, 10 + dy, 6, 7, P["skin"], P["skin"], P["skin_d"])
-        rect(img, 15, 10 + dy, 2, 1, P["outline"]); rect(img, 20, 10 + dy, 2, 1, P["outline"])
-        # sombrero alto
-        for i in range(10):
-            hline(img, 14 + i // 3, 3 - i // 3 + dy, 9 - i // 2 * 0, P["pure_red"]) if False else None
-        rect(img, 12, 3 + dy, 13, 3, P["pure_red"]); rect(img, 15, 0, 7, 4, P["pure_red"])
-        # escudo de runas (hexágono que gira)
-        for k in range(6):
-            ang = k / 6 * math.tau + (0.5 if f else 0)
-            x = int(30 + 5 * math.cos(ang)); y = int(26 + 5 * math.sin(ang))
-            px(img, x, y, P["gold_l"])
-        px(img, 30, 26, P["astral_l"])
-    return _frames(d, 38, 52)
-
-def chimera():
-    def d(img, f):
-        dy = 1 if f else 0
-        shade_ellipse(img, 30, 30 + dy, 20, 11, P["rcarpet_d"], P["rcarpet"], P["rift"])
-        for (x, lift) in ((14, 0), (22, 2), (36, 0), (44, 2)):
-            rect(img, x, 36, 5, 12 - (lift if f else 0), P["rcarpet_d"])
-        # tres cabezas: león, cabra, serpiente
-        heads = [(48, 16, "gold_d"), (34, 12, "stone_l"), (54, 26, "green_d")]
-        for (hx, hy, c) in heads:
-            shade_ellipse(img, hx, hy + dy, 6, 5, P[c], P[c], P["outline"])
-            px(img, hx + 2, hy - 1 + dy, P["rift_glow"])
-        for i in range(5):
-            px(img, 30 + i, 10 - i // 2 + dy, P["stone"])  # cuerno
-        # melena
-        for k in range(10):
-            ang = k / 10 * math.tau
-            px(img, int(48 + 8 * math.cos(ang)), int(16 + 7 * math.sin(ang)) + dy, P["roof_o_d"])
-        # grieta del cáliz en el lomo
-        for i in range(10):
-            px(img, 20 + i * 2, 22 + (i % 3) + dy, P["rift_glow"])
-        # cola de serpiente
-        for i in range(10):
-            px(img, 10 - i, 26 - int(4 * math.sin(i / 2 + f)) + dy, P["green_d"])
-    return _frames(d, 62, 50)
-
-def varek():
-    def d(img, f):
-        dy = 1 if f else 0
-        # capa
-        for y in range(18, 64):
-            half = 14 + (y - 18) // 4
-            hline(img, 28 - half, y, half * 2, P["rcarpet_d"] if y % 7 else P["rift"])
-        # armadura dorada y blanca
-        rect(img, 17, 20 + dy, 22, 26, P["pure"]); rect(img, 17, 20 + dy, 22, 3, P["white"])
-        for x in (17, 38):
-            vline(img, x, 20 + dy, 26, P["gold"])
-        hline(img, 17, 44 + dy, 22, P["gold"])
-        rect(img, 19, 46, 7, 17, P["iron_d"]); rect(img, 30, 46, 7, 17, P["iron_d"])
-        # el corazón del Cáliz en el pecho
-        for r in (6, 4, 2):
-            ellipse(img, 28, 31 + dy, r, r, (210, 60, 60, 90 + (6 - r) * 30))
-        rect(img, 26, 29 + dy, 4, 4, P["gold_l"])
-        for i in range(5):
-            px(img, 22 + i, 28 - i + dy, P["rift_glow"]); px(img, 34 - i, 35 + i + dy, P["rift_glow"])
-        # hombreras
-        shade_ellipse(img, 15, 22 + dy, 6, 4, P["gold"], P["gold_l"], P["gold_d"])
-        shade_ellipse(img, 41, 22 + dy, 6, 4, P["gold"], P["gold_l"], P["gold_d"])
-        # cabeza, barba negra y corona
-        shade_ellipse(img, 28, 11 + dy, 7, 8, P["skin"], P["skin"], P["skin_d"])
-        rect(img, 24, 10 + dy, 3, 2, P["rift_glow"]); rect(img, 30, 10 + dy, 3, 2, P["rift_glow"])
-        for y in range(14, 20):
-            hline(img, 22 + (y - 14) // 2, y + dy, 12 - (y - 14), P["black"])
-        rect(img, 21, 2 + dy, 15, 4, P["gold"])
-        for x in (21, 26, 31, 35):
-            rect(img, x, 0 + dy, 2, 3, P["gold_l"])
-        # espada negra
-        for y in range(16, 50):
-            px(img, 48, y - (8 if f else 0), P["black"]); px(img, 49, y - (8 if f else 0), P["rift_glow"] if y % 6 == 0 else P["roof_g_d"])
-        hline(img, 45, 44 - (8 if f else 0), 8, P["gold"])
-    return _frames(d, 58, 66)
-
-# =============================================================== fondos de combate
-def _sky(img, top, bottom, y1):
-    for y in range(y1):
-        t = y / max(1, y1 - 1)
-        hline(img, 0, y, 320, tuple(int(a * (1 - t) + b * t) for a, b in zip(top, bottom)) + (255,))
-
-def bg_archivo():
-    img = canvas(320, 180)
-    rng = noise_rng(51)
-    _sky(img, (24, 20, 52), (60, 52, 96), 112)
-    # estanterías al fondo
-    for x0 in range(-6, 320, 34):
-        img.alpha_composite(scale(bookshelf(x0), 2) if False else bookshelf(x0).resize((32, 64)), (x0, 46))
-    # ventanal con estrellas
-    for x0 in (60, 228):
-        rect(img, x0, 8, 32, 34, P["void"])
-        for _ in range(12):
-            px(img, x0 + rng.randrange(32), 8 + rng.randrange(34), P["white"])
-        rect(img, x0 + 15, 8, 2, 34, P["marble_d"]); hline(img, x0, 24, 32, P["marble_d"])
-    for y in range(110, 180):
-        for x in range(320):
-            px(img, x, y, P["marble_d"] if (x % 20 == 0 or y % 14 == 0) else (P["marble"] if rng.random() > 0.06 else P["marble_l"]))
-    for y in range(124, 170):
-        half = 40 + (y - 124)
-        hline(img, 160 - half, y, half * 2, P["astral"])
-    return img
-
-def bg_barrios():
-    img = canvas(320, 180)
-    rng = noise_rng(61)
-    _sky(img, (20, 26, 40), (70, 84, 96), 112)
-    ellipse(img, 260, 30, 12, 12, (220, 225, 230, 255))
-    # siluetas de casas
-    for x0 in range(-10, 330, 44):
-        h = rng.randrange(40, 70)
-        rect(img, x0, 112 - h, 40, h, (34, 40, 52, 255))
-        for k in range(14):
-            hline(img, x0 + k, 112 - h - 14 + k, 40 - 2 * k, (28, 32, 44, 255))
-        for wx in (x0 + 8, x0 + 26):
-            if rng.random() < 0.6:
-                rect(img, wx, 112 - h + 14, 6, 6, P["window_d"])
-    for y in range(110, 180):
-        for x in range(320):
-            bx = (x + (6 if (y // 7) % 2 else 0)) % 12
-            px(img, x, y, P["cobble_d"] if (y % 7 == 6 or bx == 11) else P["cobble"])
-    # faroles y niebla
-    for x0 in (40, 280):
-        rect(img, x0, 70, 3, 42, P["iron_dd"]); rect(img, x0 - 3, 64, 9, 8, P["window"])
-        for r in range(20, 0, -2):
-            ellipse(img, x0 + 1, 68, r, r * 0.8, (255, 210, 130, 6))
-    for y in range(90, 140):
-        a = int(60 * (1 - abs(y - 115) / 25))
-        hline(img, 0, y, 320, (200, 210, 220, max(0, a)))
-    return img
-
-def bg_ciudadela():
-    img = canvas(320, 180)
-    rng = noise_rng(71)
-    _sky(img, (30, 10, 16), (70, 26, 34), 112)
-    for x0 in (20, 92, 214, 286):
-        img.alpha_composite(column("cstone").resize((18, 88)), (x0, 24))
-        img.alpha_composite(banner(), (x0 + 30, 30))
-    # vitral roto con el cáliz
-    shade_ellipse(img, 160, 40, 26, 26, P["astral_d"], P["astral"], P["void"])
-    for i in range(8):
-        ang = i / 8 * math.tau
-        for d in range(4, 26):
-            px(img, int(160 + d * math.cos(ang)), int(40 + d * math.sin(ang)), P["gold_d"])
-    for (x, y) in ((152, 34), (160, 30), (168, 34), (160, 44)):
-        rect(img, x - 2, y - 2, 4, 4, P["rift_glow"])
-    for y in range(110, 180):
-        for x in range(320):
-            bx = (x + (8 if (y // 9) % 2 else 0)) % 16
-            px(img, x, y, P["cstone_dd"] if (y % 9 == 8 or bx == 15) else P["cstone"])
-    for y in range(116, 180):
-        half = 30 + (y - 116) // 2
-        hline(img, 160 - half, y, half * 2, P["rcarpet"])
-    return img
-
-# =============================================================== finales (320x180, como la intro)
-def ending_true():
-    img = canvas(320, 180)
-    rng = noise_rng(81)
-    _sky(img, (255, 196, 120), (140, 190, 235), 110)
-    ellipse(img, 160, 108, 40, 30, (255, 236, 170, 160))
-    for y in range(100, 180):
-        for x in range(320):
-            r = rng.random()
-            px(img, x, y, P["grass"] if r > 0.08 else (P["grass_l"] if r > 0.04 else P["grass_d"]))
-    # el cáliz restaurado, con las tres líneas
-    for (dx, col) in ((-30, P["red"]), (0, P["blue"]), (30, P["green"])):
-        for y in range(10, 90):
-            for k in range(-2, 3):
-                px(img, 160 + dx + k + int(dx * (y - 90) / 90 * -0.6), y, col[:3] + (70,))
-    for y in range(0, 24):
-        half = int(14 * (1 - (y / 24) ** 1.5)) if y < 16 else 3
-        hline(img, 160 - half, 70 + y, half * 2, P["gold"] if y % 6 else P["gold_d"])
-    ellipse(img, 160, 71, 14, 3, P["gold_l"])
-    rect(img, 150, 94, 20, 4, P["gold"])
-    # gente: el héroe y Moco
-    from chars import person_frames, palette, make_moco
-    HERO = palette(hair="brown", hair_d="brown_d", cloth="white", cloth_d="iron_l", pants="iron_l", pants_d="iron", belt="gold", boots="gold_d")
-    hero = person_frames(HERO)[0]
-    img.alpha_composite(scale(hero, 2), (144, 112))
-    moco = make_moco().crop((0, 0, 16, 16))
-    img.alpha_composite(scale(moco, 2), (178, 130))
-    for _ in range(30):
-        px(img, rng.randrange(320), rng.randrange(90), (255, 250, 220, 200))
-    return img
-
-def ending_normal():
-    img = canvas(320, 180)
-    rng = noise_rng(91)
-    _sky(img, (60, 54, 90), (190, 130, 120), 110)
-    for y in range(100, 180):
-        for x in range(320):
-            r = rng.random()
-            px(img, x, y, P["fgrass"] if r > 0.08 else P["fgrass_d"])
-    # la Ciudadela a lo lejos, apagada
-    for x0 in range(110, 210, 16):
-        h = 30 + (abs(160 - x0) < 20) * 20
-        rect(img, x0, 100 - h, 12, h, (50, 40, 60, 255))
-        for k in range(0, 12, 4):
-            rect(img, x0 + k, 100 - h - 3, 2, 3, (50, 40, 60, 255))
-    # fragmentos del cáliz, apagados, en el suelo
-    for i in range(5):
-        x = 60 + i * 50; y = 140 + (i % 2) * 10
-        for k in range(3):
-            hline(img, x - k, y + k, k * 2 + 1, P["gold_d"])
-    from chars import person_frames, PLAYER_PAL
-    hero = person_frames(PLAYER_PAL)[3]
-    img.alpha_composite(scale(hero, 2), (150, 112))
-    return img
 
 # =============================================================== NPCs (se suman a chars.NPCS)
 def extra_npcs():
-    from chars import palette, add_apron, add_hood, add_beard, combine, add_wizard_hat
-    def ghost(img, view):
+    from chars import palette, add_apron, add_hood, add_beard, combine, add_long_hair, add_dress
+    def ghost(img, view, dy=0):
         for y in range(img.height):
             for x in range(img.width):
                 c = img.getpixel((x, y))
                 if c[3] > 0:
                     g = (c[0] + c[1] + c[2]) // 3
                     img.putpixel((x, y), (min(255, g // 2 + 110), min(255, g // 2 + 150), min(255, g // 2 + 170), 175))
-    def veil(img, view):
-        for y in range(1, 9):
-            for x in range(16):
-                c = img.getpixel((x, y))
-                if c[3] > 0 and c != P["outline"] and c not in (P["skin"], P["skin_d"]):
-                    img.putpixel((x, y), P["white"] if y < 4 else P["stone_l"])
     return {
         "ozias": (palette(hair="stone_l", hair_d="stone", cloth="astral", cloth_d="astral_d", pants="astral_d", pants_d="outline"), combine(add_beard("stone_l"), ghost)),
-        "mora": (palette(hair="purple_d", hair_d="roof_p_d", cloth="roof_o_d", cloth_d="brown_d", pants="brown_d", pants_d="wood_dd"), add_apron("cream")),
-        "alba": (palette(hair="black", hair_d="outline", cloth="stone_d", cloth_d="roof_g_d", pants="roof_g_d", pants_d="outline"), veil),
+        "mora": (palette(hair="purple_d", hair_d="roof_p_d", cloth="roof_o_d", cloth_d="brown_d", pants="brown_d", pants_d="wood_dd"),
+                 combine(add_long_hair("purple_d", "roof_p_d"), add_dress("brown_d", "wood_dd"), add_apron("cream"))),
+        # Sor Alba: toca blanca y hábito gris
+        "alba": (palette(hair="stone_d", hair_d="roof_g_d", cloth="stone_d", cloth_d="roof_g_d", pants="roof_g_d", pants_d="outline"),
+                 combine(add_hood("white", "stone_l"), add_dress("stone_d", "roof_g_d"))),
         "pip": (palette(hair="gold", hair_d="gold_d", cloth="red", cloth_d="red_d", pants="blue_d", pants_d="roof_b_d"), None),
     }
 
@@ -707,87 +671,27 @@ def _fang():
         hline(img, 5 + i // 4, 2 + i, max(1, 5 - i // 3), P["white"] if i < 9 else P["rift_glow"])
     return outline(img)
 
-# =============================================================== el Héroe
-def hero_aura():
-    """Aura de luz alrededor del Héroe: 2 cuadros de 40x40, se pone detrás del sprite."""
-    frames = []
-    for f in range(2):
-        img = canvas(40, 40)
-        ry = 19.0 if f == 0 else 18.0
-        rx = 16.0 if f == 0 else 17.0
-        for y in range(40):
-            for x in range(40):
-                d = ((x + 0.5 - 20) / rx) ** 2 + ((y + 0.5 - 20) / ry) ** 2
-                if d < 1.0:
-                    a = int(190 * (1 - d) ** 1.4)
-                    img.putpixel((x, y), (255, 222 + int(30 * (1 - d)), 110 + int(120 * (1 - d)), a))
-        for k in range(10):
-            ang = k / 10 * math.tau + f * 0.3
-            img.putpixel((int(20 + 15 * math.cos(ang)), int(20 + 17 * math.sin(ang))), (255, 255, 230, 255))
-        frames.append(img)
-    return sheet(frames, 2)
-
-def excalibur():
-    """La espada de luz: 28x128, la empuñadura abajo (el punto de giro)."""
-    img = canvas(28, 128)
-    # hoja
-    for y in range(4, 104):
-        half = 7 if y > 14 else max(1, (y - 2) // 2)
-        for x in range(14 - half, 14 + half):
-            c = P["gold_l"] if x < 13 else (P["gold"] if x < 16 else P["gold_d"])
-            if x == 14 - half or x == 14 + half - 1:
-                c = P["white"]
-            img.putpixel((x, y), c)
-    vline(img, 14, 8, 94, P["white"]); vline(img, 13, 10, 92, P["gold_l"])
-    # guarda, puño y pomo
-    rect(img, 2, 104, 24, 5, P["gold"]); hline(img, 2, 104, 24, P["gold_l"])
-    rect(img, 11, 109, 6, 13, P["wood_d"])
-    for y in range(110, 122, 3):
-        hline(img, 11, y, 6, P["gold_d"])
-    shade_ellipse(img, 14, 124, 4, 3.5, P["gold"], P["gold_l"], P["gold_d"])
-    rect(img, 12, 105, 4, 3, P["blue_l"])  # gema
-    # brillo alrededor
-    glow = canvas(28, 128)
-    for y in range(128):
-        for x in range(28):
-            if img.getpixel((x, y))[3] == 0:
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (2, 0), (-2, 0)):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < 28 and 0 <= ny < 128 and img.getpixel((nx, ny))[3] > 0:
-                        glow.putpixel((x, y), (255, 240, 160, 120))
-                        break
-    glow.alpha_composite(img)
-    return glow
-
 # =============================================================== build
 def build():
     objs = {
-        "bookshelf": bookshelf(0), "bookshelf2": bookshelf(5), "reading_desk": reading_desk(), "candelabra": candelabra(),
-        "astral_globe": astral_globe(), "column": column(), "statue_astro": statue_astro(),
+        "bookshelf": bookshelf(0), "bookshelf2": bookshelf(5), "column": column(),
         "row_house": row_house("roof_g", "wood", 31), "row_house2": row_house("roof_b", "stone", 32), "row_house3": row_house("roof_p", "wall", 33),
-        "refugio": refugio(), "clock_tower": clock_tower(), "city_wall": city_wall(0), "city_wall2": city_wall(1),
-        "castle_wall": castle_wall(0), "castle_wall2": castle_wall(1), "pillar": column("cstone"), "banner": banner(),
-        "brazier": brazier(), "throne": throne(), "broken_altar": broken_altar(),
+        "clock_tower": clock_tower(), "city_wall": city_wall(0), "city_wall2": city_wall(1),
+        "castle_wall": castle_wall(0), "castle_wall2": castle_wall(1), "pillar": column("cstone"), "throne": throne(),
     }
     for name, img in objs.items():
         save(img, f"objects/{name}.png")
-    sprites = {
-        "libro_volador": flying_book(), "armadura_vacia": empty_armor(), "espectro_erudito": specter(), "la_archivista": archivista(),
-        "ladron_niebla": thief(), "perro_guerra": war_dog(), "alquimista_pura": alchemist(), "capitana_selene": selene(),
-        "caballero_puro": pure_knight(), "mago_puro": pure_mage(), "quimera_caliz": chimera(), "duque_varek": varek(),
-    }
-    for name, img in sprites.items():
-        save(img, f"battle/enemy_{name}.png")
-    save(sprites["la_archivista"], "objects/archivista_map.png")
-    save(sprites["capitana_selene"], "objects/selene_map.png")
-    save(sprites["duque_varek"], "objects/varek_map.png")
-    save(bg_archivo(), "battle/bg_archivo.png")
-    save(bg_barrios(), "battle/bg_barrios.png")
-    save(bg_ciudadela(), "battle/bg_ciudadela.png")
-    save(hero_aura(), "fx/hero_aura.png")
-    save(excalibur(), "fx/excalibur.png")
-    save(ending_true(), "ui/ending_true.png")
-    save(ending_normal(), "ui/ending_normal.png")
+    anim = {"reading_desk": reading_desk_frame, "candelabra": candelabra_frame, "astral_globe": astral_globe_frame,
+            "statue_astro": statue_astro_frame, "banner": banner_frame, "brazier": brazier_frame, "broken_altar": broken_altar_frame}
+    stills = {"brazier": brazier}
+    for name, fn in anim.items():
+        frames = [fn(t) for t in range(FRAMES)]
+        save(stills[name]() if name in stills else frames[0], f"objects/{name}.png")
+        save(sheet(frames, FRAMES), f"objects/{name}_anim.png")
+    img = refugio()
+    save(img, "objects/refugio.png")
+    save(sheet(smoke_frames(img, img.width - 14.5), FRAMES), "objects/refugio_anim.png")
+    # los enemigos y jefes están en enemigos.py
     for name, fn in ICONS.items():
         save(fn(), f"items/{name}.png")
     from chars import person_frames

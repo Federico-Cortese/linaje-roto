@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/battle.gd" id="1_t81kl"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/bg_forest.png" id="2_d2ft2"]
+[ext_resource type="Script" path="res://scripts/BattleBackground.gd" id="20_bgan"]
+[ext_resource type="Script" path="res://scripts/EnemySprite.gd" id="21_ensp"]
 [ext_resource type="SpriteFrames" path="res://assets/art/battle/player_battle_sword_frames.tres" id="3_85hy3"]
 [ext_resource type="SpriteFrames" path="res://assets/art/fx/hero_aura_frames.tres" id="3_ypw3g"]
 [ext_resource type="Texture2D" path="res://assets/art/battle/portrait.png" id="4_42a6d"]
@@ -29,6 +31,7 @@ script = ExtResource("1_t81kl")
 position = Vector2(640, 360)
 scale = Vector2(4, 4)
 texture = ExtResource("2_d2ft2")
+script = ExtResource("20_bgan")
 
 [node name="CinemaOverlay" type="ColorRect" parent="." unique_id=1809192691]
 offset_left = -400.0
@@ -62,6 +65,7 @@ scale = Vector2(4, 4)
 
 [node name="EnemySprite" type="AnimatedSprite2D" parent="EnemyMarker" unique_id=187646806]
 sprite_frames = SubResource("SpriteFrames_txmw6")
+script = ExtResource("21_ensp")
 
 [node name="EnemyHealthBar" type="ProgressBar" parent="EnemyMarker" unique_id=1926283513]
 offset_left = -16.0

@@ -25,7 +25,7 @@ const SLIDES_NORMAL: Array = [
 ]
 const CHARS_PER_SECOND: float = 32.0
 
-@onready var picture: TextureRect = %Picture
+@onready var picture: SheetAnimation = %Picture
 @onready var text_label: Label = %TextLabel
 @onready var hint_label: Label = %HintLabel
 @onready var btn_skip: Button = %BtnSkip
@@ -50,10 +50,9 @@ func _next() -> void:
 		_finish()
 		return
 	var slide: Array = slides[index]
-	var tex: Texture2D = load(slide[0])
-	if picture.texture != tex:
+	if picture.slide_path != slide[0]:
 		picture.modulate.a = 0.0
-		picture.texture = tex
+		picture.show_slide(slide[0])  # si hay hoja "_anim", la viñeta queda animada en loop
 		create_tween().tween_property(picture, "modulate:a", 1.0, 0.8)
 	text_label.text = slide[1]
 	text_label.visible_ratio = 0.0

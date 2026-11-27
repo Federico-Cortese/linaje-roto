@@ -8,10 +8,15 @@ extends Node2D
 @export var map_size: Vector2i = Vector2i(40, 30)
 
 const TILE: int = 16
+const PropAnimator := preload("res://scripts/world/PropAnimator.gd")
 
 @onready var player = %Player
 
 func _ready() -> void:
+	var props := PropAnimator.new()
+	props.name = "PropAnimator"
+	add_child(props)
+	props.scan(get_node_or_null("Objects"))
 	GameFlow.on_map_ready(map_id)
 	AudioManager.play_music(str(GameFlow.MAPS.get(map_id, {}).get("music", map_id)))
 	var spawn_name: String = GameFlow.pending_spawn

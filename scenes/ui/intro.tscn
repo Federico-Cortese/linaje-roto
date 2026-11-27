@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/Intro.gd" id="1_i8df0"]
+[ext_resource type="Script" path="res://scripts/ui/SheetAnimation.gd" id="2_sheet"]
 
 [node name="Intro" type="Control" unique_id=1728956211]
 layout_mode = 3
@@ -28,6 +29,7 @@ offset_bottom = -200.0
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
+script = ExtResource("2_sheet")
 
 [node name="TextPanel" type="PanelContainer" parent="." unique_id=1338247850]
 layout_mode = 0

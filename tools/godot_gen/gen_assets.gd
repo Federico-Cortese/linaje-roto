@@ -98,11 +98,20 @@ func _tileset() -> void:
 	src.texture = load(ART + "tiles/terrain.png")
 	src.texture_region_size = Vector2i(16, 16)
 	var size: Vector2i = src.get_atlas_grid_size()
+	# Las columnas 16+ son los cuadros de los tiles animados (tools/art/tiles.py): no son tiles sueltos.
+	var anim_rows := [1, 3, 7, 15, 18, 21]
+	var anim_tiles := [Vector2i(3, 5), Vector2i(7, 5), Vector2i(3, 8), Vector2i(4, 8), Vector2i(3, 13)]
 	for y in size.y:
-		for x in size.x:
+		for x in mini(size.x, 16):
 			if (y == 5 and x > 9) or (y == 8 and x > 6) or (y == 13 and x > 7) or (y in [16, 19, 22] and x > 3):
 				continue
-			src.create_tile(Vector2i(x, y))
+			var c := Vector2i(x, y)
+			src.create_tile(c)
+			if y in anim_rows or c in anim_tiles:
+				src.set_tile_animation_separation(c, Vector2i(15, 0))
+				src.set_tile_animation_frames_count(c, 4)
+				for i in 4:
+					src.set_tile_animation_frame_duration(c, i, 0.3)
 	ts.add_source(src, 0)
 	_save(ts, "tiles/terrain_tileset.tres")
 
