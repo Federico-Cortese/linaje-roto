@@ -1,6 +1,6 @@
 extends CharacterBody2D
 
-## Jugador en el mapa: movimiento en 4 direcciones, encuentros aleatorios,
+## Jugador en el mapa: movimiento en 8 direcciones (teclado o joystick), encuentros aleatorios,
 ## hablar con NPCs y HUD (vida, oro, botones). El layout vive en player.tscn.
 
 const INTERACT_DISTANCE: float = 26.0
@@ -53,11 +53,9 @@ func _physics_process(_delta: float) -> void:
 	if get_tree().paused:
 		return
 	var input_vector := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	# 4 direcciones: gana el eje más fuerte
-	if absf(input_vector.x) > absf(input_vector.y):
-		input_vector = Vector2(signf(input_vector.x), 0)
-	elif input_vector != Vector2.ZERO:
-		input_vector = Vector2(0, signf(input_vector.y))
+	# 8 direcciones a velocidad pareja (en diagonal no va más rápido; el joystick a medias, tampoco más lento)
+	if input_vector != Vector2.ZERO:
+		input_vector = input_vector.normalized()
 
 	velocity = input_vector * speed
 	move_and_slide()
@@ -76,14 +74,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _handle_animations(input: Vector2) -> void:
 	if input != Vector2.ZERO:
-		if input.x > 0:
-			last_direction = "right"
-		elif input.x < 0:
-			last_direction = "left"
-		elif input.y > 0:
-			last_direction = "down"
-		elif input.y < 0:
-			last_direction = "up"
+		# En diagonal mira hacia el eje que más pesa (los sprites tienen 4 direcciones);
+		# si pesan igual, sigue mirando para donde miraba
+		var horiz := "right" if input.x > 0 else "left"
+		var vert := "down" if input.y > 0 else "up"
+		if absf(input.x) > absf(input.y) + 0.1:
+			last_direction = horiz
+		elif absf(input.y) > absf(input.x) + 0.1:
+			last_direction = vert
+		elif last_direction != horiz and last_direction != vert:
+			last_direction = horiz
 		animated_sprite.play("walk_" + last_direction)
 	else:
 		animated_sprite.play("idle_" + last_direction)
