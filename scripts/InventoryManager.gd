@@ -97,10 +97,10 @@ func use_item(index: int) -> void:
 		return
 	if item.is_material():
 		return
-	if item.hp > 0:
-		CharacterStats.heal(item.hp)
-	if item.mp > 0:
-		CharacterStats.current_mp = mini(CharacterStats.get_max_mp(), CharacterStats.current_mp + item.mp)
+	if item.restores_hp():
+		CharacterStats.heal(item.heal_for(CharacterStats.get_max_hp()))
+	if item.restores_mp():
+		CharacterStats.current_mp = mini(CharacterStats.get_max_mp(), CharacterStats.current_mp + item.mana_for(CharacterStats.get_max_mp()))
 		CharacterStats.stats_changed.emit()
 	remove_at(index)
 
@@ -114,7 +114,7 @@ func get_best_consumable_index() -> int:
 		var item: ItemData = items[i]["item"]
 		if not item.is_consumable():
 			continue
-		var score: float = mini(item.hp, missing_hp) * 1.0 + mini(item.mp, missing_mp) * 0.8
+		var score: float = mini(item.heal_for(CharacterStats.get_max_hp()), missing_hp) * 1.0 + mini(item.mana_for(CharacterStats.get_max_mp()), missing_mp) * 0.8
 		if score > best_score:
 			best_score = score
 			best = i

@@ -89,6 +89,8 @@ const ENEMY_CAP: Dictionary = {"atk_reducido": 60, "def_reducida": 60, "lento": 
 const PLAYER_DEBUFFS: Array[String] = ["atk_reducido", "def_reducida", "lento", "envenenado", "quemado", "maldito"]
 # Males que le ponés al enemigo (su "limpiar" los saca)
 const ENEMY_DEBUFFS: Array[String] = ["veneno", "quemadura", "sangrado", "vampirico", "debilitado", "quebrado", "ralentizado", "marcado", "cegado", "aturdir"]
+# Mejoras del enemigo (tu "disipar" se las saca)
+const ENEMY_BUFFS: Array[String] = ["furia_enemigo", "coraza", "regenera"]
 # Tus mejoras (su "disipar" las saca)
 const PLAYER_BUFFS: Array[String] = ["fuerza", "poder_arcano", "guardia", "evasion", "critico", "furia", "regeneracion", "flujo_mana", "escudo", "espinas", "contraataque"]
 # Mejora y mal opuestos se anulan: si tenés Fuerza y te bajan el ataque, perdés la mejora pero tampoco te queda el mal
@@ -104,6 +106,9 @@ const SPECIAL_CHANCE := 40.0
 const BOSS_SPECIAL_CHANCE := 55.0
 # Turnos entre dos ultimates de un jefe (la primera sale al entrar en la segunda fase)
 const ULTIMATE_COOLDOWN := 5
+# Después de usar un movimiento especial, no lo puede repetir en sus próximos N turnos
+# (cada movimiento puede tener su propio "cooldown" en el backoffice)
+const MOVE_COOLDOWN := 4
 
 var current_enemy: EnemyData
 var enemy_current_hp: int
@@ -112,6 +117,8 @@ var enemy_phase: int = 1
 var enemy_turns: int = 0
 var last_ultimate_turn: int = -99
 var pending_ultimate: bool = false
+# Movimiento -> turno del enemigo desde el que lo puede volver a usar
+var move_ready_at: Dictionary = {}
 
 # --- Efectos activos durante esta batalla ---
 # Cada uno: {"type", "amount", "turns", "source"}. Ver CharacterStats.EFFECTS.
@@ -262,14 +269,24 @@ func _setup_enemy() -> void:
 		enemy_health_bar.value = enemy_current_hp
 
 	if current_enemy:
-		enemy_name_label.text = "%s  ·  Nv %d" % [current_enemy.name, current_enemy.level]
-		var bonus := CharacterStats.get_family_damage_bonus(current_enemy.family)
-		if bonus > 0:
-			enemy_name_label.text += "  ·  +%d%% daño" % bonus
+		_refresh_enemy_name()
 		enemy_name_label.theme_type_variation = &"LabelGold" if current_enemy.is_boss else &"LabelSubtitle"
 		_log("¡Apareció %s!" % current_enemy.name if not current_enemy.is_boss else "¡%s te corta el paso!" % current_enemy.name)
 	else:
 		enemy_name_label.text = ""
+
+# Nombre, nivel, bonus por dominio y las debilidades que ya descubriste
+func _refresh_enemy_name() -> void:
+	if current_enemy == null:
+		return
+	var text := "%s  ·  Nv %d" % [current_enemy.name, current_enemy.level]
+	var bonus := CharacterStats.get_family_damage_bonus(current_enemy.family)
+	if bonus > 0:
+		text += "  ·  +%d%% daño" % bonus
+	var known: Array = CharacterStats.known_weaknesses(current_enemy.id).filter(func(e): return current_enemy.weaknesses.has(e))
+	if not known.is_empty():
+		text += "  ·  Débil: %s" % ", ".join(known.map(func(e): return CharacterStats.element_label(e)))
+	enemy_name_label.text = text
 
 # --- HUD ---
 func _animate_bar(bar: ProgressBar, target_value: float, duration: float = 0.4) -> void:
@@ -587,6 +604,8 @@ func _use_skill(skill: Dictionary) -> void:
 
 # Las magias con quemadura se ven de fuego; el resto, arcanas
 func _magic_fx(skill: Dictionary, kind: String) -> String:
+	if CharacterStats.skill_element(skill) == "fuego":
+		return kind + "_fire"
 	for e in CharacterStats.get_skill_effects(skill):
 		if e["type"] == "quemadura":
 			return kind + "_fire"
@@ -612,6 +631,8 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 			_log("%s consume %d PT" % [skill.get("name", ""), spent])
 
 	pending_loot_bonus = int(mods.get("botin", 0))
+	var element := CharacterStats.skill_element(skill)
+	var weak := current_enemy != null and current_enemy.is_weak_to(element)
 	var landed := 0
 	var total := 0
 	var any_crit := false
@@ -622,6 +643,9 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		raw *= _damage_multiplier(is_magic) * (1.0 + tp_bonus) * ulti_mult
 		if mods.has("ejecucion") and current_enemy and enemy_current_hp < current_enemy.max_hp * CharacterStats.EXECUTE_HP_RATIO:
 			raw *= 1.0 + mods["ejecucion"] / 100.0
+		# Debilidad: ese tipo de daño le pega +50%
+		if weak:
+			raw *= CharacterStats.WEAKNESS_MULT
 		# Resistencia física de algunos enemigos
 		if not is_magic and _enemy_trait() == "physical_resist":
 			raw *= 1.0 - current_enemy.trait_value / 100.0
@@ -648,7 +672,8 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		fx.play(_magic_fx(skill, "burst") if is_magic else "slash", _enemy_center())
 		if not is_magic:
 			fx.play("hit_enemy", _enemy_center() + Vector2(randf_range(-20, 20), randf_range(-20, 20)))
-		fx.number(_enemy_top(), str(result.damage) + ("!" if result.crit else ""), Color(1, 0.85, 0.3) if result.crit else Color.WHITE, result.crit)
+		fx.number(_enemy_top(), str(result.damage) + ("!" if result.crit else "") + (" ¡Débil!" if weak else ""),
+			Color(1, 0.85, 0.3) if result.crit else (Color(0.55, 1.0, 0.6) if weak else Color.WHITE), result.crit or weak)
 		if result.crit:
 			fx.shake(10.0, 0.25)
 		_knockback(enemy_sprite, 1.0)
@@ -676,7 +701,12 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		_log("%s esquivó el ataque" % _enemy_name())
 		return
 
-	_log("%s: %d de daño%s%s" % [skill.get("name", "Ataque"), total, " (%d golpes)" % landed if hits > 1 else "", "  ¡crítico!" if any_crit else ""])
+	_log("%s: %d de daño%s%s%s" % [skill.get("name", "Ataque"), total, " (%d golpes)" % landed if hits > 1 else "", "  ¡crítico!" if any_crit else "",
+		"  ¡Es débil a %s!" % CharacterStats.element_label(element).to_lower() if weak else ""])
+	if weak:
+		if CharacterStats.discover_weakness(current_enemy.id, element):
+			_refresh_enemy_name()
+		TutorialManager.trigger("debilidades")
 	# Los PT se generan solo si el ataque impacta
 	CharacterStats.add_generated_tp(int(skill.get("tp_generated", 0)))
 	if enemy_current_hp > 0:
@@ -738,6 +768,12 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 					"purificar":
 						_remove_effects(player_effects, PLAYER_DEBUFFS)
 						notes.append("Te limpiaste de males")
+					"disipar":
+						if _remove_effects(enemy_effects, ENEMY_BUFFS) > 0:
+							fx.play("debuff", _enemy_center())
+							notes.append("¡%s pierde todas sus mejoras!" % _enemy_name())
+						else:
+							notes.append("%s no tenía mejoras" % _enemy_name())
 	_refresh_status_labels()
 	if not notes.is_empty() and (announce or notes.size() > 0):
 		await get_tree().create_timer(0.5).timeout
@@ -942,8 +978,17 @@ func _on_item_chosen(index: int) -> void:
 		parts.append("+%d maná" % (CharacterStats.current_mp - mp_before))
 	# Las pociones de vida también curan el veneno y la quemadura
 	var dots: Array[String] = ["envenenado", "quemado"]
-	if item.hp > 0 and _remove_effects(player_effects, dots) > 0:
+	if item.restores_hp() and _remove_effects(player_effects, dots) > 0:
 		parts.append("se fue el veneno")
+	if item.cleanses and _remove_effects(player_effects, PLAYER_DEBUFFS) > 0:
+		parts.append("te limpiaste de males")
+	if item.dispels:
+		if _remove_effects(enemy_effects, ENEMY_BUFFS) > 0:
+			fx.play("debuff", _enemy_center())
+			parts.append("%s pierde sus mejoras" % _enemy_name())
+		else:
+			parts.append("%s no tenía mejoras" % _enemy_name())
+	_refresh_status_labels()
 	_log("Usaste %s%s" % [item.name, (" (%s)" % ", ".join(parts)) if not parts.is_empty() else ""])
 	AudioManager.play_sfx("potion")
 	_play_player("cast")
@@ -1153,6 +1198,8 @@ func _choose_enemy_move() -> Dictionary:
 			continue
 		if int(m.get("phase", 0)) == 2 and enemy_phase < 2:
 			continue
+		if enemy_turns < int(move_ready_at.get(_move_key(m), 0)):
+			continue
 		if not _move_is_useful(m):
 			continue
 		options.append(m)
@@ -1166,8 +1213,14 @@ func _choose_enemy_move() -> Dictionary:
 			return m
 	return options.back()
 
+func _move_key(move: Dictionary) -> String:
+	return str(move.get("id", move.get("name", "")))
+
 func _enemy_use_move(move: Dictionary) -> void:
 	var is_ulti := bool(move.get("ultimate", false))
+	if not is_ulti:
+		var wait := int(move.get("cooldown", MOVE_COOLDOWN)) if move.get("cooldown") != null else MOVE_COOLDOWN
+		move_ready_at[_move_key(move)] = enemy_turns + maxi(0, wait) + 1
 	if is_ulti:
 		pending_ultimate = false
 		last_ultimate_turn = enemy_turns

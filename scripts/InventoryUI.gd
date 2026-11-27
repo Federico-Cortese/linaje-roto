@@ -183,7 +183,12 @@ func _refresh_details() -> void:
 	var full_hp := CharacterStats.current_hp >= CharacterStats.get_max_hp()
 	var full_mp := CharacterStats.current_mp >= CharacterStats.get_max_mp()
 	btn_use.text = "Usar"
-	btn_use.disabled = (item.hp <= 0 or full_hp) and (item.mp <= 0 or full_mp)
+	if item.battle_only():
+		btn_use.text = "Solo en combate"
+		btn_use.disabled = true
+		btn_use.tooltip_text = "Se usa durante una pelea"
+		return
+	btn_use.disabled = (not item.restores_hp() or full_hp) and (not item.restores_mp() or full_mp)
 	btn_use.tooltip_text = "Ya estás al máximo" if btn_use.disabled else ""
 
 func _on_use_pressed() -> void:

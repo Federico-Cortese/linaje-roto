@@ -32,6 +32,11 @@ extends Resource
 @export var moves: Array = []
 ## Efectos que no le hacen nada (ej. ["veneno"]). Los jefes siempre son inmunes a aturdir.
 @export var immunities: Array = []
+## Tipos de daño que le pegan +50% (ej. ["fuego", "contundente"])
+@export var weaknesses: Array = []
+
+func is_weak_to(element: String) -> bool:
+	return element != "" and weaknesses.has(element)
 
 func is_immune(effect_type: String) -> bool:
 	if effect_type == "aturdir" and is_boss:
@@ -64,6 +69,8 @@ static func from_dict(data: Dictionary) -> EnemyData:
 	e.moves = raw_moves.filter(func(m): return m is Dictionary) if raw_moves is Array else []
 	var raw_imm = data.get("immunities", [])
 	e.immunities = raw_imm.map(func(x): return str(x)) if raw_imm is Array else []
+	var raw_weak = data.get("weaknesses", [])
+	e.weaknesses = raw_weak.map(func(x): return str(x)) if raw_weak is Array else []
 	# Sprite: el del backoffice (ruta res://) o el del juego por id (assets/art/battle/enemy_<id>.png).
 	# La hoja tiene 2 cuadros en fila.
 	var sprite_path := str(data.get("sprite", ""))

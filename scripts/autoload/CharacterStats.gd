@@ -586,6 +586,7 @@ const EFFECTS: Dictionary = {
 	"curar": {"name": "Curar", "target": "instant"},
 	"restaurar_mp": {"name": "Maná", "target": "instant"},
 	"purificar": {"name": "Purificar", "target": "instant"},
+	"disipar": {"name": "Disipar", "target": "instant"},
 	"robo_vida": {"name": "Robo de vida", "target": "hit"},
 	"robo_mana": {"name": "Robo de maná", "target": "hit"},
 	"perforante": {"name": "Perforante", "target": "hit"},
@@ -604,6 +605,39 @@ const CAP_PERCENT: Dictionary = {
 	"regeneracion": 10, "flujo_mana": 10, "espinas": 100, "contraataque": 150,
 }
 const EXECUTE_HP_RATIO: float = 0.35
+
+# --- Tipos de daño y debilidades ---
+# Cada habilidad puede tener un tipo (columna element). Si el enemigo es débil a ese tipo, recibe +50%.
+const ELEMENTS: Dictionary = {
+	"contundente": "Contundente", "cortante": "Cortante", "perforante": "Perforante",
+	"fuego": "Fuego", "hielo": "Hielo", "rayo": "Rayo", "sombra": "Sombra", "luz": "Luz",
+}
+const WEAKNESS_MULT: float = 1.5
+
+func skill_element(skill: Dictionary) -> String:
+	var e := str(skill.get("element", "")) if skill.get("element") != null else ""
+	return e if ELEMENTS.has(e) else ""
+
+func element_label(element: String) -> String:
+	return str(ELEMENTS.get(element, element.capitalize()))
+
+# Debilidades que ya descubriste pegándole a cada enemigo (se guardan en la partida)
+func known_weaknesses(enemy_id: String) -> Array:
+	var all = story_flags.get("debilidades", {})
+	return (all.get(enemy_id, []) as Array).duplicate() if all is Dictionary and all.get(enemy_id) is Array else []
+
+## Devuelve true si es la primera vez que la descubrís
+func discover_weakness(enemy_id: String, element: String) -> bool:
+	var all = story_flags.get("debilidades", {})
+	if not all is Dictionary:
+		all = {}
+	var list: Array = all.get(enemy_id, []) if all.get(enemy_id) is Array else []
+	if list.has(element):
+		return false
+	list.append(element)
+	all[enemy_id] = list
+	story_flags["debilidades"] = all
+	return true
 
 func get_skill_category(skill: Dictionary) -> String:
 	var c := str(skill.get("category", ""))
@@ -706,7 +740,8 @@ func describe_effect(skill: Dictionary, e: Dictionary) -> String:
 		"contraataque": return "Al esquivar contraatacás (%d%%)%s" % [a, tt]
 		"curar": return "Cura %d de vida" % int(get_max_hp() * a / 100.0)
 		"restaurar_mp": return "Recupera %d de maná" % int(get_max_mp() * a / 100.0)
-		"purificar": return "Quita veneno y males"
+		"purificar": return "Te limpia de todos tus males"
+		"disipar": return "Le saca todas sus mejoras al enemigo"
 		"robo_vida": return "Roba el %d%% del daño como vida" % a
 		"robo_mana": return "Roba el %d%% del daño como maná" % a
 		"perforante": return "Ignora el %d%% de la defensa" % a
@@ -721,6 +756,9 @@ func describe_effect(skill: Dictionary, e: Dictionary) -> String:
 func describe_skill_effect(skill: Dictionary) -> String:
 	var parts: Array[String] = []
 	var hits := maxi(1, int(skill.get("hits", 1)))
+	var element := skill_element(skill)
+	if element != "" and not is_support_skill(skill):
+		parts.append("Daño %s" % element_label(element).to_lower())
 	if hits > 1:
 		parts.append("%d golpes" % hits)
 	for e in get_skill_effects(skill):

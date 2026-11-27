@@ -4,6 +4,11 @@ extends Resource
 # Un ítem del catálogo (tabla items del backoffice).
 # equip_slot: none | weapon | shield | head | chest | legs | feet | accessory
 # En consumibles (equip_slot = none) hp/mp son lo que recuperan; en equipables, bonus al máximo.
+# Los consumibles además leen "passive_effect" del backoffice, separado por punto y coma:
+#   cura=30   recupera el 30% de la vida máxima (hp queda como mínimo)
+#   mana=30   recupera el 30% del maná máximo (mp queda como mínimo)
+#   purifica  te limpia de todos tus males (en combate)
+#   disipa    le saca todas sus mejoras al enemigo (en combate)
 
 const SLOT_LABELS: Dictionary = {
 	"weapon": "Arma",
@@ -33,13 +38,17 @@ const SCALING_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "agili
 @export var agilidad: int = 0
 @export var hp: int = 0
 @export var mp: int = 0
+@export var heal_pct: int = 0
+@export var mana_pct: int = 0
+@export var cleanses: bool = false
+@export var dispels: bool = false
 
 # Compatibilidad con el código viejo de pociones
 var heal_amount: int:
-	get: return hp if is_consumable() else 0
+	get: return heal_for(CharacterStats.get_max_hp()) if is_consumable() else 0
 	set(v): hp = v
 var mana_amount: int:
-	get: return mp if is_consumable() else 0
+	get: return mana_for(CharacterStats.get_max_mp()) if is_consumable() else 0
 	set(v): mp = v
 
 static var _icon_cache: Dictionary = {}
@@ -58,7 +67,41 @@ static func from_dict(d: Dictionary) -> ItemData:
 	for f in ["atk", "def", "fuerza", "mente", "agilidad", "hp", "mp"]:
 		item.set(f, int(d.get(f, 0)))
 	item.icon = _find_icon(item.id, item.equip_slot, _str_or_empty(d.get("image")))
+	if item.is_consumable():
+		item._parse_effects(_str_or_empty(d.get("passive_effect")))
 	return item
+
+func _parse_effects(text: String) -> void:
+	for raw in text.replace(",", ";").split(";", false):
+		var parts := raw.strip_edges().to_lower().split("=", true, 1)
+		var key := parts[0].strip_edges()
+		var value := int(parts[1]) if parts.size() == 2 else 0
+		match key:
+			"cura", "cura_pct":
+				heal_pct = clampi(value, 0, 100)
+			"mana", "mana_pct":
+				mana_pct = clampi(value, 0, 100)
+			"purifica", "purificar":
+				cleanses = true
+			"disipa", "disipar":
+				dispels = true
+
+## Cuánta vida recupera con esa vida máxima (el % o el fijo, lo que sea más)
+func heal_for(max_hp: int) -> int:
+	return maxi(hp, int(max_hp * heal_pct / 100.0)) if is_consumable() else 0
+
+func mana_for(max_mp: int) -> int:
+	return maxi(mp, int(max_mp * mana_pct / 100.0)) if is_consumable() else 0
+
+func restores_hp() -> bool:
+	return hp > 0 or heal_pct > 0
+
+func restores_mp() -> bool:
+	return mp > 0 or mana_pct > 0
+
+## Solo sirve en combate (limpiar males o sacarle mejoras al enemigo, sin curar nada)
+func battle_only() -> bool:
+	return is_consumable() and (cleanses or dispels) and not restores_hp() and not restores_mp()
 
 # Ícono: primero el del juego (assets/art/items/<id>.png), después el del backoffice,
 # y si no hay ninguno, uno genérico según el espacio de equipo.
@@ -122,8 +165,13 @@ func get_slot_label() -> String:
 func get_bonus_lines() -> Array[String]:
 	var lines: Array[String] = []
 	if is_consumable():
-		if hp > 0: lines.append("Recupera %d de vida" % hp)
-		if mp > 0: lines.append("Recupera %d de maná" % mp)
+		if heal_pct > 0: lines.append("Recupera %d%% de tu vida" % heal_pct + (" (mín. %d)" % hp if hp > 0 else ""))
+		elif hp > 0: lines.append("Recupera %d de vida" % hp)
+		if mana_pct > 0: lines.append("Recupera %d%% de tu maná" % mana_pct + (" (mín. %d)" % mp if mp > 0 else ""))
+		elif mp > 0: lines.append("Recupera %d de maná" % mp)
+		if restores_hp(): lines.append("Cura veneno y quemadura")
+		if cleanses: lines.append("Te limpia de todos tus males")
+		if dispels: lines.append("Le saca sus mejoras al enemigo")
 		return lines
 	if atk > 0: lines.append("Ataque +%d" % atk)
 	if def > 0: lines.append("Defensa +%d" % def)

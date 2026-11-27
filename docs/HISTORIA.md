@@ -117,6 +117,11 @@ Si llegás a Varek **sin haber cambiado nunca de clase** (seguís siendo Margina
 
 ## Equilibrio
 
+- **Pociones por porcentaje.** Chica 30%, mediana 50% y grande 75% de la vida (o del maná) máxima, así sirven en cualquier nivel. El Tónico purificador te limpia los males y el Polvo disipador le saca las mejoras al enemigo.
+- **Limpiar y disipar.** Cada rama tiene una habilidad para limpiarse (Voluntad de Hierro, Curación Menor, Velo de Sombras) y otra que le saca las mejoras al enemigo (Tajo Desarmante, Golpe Disipador, Corte Desgarrador).
+- **Debilidades.** Cada habilidad tiene un tipo de daño (contundente, cortante, perforante, fuego, hielo, rayo, sombra, luz). Pegarle a un enemigo en su debilidad hace +50%; las que descubrís quedan en su nombre y en el Bestiario.
+- **Movimientos con espera.** Después de usar un movimiento especial, el enemigo no lo puede repetir en sus 4 turnos siguientes (configurable por movimiento en el backoffice).
+
 - **Sin grindeo.** Recorriendo cada zona una vez (unos 7-12 combates) y haciendo sus misiones se llega al nivel justo para su jefe. Si te pasás de nivel, los enemigos dan menos XP (-25% por nivel); si estás por debajo, dan más (+25% por nivel).
 - **Curva de XP:** `40 * nivel^1.3` (40, 98, 167, 243...).
 - **Clases:** se mantienen en Nv 10 (1 fragmento), Nv 20 (2 fragmentos) y Nv 30 (3 fragmentos). Cambiar de clase hace más fácil el combate pero lleva al final normal.

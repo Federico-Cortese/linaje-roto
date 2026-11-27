@@ -128,7 +128,14 @@ func _refresh_details() -> void:
 	enemy_info.text = info
 	var desc := str(data.get("description", ""))
 	var trait_text: String = TRAIT_TEXT.get(str(data.get("trait", "none")), "")
-	enemy_desc.text = (desc + ("\nRasgo: " + trait_text if trait_text != "" else "")).strip_edges()
+	var weak_all: Array = data.get("weaknesses", []) if data.get("weaknesses") is Array else []
+	var weak_known: Array = CharacterStats.known_weaknesses(selected_id).filter(func(e): return weak_all.has(e))
+	var weak_text := ""
+	if not weak_all.is_empty():
+		weak_text = "\nDébil a: " + (", ".join(weak_known.map(func(e): return CharacterStats.element_label(e))) if not weak_known.is_empty() else "???")
+		if weak_known.size() < weak_all.size() and not weak_known.is_empty():
+			weak_text += " y algo más..."
+	enemy_desc.text = (desc + ("\nRasgo: " + trait_text if trait_text != "" else "") + weak_text).strip_edges()
 	enemy_stats.text = "Vida %d  ·  Ataque %d  ·  Defensa %d  ·  Evasión %d%%  ·  XP %d  ·  Oro %d" % [
 		int(data.get("max_hp", 0)), int(data.get("attack", 0)), int(data.get("defense", 0)),
 		int(data.get("evasion", 0)), int(data.get("xp_reward", 0)), int(data.get("gold_reward", 0))]

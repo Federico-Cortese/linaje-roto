@@ -162,7 +162,15 @@ func _resource_text() -> String:
 func _format_skill(skill: Dictionary) -> String:
 	var skill_id: String = skill["id"]
 	var cost := "%d PT" % int(skill.get("tp_cost", 0)) if skill_type == "tecnica" else "%d PM" % int(skill.get("mp_cost", 0))
-	return "%s  ·  %s  ·  Nv%d" % [skill.get("name", skill_id), cost, CharacterStats.get_skill_level(skill_id)]
+	var text := "%s  ·  %s  ·  Nv%d" % [skill.get("name", skill_id), cost, CharacterStats.get_skill_level(skill_id)]
+	var element := CharacterStats.skill_element(skill)
+	if element != "" and not CharacterStats.is_support_skill(skill):
+		text += "  ·  " + CharacterStats.element_label(element)
+		# Si ya descubriste que el enemigo de esta pelea es débil a ese tipo, se avisa
+		var enemy: EnemyData = EncounterManager.current_enemy
+		if enemy and enemy.is_weak_to(element) and CharacterStats.known_weaknesses(enemy.id).has(element):
+			text += " ★"
+	return text
 
 func _can_afford(skill: Dictionary) -> bool:
 	if skill_type == "tecnica":

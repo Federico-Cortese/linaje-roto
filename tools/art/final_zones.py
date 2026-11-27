@@ -622,8 +622,8 @@ ICONS = {
     "escudo_plata": lambda: it.shield("iron"),
     "tomo_archivista": lambda: _tome(),
     "estoque_selene": lambda: it.sword(blade="iron", guard="gold", length=13),
-    "pocion_suprema": lambda: it.potion("red", True),
-    "eter_grande": lambda: it.potion("blue", True),
+    "pocion_suprema": lambda: _flask("red"),
+    "eter_grande": lambda: _flask("blue"),
     "elixir_mayor": lambda: it.potion("gold", True),
     "pagina_astral": lambda: _page(),
     "placa_armadura": lambda: _plate(),
@@ -632,7 +632,29 @@ ICONS = {
     "collar_puas": lambda: _collar(),
     "frasco_alquimia": lambda: it.potion("green", False),
     "colmillo_quimera": lambda: _fang(),
+    "tonico_purificador": lambda: it.potion("green", False),
+    "polvo_disipador": lambda: _dust(),
 }
+
+def _flask(c):
+    """Poción grande: frasco ancho con aro dorado (la chica y la mediana usan items.potion)."""
+    img = canvas(16, 16)
+    rect(img, 6, 0, 4, 2, P["wood_l"]); rect(img, 6, 2, 4, 2, P["foam"])
+    hline(img, 5, 4, 6, P["gold"])
+    shade_ellipse(img, 8, 10, 6.6, 5.6, P[c], P[c + "_l"], P[c + "_d"])
+    hline(img, 3, 9, 10, P["gold_d"])
+    px(img, 5, 7, P["white"]); px(img, 6, 6, P["white"])
+    px(img, 10, 12, P["gold_l"]); px(img, 7, 13, P["gold_l"]); px(img, 11, 7, P["gold_l"])
+    return outline(img)
+
+def _dust():
+    """Polvo disipador: bolsita abierta con polvo brillante."""
+    img = canvas(16, 16)
+    shade_ellipse(img, 8, 11, 5, 3.6, P["cream"], P["white"], P["path_d"])
+    rect(img, 6, 6, 4, 3, P["cream"]); hline(img, 5, 8, 6, P["purple_d"])
+    for (x, y, c) in ((7, 3, "purple_l"), (10, 2, "white"), (5, 4, "purple"), (11, 5, "purple_l"), (8, 1, "white")):
+        px(img, x, y, P[c])
+    return outline(img)
 
 def _tome():
     img = canvas(16, 16)

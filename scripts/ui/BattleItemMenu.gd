@@ -37,7 +37,7 @@ func open() -> void:
 		var item: ItemData = slot["item"]
 		if not item.is_consumable():
 			continue
-		var useless := (item.hp <= 0 or full_hp) and (item.mp <= 0 or full_mp)
+		var useless := (not item.restores_hp() or full_hp) and (not item.restores_mp() or full_mp) and not item.cleanses and not item.dispels
 		var row := OPTION.instantiate()
 		list.add_child(row)
 		row.setup(i, item, int(slot["quantity"]), "  ·  ".join(item.get_bonus_lines()), "Ya estás al máximo" if useless else "")
