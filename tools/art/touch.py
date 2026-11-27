@@ -1,4 +1,4 @@
-"""Cruceta táctil: 4 botones de 24x24 (normal y apretado) y la base redonda."""
+"""Controles táctiles: joystick (aro y perilla) y la cruceta vieja (4 botones de 24x24 y la base)."""
 from lib import *
 
 S = 24
@@ -46,7 +46,33 @@ def _arrow(img, direction, pressed):
     img.alpha_composite(big, ((S - 11) // 2, (S - 11) // 2 + off))
     return img
 
+def joystick_base():
+    """Aro del joystick: 48x48 (en pantalla x3)."""
+    img = canvas(48, 48)
+    for y in range(48):
+        for x in range(48):
+            d = ((x + 0.5 - 24) ** 2 + (y + 0.5 - 24) ** 2) ** 0.5
+            if d <= 23.5:
+                img.putpixel((x, y), hexc("120e1c", 110) if d > 21.5 else hexc("2b2440", 70))
+            if 19.5 < d <= 21.5:
+                img.putpixel((x, y), hexc("4d4470", 150))
+    # marcas de las 8 direcciones
+    for (x, y) in ((24, 6), (24, 41), (6, 24), (41, 24)):
+        rect(img, x - 1, y - 1, 2, 2, hexc("7a6bb0", 160))
+    for (x, y) in ((11, 11), (36, 11), (11, 36), (36, 36)):
+        px(img, x, y, hexc("7a6bb0", 120))
+    return img
+
+def joystick_knob():
+    """Perilla: 22x22."""
+    img = canvas(22, 22)
+    shade_ellipse(img, 11, 11, 9.5, 9.5, hexc("4a3f73", 235), hexc("7a6bb0", 240), hexc("2b2440", 235))
+    ellipse(img, 8, 7, 2, 1.5, hexc("b8acdf", 220))
+    return outline(img, hexc("120e1c", 230))
+
 def build():
+    save(joystick_base(), "ui/joystick_base.png")
+    save(joystick_knob(), "ui/joystick_knob.png")
     for d in ("up", "down", "left", "right"):
         save(_arrow(_button(False), d, False), f"ui/dpad_{d}.png")
         save(_arrow(_button(True), d, True), f"ui/dpad_{d}_pressed.png")

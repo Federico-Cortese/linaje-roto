@@ -7,7 +7,7 @@ signal changed
 
 const PATH := "user://settings.cfg"
 
-## Cruceta y botones en pantalla. Por defecto prendidos (el juego es para Android).
+## Joystick y botones en pantalla. Por defecto prendidos (el juego es para Android).
 var touch_controls: bool = true
 
 func _ready() -> void:

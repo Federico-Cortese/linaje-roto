@@ -1,11 +1,10 @@
 extends Node
 
-# Agrega la cruceta táctil (abajo a la izquierda) y los botones Hablar / Misión
+# Agrega el joystick táctil (abajo a la izquierda) y los botones Hablar / Misión
 # (abajo a la derecha) al HUD del jugador.
 
 const UI := "res://assets/art/ui/"
 const PIXEL := 3.0          # cada píxel del botón se ve de 3x3
-const BTN := 24.0 * PIXEL   # 72 px por botón
 
 func _ready() -> void:
 	var path := "res://scenes/characters/player.tscn"
@@ -30,7 +29,7 @@ func _ready() -> void:
 	quest.unique_name_in_owner = true
 	_bottom_right(quest, Vector2(230, 72), Vector2(24, 28 + 72 + 14))
 
-	# --- cruceta, abajo a la izquierda ---
+	# --- joystick, abajo a la izquierda (scripts/ui/TouchJoystick.gd) ---
 	var touch := Control.new()
 	touch.name = "TouchControls"
 	touch.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -39,41 +38,24 @@ func _ready() -> void:
 	hud.move_child(touch, 0)
 	touch.owner = p
 	touch.unique_name_in_owner = true
-	var pad := Control.new()
-	pad.name = "DPad"
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.anchor_top = 1.0
-	pad.anchor_bottom = 1.0
-	var side := BTN * 3.0
-	pad.offset_left = 28.0
-	pad.offset_right = 28.0 + side
-	pad.offset_top = -28.0 - side
-	pad.offset_bottom = -28.0
-	touch.add_child(pad)
-	pad.owner = p
-	var base := TextureRect.new()
-	base.name = "Base"
-	base.texture = load(UI + "dpad_base.png")
-	base.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	base.stretch_mode = TextureRect.STRETCH_SCALE
-	base.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	base.position = Vector2(-12, -12)
-	base.size = Vector2(side + 24, side + 24)
-	pad.add_child(base)
-	base.owner = p
-	for spec in [["up", Vector2(1, 0)], ["left", Vector2(0, 1)], ["right", Vector2(2, 1)], ["down", Vector2(1, 2)]]:
-		var b := TouchScreenButton.new()
-		b.name = "Btn" + String(spec[0]).capitalize()
-		b.texture_normal = load(UI + "dpad_%s.png" % spec[0])
-		b.texture_pressed = load(UI + "dpad_%s_pressed.png" % spec[0])
-		b.action = "move_" + spec[0]
-		b.passby_press = true   # deslizando el dedo cambia de dirección sin levantarlo
-		b.scale = Vector2(PIXEL, PIXEL)
-		b.position = spec[1] * BTN
-		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pad.add_child(b)
-		b.owner = p
+	var joy := Control.new()
+	joy.name = "Joystick"
+	joy.set_anchors_preset(Control.PRESET_FULL_RECT)
+	joy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy.set_script(load("res://scripts/ui/TouchJoystick.gd"))
+	touch.add_child(joy)
+	joy.owner = p
+	for spec in [["Base", "joystick_base.png", 48.0], ["Knob", "joystick_knob.png", 22.0]]:
+		var t := TextureRect.new()
+		t.name = spec[0]
+		t.texture = load(UI + spec[1])
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_SCALE
+		t.size = Vector2(spec[2], spec[2]) * PIXEL
+		joy.add_child(t)
+		t.owner = p
 
 	var packed := PackedScene.new()
 	assert(packed.pack(p) == OK)
