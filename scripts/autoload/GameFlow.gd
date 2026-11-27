@@ -16,6 +16,8 @@ const MAPS: Dictionary = {
 	"barrios_niebla": {"scene": "res://scenes/maps/barrios_niebla.tscn", "name": "Barrios de la Niebla"},
 	"ciudadela_altalinaje": {"scene": "res://scenes/maps/ciudadela_altalinaje.tscn", "name": "Ciudadela Altalinaje"},
 	"santuario_caliz": {"scene": "res://scenes/maps/santuario_caliz.tscn", "name": "Santuario del Cáliz", "music": "archivo_astro"},
+	"veta_profunda": {"scene": "res://scenes/maps/veta_profunda.tscn", "name": "Veta Profunda", "music": "minas_hierroviejo"},
+	"cumbre_cuervo": {"scene": "res://scenes/maps/cumbre_cuervo.tscn", "name": "Cumbre del Cuervo", "music": "paso_del_cuervo"},
 }
 const START_MAP: String = "raiz_baja"
 const TITLE_SCENE: String = "res://scenes/ui/title_menu.tscn"
@@ -205,6 +207,22 @@ func moco_lines() -> Array:
 				lines = [["Moco", "¡Nilo! ¿Te acordás de Nilo, el de Raíz Baja? Resulta que era de la Niebla. Siempre supe que era raro. En el buen sentido."],
 					["Moco", "Los ladrones esquivan mucho, los perros muerden dos veces y los alquimistas envenenan. Comprá antídotos. O pociones. O valor."],
 					["Moco", "Selene está en la plaza del reloj, al norte. Dicen que antes era una de nosotros."]]
+		"veta_profunda":
+			if cs.has_defeated("coloso_ferrastral"):
+				lines = [["Moco", "Sin el Coloso, la veta brilla tranquila. Es lindo. Violeta. Como un moretón, pero lindo."],
+					["Moco", "Llevale el Ferrastral a Orvan, en Raíz Baja. Si no lo usás vos, lo uso yo de lámpara."]]
+			else:
+				lines = [["Moco", "Los murciélagos de acá son de cristal. Los gólems, de Ferrastral. Y los mineros... mejor no preguntes."],
+					["Moco", "Los gólems resisten los golpes: rayo o maza. Los mineros perdidos odian la luz."],
+					["Moco", "El Ferrastral lo cuida algo grande al fondo de la veta. Lo sé porque tiembla el piso. Y yo también."]]
+		"cumbre_cuervo":
+			if cs.has_defeated("la_centinela"):
+				lines = [["Moco", "Desde acá se ve todo Valdoria. Raíz Baja es ese puntito. No, ese no, ese es una vaca."],
+					["Moco", "La Centinela te espera arriba para darte lo prometido. Si ya lo tenés, a disfrutar la vista."]]
+			else:
+				lines = [["Moco", "Los lobos de acá son blancos para que no los veas. Muy considerado de su parte."],
+					["Moco", "Los espíritus de la ventisca son de hielo: fuego o luz. Los bandidos, como todos los bandidos: palo."],
+					["Moco", "La Centinela está en la cima. Dice que es una prueba. Yo digo que es una excusa para pegarte."]]
 		"santuario_caliz":
 			if caliz_pending:
 				lines = [["Moco", "El altar del fondo es el Cáliz. Entero, salvo el corazón. Nunca lo vi así. Nadie lo vio así en veinte años."],
@@ -251,6 +269,14 @@ const BOSS_AFTER_LINES: Dictionary = {
 		["Moco", "Ella dijo que Varek lleva el corazón del Cáliz en el pecho. Quiere juntar los fragmentos y beberlo otra vez."],
 		["Moco", "O sea: cada fragmento que juntás, se lo estás llevando a domicilio. Genial. Bueno, no hay otra."],
 		["Moco", "El quinto lo tiene la Capitana Selene, en los Barrios de la Niebla. La salida está al este del Archivo."],
+	],
+	"coloso_ferrastral": [
+		["Moco", "¡Se desarmó! Pedacito por pedacito. Como mi dignidad cada lunes."],
+		["Moco", "Y eso que brilla es Ferrastral. Llevémoselo a Orvan antes de que se nos ocurra venderlo."],
+	],
+	"la_centinela": [
+		["Moco", "¡Le ganaste a la Centinela! La señora que nadie vencía hace cuarenta años. Yo te alenté. En silencio. Muy en silencio."],
+		["Moco", "Hablale: ahora te debe algo. Bah, te lo prometió. Que es parecido."],
 	],
 	"capitana_selene": [
 		["Moco", "Selene se fue sin decir nada. Te dejó su estoque. Y una llave con el escudo de Varek."],

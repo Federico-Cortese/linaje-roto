@@ -32,6 +32,8 @@ func _ready() -> void:
 	_build_barrios()
 	_build_ciudadela()
 	_build_santuario()
+	_build_veta()
+	_build_cumbre()
 	print("GEN MAPS OK")
 	get_tree().quit()
 
@@ -42,7 +44,8 @@ func _init_map(w: int, h: int, is_forest: bool, map_id: String, seed_value: int)
 	forest = is_forest
 	swamp = map_id == "pantano_lodazal"
 	biome = {"pantano_lodazal": "swamp", "paso_del_cuervo": "alpine", "minas_hierroviejo": "mine", "archivo_astro": "archivo",
-		"barrios_niebla": "barrios", "ciudadela_altalinaje": "castillo", "santuario_caliz": "mine"}.get(map_id, "forest" if is_forest else "town")
+		"barrios_niebla": "barrios", "ciudadela_altalinaje": "castillo", "santuario_caliz": "mine",
+		"veta_profunda": "mine", "cumbre_cuervo": "alpine"}.get(map_id, "forest" if is_forest else "town")
 	rng.seed = seed_value
 	terr = []
 	tall = []
@@ -345,6 +348,12 @@ func _exit_h(cx: float, cy: float, w_cells: int, target_map: String, target_spaw
 	e.size = Vector2(w_cells * T, T)
 	return e
 
+# Salida que se abre al aceptar una misión (caminos ocultos)
+func _quest_exit_h(cx: float, cy: float, w_cells: int, target_map: String, target_spawn: String, quest: String, lock_lines: PackedStringArray, push: Vector2) -> Node:
+	var e := _exit_h(cx, cy, w_cells, target_map, target_spawn, "", lock_lines, push)
+	e.required_quest = quest
+	return e
+
 func _moco_trigger(cx: float, cy: float, w_cells: int, h_cells: int, id: String, lines: PackedStringArray) -> void:
 	var t: Area2D = load("res://scenes/world/moco_trigger.tscn").instantiate()
 	t.name = "MocoTrigger_" + id.to_pascal_case()
@@ -462,7 +471,8 @@ func _build_town() -> void:
 	_npc("Bautista", "npc_bautista_frames.tres", 24, 12, {"npc_name": "Bautista", "quest_giver": "bautista", "action": "rest", "rest_cost": 15,
 		"lines": PackedStringArray(["Bienvenido a La Raíz Tranquila, la única taberna de Raíz Baja.", "Si venís del bosque hecho puré, una noche acá te deja como nuevo."])})
 	_npc("Mirta", "npc_mirta_frames.tres", 14, 16, {"npc_name": "Doña Mirta", "quest_giver": "mirta", "action": "shop", "shop_id": "almacen_mirta", "interact_label": "Comprar"})
-	_npc("Orvan", "npc_orvan_frames.tres", 34, 14, {"npc_name": "Maese Orvan", "quest_giver": "orvan", "action": "shop", "shop_id": "forja_orvan", "interact_label": "Comprar"})
+	_npc("Orvan", "npc_orvan_frames.tres", 34, 14, {"npc_name": "Maese Orvan", "quest_giver": "orvan", "action": "shop", "shop_id": "forja_orvan", "interact_label": "Comprar",
+		"reward_set": "armadura_ferrastral", "reward_quest": "metal_del_cielo"})
 	_npc("Fen", "npc_fen_frames.tres", 35, 25, {"npc_name": "Fen", "quest_giver": "fen", "action": "shop", "shop_id": "torre_fen", "interact_label": "Comprar"})
 	_npc("Nilo", "npc_nilo_frames.tres", 13, 27, {"npc_name": "Nilo", "quest_giver": "nilo", "action": "shop", "shop_id": "callejon_nilo", "interact_label": "Comprar", "facing": "left"})
 	_npc("Guardia", "npc_guardia_frames.tres", 43, 19, {"npc_name": "Guardia", "quest_giver": "guardia", "action": "talk", "facing": "left", "lines": PackedStringArray([
@@ -743,6 +753,17 @@ func _build_paso() -> void:
 	_exit(45, 19, 3, "archivo_astro", "from_paso", "capataz_brunn", PackedStringArray([
 		"Moco|Ese camino va al este, hacia el Archivo del Astro.",
 		"Moco|Pero dejar a los mineros encadenados mientras nos vamos de paseo... no. Primero Brunn."]), Vector2(-24, 0))
+	# camino oculto: la escalera de la cumbre (se abre con la misión de la Centinela)
+	_prop("escalones_cumbre", 37, 6)
+	_npc("Centinela", "res://assets/art/objects/centinela_frames.tres", 34, 8, {"npc_name": "La Centinela", "action": "talk", "quest_giver": "centinela",
+		"hide_after_defeated": "la_centinela", "facing": "right", "sprite_offset": Vector2(0, -29), "collision_size": Vector2(20, 10),
+		"lines": PackedStringArray(["Cuarenta años cuidando esta escalera. Nadie sube sin mi permiso. Y casi nadie lo tiene.",
+			"Moco|¿Y qué hay arriba?",
+			"Arriba hay viento, lobos y una vieja que te va a dar la paliza de tu vida. O sea, yo."])})
+	_spawn("from_cumbre", 37, 9)
+	_quest_exit_h(37, 7, 2, "cumbre_cuervo", "from_paso", "prueba_centinela", PackedStringArray([
+		"Moco|Una escalera tallada en la roca. Sube y sube... hasta las nubes.",
+		"La Centinela|Alto ahí. Nadie sube a la cumbre sin mi permiso. Si querés subir, hablá conmigo primero."]), Vector2(0, 24))
 	_save_map("res://scenes/maps/paso_del_cuervo.tscn")
 
 # ---------------- Minas de Hierroviejo ----------------
@@ -823,6 +844,12 @@ func _build_mines() -> void:
 	_spawn("start", 25, 33)
 	_spawn("from_paso", 25, 33)
 	_exit_h(25, 35, 3, "paso_del_cuervo", "from_mina")
+	# camino oculto: la grieta de la Veta Profunda (se abre con la misión de Orvan)
+	_prop("grieta_veta", 44, 3, Vector2(30, 8), 4.0)
+	_spawn("from_veta", 44, 6)
+	_quest_exit_h(44, 4, 2, "veta_profunda", "from_minas", "metal_del_cielo", PackedStringArray([
+		"Moco|Una grieta. Sale un brillo violeta de adentro. Y un ruido. Como algo grande que ronca.",
+		"Moco|Ese brillo parece metal. Orvan, el herrero de Raíz Baja, sabe de metales raros. Capaz que vale la pena preguntarle."]), Vector2(0, 24))
 	_save_map("res://scenes/maps/minas_hierroviejo.tscn")
 
 func _void_bridge(x0: int, x1: int, y: int) -> void:
@@ -1124,3 +1151,119 @@ func _build_santuario() -> void:
 	_spawn("start", 11, 15)
 	_exit_h(11, 17, 3, "raiz_baja", "from_santuario")
 	_save_map("res://scenes/maps/santuario_caliz.tscn")
+
+# ---------------- Veta Profunda (zona oculta, desde la grieta de las Minas) ----------------
+func _build_veta() -> void:
+	_init_map(36, 26, false, "veta_profunda", 1010)
+	_vline(4, 13, 25)
+	_hline(4, 20, 13)
+	_vline(20, 6, 13)
+	_hline(20, 26, 7)
+	_ellipse(29.0, 7.5, 5.5, 3.6, "p")   # sala del Coloso
+	_ellipse(12.0, 19.5, 4.0, 2.4, "w")  # pozos sin fondo
+	_ellipse(28.0, 19.0, 3.5, 3.0, "w")
+	var patches := [[7, 15, 16, 17], [7, 3, 16, 10], [22, 13, 33, 16], [8, 22, 18, 24]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "veta_profunda")
+	_dark(Color(0.72, 0.66, 0.86))
+
+	for y in range(2, 13):
+		for x in range(23, 35):
+			used[y][x] = true
+	var boss := _npc("Coloso", "res://assets/art/objects/coloso_frames.tres", 30, 6, {
+		"npc_name": "Coloso de Ferrastral", "action": "battle", "enemy_id": "coloso_ferrastral", "interact_label": "Enfrentar", "facing": "left",
+		"lines": PackedStringArray([
+			"...",
+			"Moco|No habla. Brilla. Y tiene el tamaño de la taberna de Bautista.",
+			"Moco|Dicen que lo armó la montaña misma para cuidar el Ferrastral. Rayo o maza: los golpes de filo le rebotan.",
+			"El Coloso se despierta. Las vetas del piso se encienden una por una."])})
+	boss.sprite_offset = Vector2(0, -30)
+	boss.collision_size = Vector2(30, 10)
+	for p in [Vector2(6, 9), Vector2(17, 21), Vector2(25, 11), Vector2(33, 4), Vector2(2, 18), Vector2(24, 23), Vector2(14, 4)]:
+		if _free(int(p.x), int(p.y), 2, 1):
+			_prop("crystal", p.x, p.y, Vector2(14, 6))
+	for p in [Vector2(5, 22), Vector2(19, 12), Vector2(21, 8)]:
+		_prop("lantern", p.x, p.y)
+	_prop("ore_rock", 10, 12, Vector2(16, 6))
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		if x < 2 or x > 6:
+			_tree(x, H - 1)
+	for y in range(3, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+	_scatter_trees(4)
+	_scatter("stalagmite", 4, Vector2(10, 6))
+
+	_moco_trigger(4, 22, 3, 2, "veta_entrada", PackedStringArray([
+		"Moco|La Veta Profunda. Acá abajo nadie picó nunca: los mineros dicen que la montaña no quiere.",
+		"Moco|Todo brilla violeta. Es Ferrastral. Orvan va a llorar de la emoción. Yo lloro de miedo, pero también cuenta.",
+		"Moco|Ojo: los bichos de acá son más fuertes que los de arriba. Si te cuesta, volvé cuando seas más fuerte."]))
+	_moco_trigger(21, 9, 2, 3, "coloso_cerca", PackedStringArray([
+		"Moco|¿Sentís el piso? Late. Algo enorme duerme ahí adelante.",
+		"Moco|Llevá pociones. Y si tenés algo de rayo, ahora es el momento."]))
+	_spawn("start", 4, 23)
+	_spawn("from_minas", 4, 23)
+	_exit_h(4, 25, 3, "minas_hierroviejo", "from_veta")
+	_save_map("res://scenes/maps/veta_profunda.tscn")
+
+# ---------------- Cumbre del Cuervo (zona oculta, por la escalera del Paso) ----------------
+func _build_cumbre() -> void:
+	_init_map(30, 34, false, "cumbre_cuervo", 1111)
+	_vline(15, 26, 33)
+	_hline(6, 15, 26)
+	_vline(6, 18, 26)
+	_hline(6, 24, 18)
+	_vline(24, 10, 18)
+	_hline(12, 24, 10)
+	_ellipse(15.0, 5.5, 6.5, 3.2, "p")   # la cima
+	_vline(12, 6, 10)
+	_ellipse(24.0, 28.5, 3.2, 2.2, "w")   # laguna helada
+	var patches := [[8, 20, 22, 24], [17, 27, 27, 31], [2, 12, 10, 16], [16, 12, 22, 16], [2, 27, 11, 31]]
+	for r in patches:
+		_tall_rect(r[0], r[1], r[2], r[3])
+	_build_layers()
+	for r in patches:
+		_danger(r[0], r[1], r[2], r[3], "cumbre_cuervo")
+
+	for y in range(1, 9):
+		for x in range(8, 23):
+			used[y][x] = true
+	var boss := _npc("CentinelaJefa", "res://assets/art/objects/centinela_frames.tres", 15, 4, {
+		"npc_name": "La Centinela", "action": "battle", "enemy_id": "la_centinela", "interact_label": "Enfrentar",
+		"lines": PackedStringArray([
+			"Llegaste. Con el viento que hace, eso ya dice algo de vos.",
+			"Yo cuidé esta montaña cuando Varek todavía era un chico con apellido. Vi pasar a cien que se creían héroes.",
+			"Ninguno me ganó. Por eso sigo acá. Esperando a alguien que valga la pena.",
+			"Moco|¿Y si gana, qué le das?",
+			"Lo que necesite para lo que viene. Pero primero... mostrame cómo peleás."])})
+	boss.sprite_offset = Vector2(0, -29)
+	boss.collision_size = Vector2(20, 10)
+	_npc("CentinelaCumbre", "res://assets/art/objects/centinela_frames.tres", 12, 5, {
+		"npc_name": "La Centinela", "action": "talk", "quest_giver": "centinela", "show_after_defeated": "la_centinela",
+		"reward_set": "sello_centinela", "reward_quest": "prueba_centinela", "facing": "right",
+		"sprite_offset": Vector2(0, -29), "collision_size": Vector2(20, 10),
+		"lines": PackedStringArray(["Buena pelea. Hacía años que no me dolían los brazos así.",
+			"Desde acá arriba se ve hasta la Ciudadela. Andá a terminar lo que empezaste."])})
+	for p in [Vector2(4, 8), Vector2(27, 8), Vector2(3, 21), Vector2(27, 22), Vector2(20, 31), Vector2(9, 31)]:
+		_prop("boulder", p.x, p.y, Vector2(22, 8))
+	for x in range(0, W, 2):
+		_tree(x, 1)
+		if x < 13 or x > 17:
+			_tree(x, H - 1)
+	for y in range(3, H - 1, 2):
+		_tree(0, y)
+		_tree(W - 1, y)
+	_scatter_trees(10)
+
+	_moco_trigger(15, 30, 3, 2, "cumbre_entrada", PackedStringArray([
+		"Moco|La Cumbre del Cuervo. Hace tanto frío que me volví paleta. De limón.",
+		"Moco|El camino sube en zigzag hasta la cima. Ahí espera la Centinela.",
+		"Moco|Lobos blancos, espíritus de hielo y bandidos que se perdieron. Lo normal en una montaña linda."]))
+	_spawn("start", 15, 31)
+	_spawn("from_paso", 15, 31)
+	_exit_h(15, 33, 3, "paso_del_cuervo", "from_cumbre")
+	_save_map("res://scenes/maps/cumbre_cuervo.tscn")

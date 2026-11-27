@@ -592,6 +592,8 @@ interact_label = "Comprar"
 quest_giver = "orvan"
 lines_if_marginado = PackedStringArray()
 frames = ExtResource("18_r4meu")
+reward_set = "armadura_ferrastral"
+reward_quest = "metal_del_cielo"
 
 [node name="Fen" type="StaticBody2D" parent="Objects" unique_id=1376823066 instance=ExtResource("14_3urne")]
 position = Vector2(568, 416)

@@ -22,6 +22,11 @@ extends StaticBody2D
 @export var quest_giver: String = ""
 ## Si tiene un jefe, este personaje aparece recién después de vencerlo (ej. un prisionero liberado)
 @export var show_after_defeated: String = ""
+## ...o desaparece después de vencerlo (ej. la Centinela del Paso, que después espera en la cumbre)
+@export var hide_after_defeated: String = ""
+## Recompensa única para elegir (UniqueRewards) cuando la misión `reward_quest` está completada
+@export var reward_set: String = ""
+@export var reward_quest: String = ""
 ## Si no está vacío y nunca cambiaste de clase (seguís siendo Marginado), dice esto en vez de `lines`
 @export_multiline var lines_if_marginado: PackedStringArray = []
 ## Apariencia (si queda vacía usa la de la escena)
@@ -49,6 +54,9 @@ func _ready() -> void:
 	if show_after_defeated != "" and not CharacterStats.has_defeated(show_after_defeated):
 		queue_free()
 		return
+	if hide_after_defeated != "" and CharacterStats.has_defeated(hide_after_defeated):
+		queue_free()
+		return
 	_face(facing)
 	quest_mark.position = Vector2(0, sprite_offset.y * 2 - 10)
 	QuestManager.quests_changed.connect(_refresh_mark)
@@ -61,10 +69,10 @@ func _ready() -> void:
 
 # ! amarillo: tiene una misión para vos · ? amarillo: ya la cumpliste · ? gris: la estás haciendo
 func _refresh_mark() -> void:
-	if quest_giver == "":
-		quest_mark.visible = false
-		return
-	var mark := QuestManager.marker_for(quest_giver)
+	var mark := QuestManager.marker_for(quest_giver) if quest_giver != "" else ""
+	# Una recompensa única esperando (ej. Orvan con el Ferrastral) se marca como misión para reclamar
+	if reward_set != "" and QuestManager.get_status(reward_quest) == "done" and UniqueRewards.is_pending(reward_set):
+		mark = "ready"
 	quest_mark.visible = mark != ""
 	quest_mark.frame = {"available": 0, "ready": 1, "active": 2}.get(mark, 0)
 
@@ -95,6 +103,10 @@ func _handle_quests() -> bool:
 			var rewards := QuestManager.claim(id)
 			if rewards != "":
 				await Dialog.say("", "Misión completada: %s\nRecompensa: %s" % [q.get("name", id), rewards])
+			elif QuestManager.get_status(id) == "done":
+				await Dialog.say("", "Misión completada: %s" % q.get("name", id))
+			if id == reward_quest and reward_set != "":
+				await UniqueRewards.offer(reward_set)
 			return true
 	for id in ids:
 		if QuestManager.get_status(id) == "available":
@@ -131,6 +143,12 @@ func interact(player: Node2D) -> void:
 		return
 	_busy = true
 	_look_at(player)
+	# Recompensa única pendiente (ej. Orvan con el Ferrastral): primero eso
+	if reward_set != "" and QuestManager.get_status(reward_quest) == "done" and UniqueRewards.is_pending(reward_set):
+		await UniqueRewards.offer(reward_set)
+		_face(facing)
+		_busy = false
+		return
 	match action:
 		"shop":
 			var shop: Dictionary = DataManager.get_shop(shop_id)

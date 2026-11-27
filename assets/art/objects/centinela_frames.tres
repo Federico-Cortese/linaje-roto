@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/objects/centinela_map.png" id="1_d2pe7"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pml2r"]
+atlas = ExtResource("1_d2pe7")
+region = Rect2(0, 0, 50, 58)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cr03d"]
+atlas = ExtResource("1_d2pe7")
+region = Rect2(50, 0, 50, 58)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pml2r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cr03d")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]

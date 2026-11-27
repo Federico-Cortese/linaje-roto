@@ -1,0 +1,25 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/objects/coloso_map.png" id="1_2qhhi"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_xkrbs"]
+atlas = ExtResource("1_2qhhi")
+region = Rect2(0, 0, 52, 60)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cogck"]
+atlas = ExtResource("1_2qhhi")
+region = Rect2(52, 0, 52, 60)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_xkrbs")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cogck")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 2.0
+}]

@@ -1,5 +1,7 @@
 [gd_scene format=4]
 
+[ext_resource type="Texture2D" path="res://assets/art/objects/escalones_cumbre.png" id="zo2__cqt3v"]
+[ext_resource type="SpriteFrames" path="res://assets/art/objects/centinela_frames.tres" id="zo3__nx6ne"]
 [ext_resource type="Script" path="res://scripts/world/MapBase.gd" id="1_oous1"]
 [ext_resource type="TileSet" path="res://assets/art/tiles/terrain_tileset.tres" id="2_dika0"]
 [ext_resource type="PackedScene" path="res://scenes/characters/player.tscn" id="3_ig3t7"]
@@ -1835,3 +1837,38 @@ target_spawn = "from_paso"
 required_defeated = "capataz_brunn"
 locked_lines = PackedStringArray("Moco|Ese camino va al este, hacia el Archivo del Astro.", "Moco|Pero dejar a los mineros encadenados mientras nos vamos de paseo... no. Primero Brunn.")
 push = Vector2(-24, 0)
+
+[node name="EscalonesCumbre_114" type="Node2D" parent="Objects" unique_id=229452903]
+position = Vector2(600, 112)
+
+[node name="Sprite" type="Sprite2D" parent="Objects/EscalonesCumbre_114" unique_id=2015251870]
+texture = ExtResource("zo2__cqt3v")
+centered = false
+offset = Vector2(-16, -56)
+
+[node name="Centinela" type="StaticBody2D" parent="Objects" unique_id=50943694 instance=ExtResource("19_mokgh")]
+position = Vector2(552, 144)
+script = ExtResource("20_cx4sv")
+npc_name = "La Centinela"
+lines = PackedStringArray("Cuarenta años cuidando esta escalera. Nadie sube sin mi permiso. Y casi nadie lo tiene.", "Moco|¿Y qué hay arriba?", "Arriba hay viento, lobos y una vieja que te va a dar la paliza de tu vida. O sea, yo.")
+locked_lines = PackedStringArray()
+facing = "right"
+quest_giver = "centinela"
+hide_after_defeated = "la_centinela"
+lines_if_marginado = PackedStringArray()
+frames = ExtResource("zo3__nx6ne")
+sprite_offset = Vector2(0, -29)
+collision_size = Vector2(20, 10)
+
+[node name="from_cumbre" type="Marker2D" parent="Spawns" unique_id=637536752]
+position = Vector2(600, 158)
+
+[node name="ExitToCumbreCuervo" type="Area2D" parent="." unique_id=820064642 instance=ExtResource("33_joblm")]
+position = Vector2(600, 120)
+script = ExtResource("34_5e6es")
+target_map = "cumbre_cuervo"
+target_spawn = "from_paso"
+size = Vector2(32, 16)
+locked_lines = PackedStringArray("Moco|Una escalera tallada en la roca. Sube y sube... hasta las nubes.", "La Centinela|Alto ahí. Nadie sube a la cumbre sin mi permiso. Si querés subir, hablá conmigo primero.")
+push = Vector2(0, 24)
+required_quest = "prueba_centinela"

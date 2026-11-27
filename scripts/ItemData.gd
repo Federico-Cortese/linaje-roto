@@ -42,6 +42,15 @@ const SCALING_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "agili
 @export var mana_pct: int = 0
 @export var cleanses: bool = false
 @export var dispels: bool = false
+## Pasivas de equipo (accesorios únicos, etc.), de passive_effect: "robo_vida=10; guardia=15"
+@export var passives: Dictionary = {}
+
+const PASSIVE_TEXT: Dictionary = {
+	"robo_vida": "Robás el %d%% del daño como vida", "guardia": "-%d%% de daño recibido",
+	"fuerza": "+%d%% de daño físico", "poder_arcano": "+%d%% de daño mágico",
+	"flujo_mana": "Recuperás %d%% de maná por turno", "regeneracion": "Recuperás %d%% de vida por turno",
+	"critico": "+%d de crítico", "dano_critico": "Los críticos pegan +%d%%", "evasion": "+%d de evasión",
+}
 
 # Compatibilidad con el código viejo de pociones
 var heal_amount: int:
@@ -69,7 +78,16 @@ static func from_dict(d: Dictionary) -> ItemData:
 	item.icon = _find_icon(item.id, item.equip_slot, _str_or_empty(d.get("image")))
 	if item.is_consumable():
 		item._parse_effects(_str_or_empty(d.get("passive_effect")))
+	elif item.is_equippable():
+		item._parse_passives(_str_or_empty(d.get("passive_effect")))
 	return item
+
+func _parse_passives(text: String) -> void:
+	for raw in text.replace(",", ";").split(";", false):
+		var parts := raw.strip_edges().to_lower().split("=", true, 1)
+		var key := parts[0].strip_edges()
+		if PASSIVE_TEXT.has(key) and parts.size() == 2:
+			passives[key] = int(passives.get(key, 0)) + clampi(int(parts[1]), 0, 200)
 
 func _parse_effects(text: String) -> void:
 	for raw in text.replace(",", ";").split(";", false):
@@ -151,9 +169,10 @@ func is_material() -> bool:
 func is_equippable() -> bool:
 	return not is_consumable() and not is_material()
 
-# Armas del Cáliz: únicas (una por partida), no se venden
+# Únicos (una vez por partida), no se venden: armas del Cáliz, armadura de Ferrastral, sellos de la Centinela
 func is_unique() -> bool:
-	return id.begins_with("caliz_")
+	return id.begins_with("caliz_") or id.ends_with("_ferrastral_caballero") or id.ends_with("_ferrastral_mago") \
+		or id.ends_with("_ferrastral_asesino") or id.begins_with("sello_centinela_")
 
 func is_weapon() -> bool:
 	return equip_slot == "weapon"
@@ -182,6 +201,8 @@ func get_bonus_lines() -> Array[String]:
 	if mp > 0: lines.append("Maná máx. +%d" % mp)
 	if is_weapon() and scaling_stat != "":
 		lines.append("Escala con %s" % SCALING_LABELS.get(scaling_stat, scaling_stat))
+	for key in passives:
+		lines.append("Pasiva: " + PASSIVE_TEXT[key] % int(passives[key]))
 	return lines
 
 func get_summary() -> String:

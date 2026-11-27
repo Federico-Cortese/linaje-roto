@@ -15,6 +15,8 @@ func _ready() -> void:
 	_strip_frames("objects/archivista_map.png", "objects/archivista_frames.tres", 2, 2.0)
 	_strip_frames("objects/selene_map.png", "objects/selene_frames.tres", 2, 2.0)
 	_strip_frames("objects/varek_map.png", "objects/varek_frames.tres", 2, 2.0)
+	_strip_frames("objects/coloso_map.png", "objects/coloso_frames.tres", 2, 2.0)
+	_strip_frames("objects/centinela_map.png", "objects/centinela_frames.tres", 2, 2.0)
 	_strip_frames("fx/hero_aura.png", "fx/hero_aura_frames.tres", 2, 4.0)
 	_fx_frames()
 	_battle_frames()

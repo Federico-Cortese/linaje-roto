@@ -56,6 +56,8 @@ const ZONE_BACKGROUNDS: Dictionary = {
 	"archivo_astro": "res://assets/art/battle/bg_archivo.png",
 	"barrios_niebla": "res://assets/art/battle/bg_barrios.png",
 	"ciudadela_altalinaje": "res://assets/art/battle/bg_ciudadela.png",
+	"veta_profunda": "res://assets/art/battle/bg_veta.png",
+	"cumbre_cuervo": "res://assets/art/battle/bg_cumbre.png",
 }
 # Efecto visual de cada estado
 const STATUS_FX: Dictionary = {
@@ -478,11 +480,15 @@ func _family_multiplier() -> float:
 	return 1.0 + CharacterStats.get_family_damage_bonus(current_enemy.family) / 100.0
 
 func _player_crit() -> float:
-	return CharacterStats.get_crit_chance() + _capped_total(player_effects, "critico")
+	return CharacterStats.get_crit_chance() + _capped_total(player_effects, "critico") + CharacterStats.get_equipment_passive("critico")
+
+# Cuánto multiplica un crítico tuyo (1.5 + pasivas de equipo)
+func _player_crit_mult() -> float:
+	return 1.5 + CharacterStats.get_equipment_passive("dano_critico") / 100.0
 
 func _player_evasion() -> float:
 	# Cegado: el enemigo falla más. Lento: esquivás menos.
-	var ev := CharacterStats.get_evasion() + _capped_total(player_effects, "evasion") + _capped_total(enemy_effects, "cegado")
+	var ev := CharacterStats.get_evasion() + _capped_total(player_effects, "evasion") + _capped_total(enemy_effects, "cegado") + CharacterStats.get_equipment_passive("evasion")
 	return clampf(ev - _capped_total(player_effects, "lento"), 0.0, 80.0)
 
 func _get_enemy_defense() -> int:
@@ -502,7 +508,7 @@ func _get_enemy_evasion() -> float:
 # Multiplicador del daño que hacés (fuerza/poder arcano según el tipo, furia, marcado, bestiario)
 func _damage_multiplier(is_magic: bool) -> float:
 	var buff := "poder_arcano" if is_magic else "fuerza"
-	var pct := _capped_total(player_effects, buff)
+	var pct := _capped_total(player_effects, buff) + CharacterStats.get_equipment_passive(buff)
 	pct += _capped_total(player_effects, "furia")
 	pct += _capped_total(enemy_effects, "marcado")
 	# Maldito y Ataque reducido (de los enemigos) bajan tu daño, juntos hasta un 60%
@@ -511,7 +517,7 @@ func _damage_multiplier(is_magic: bool) -> float:
 
 # Multiplicador del daño que recibís (guardia lo baja, furia lo sube)
 func _taken_multiplier() -> float:
-	var guard := _capped_total(player_effects, "guardia")
+	var guard := mini(80, _capped_total(player_effects, "guardia") + CharacterStats.get_equipment_passive("guardia"))
 	var rage := _capped_total(player_effects, "furia") / 2.0
 	var broken := _capped_total(player_effects, "def_reducida")
 	return maxf(0.1, (1.0 - guard / 100.0) * (1.0 + rage / 100.0) * (1.0 + broken / 100.0))
@@ -519,12 +525,12 @@ func _taken_multiplier() -> float:
 func _enemy_trait() -> String:
 	return current_enemy.trait_type if current_enemy else "none"
 
-func _process_attack(raw_damage: int, target_evasion: float, target_defense: int, attacker_crit: float, sure_hit := false, sure_crit := false) -> Dictionary:
+func _process_attack(raw_damage: int, target_evasion: float, target_defense: int, attacker_crit: float, sure_hit := false, sure_crit := false, crit_mult := 1.5) -> Dictionary:
 	if not sure_hit and randf_range(0.0, 100.0) <= target_evasion:
 		return {"damage": 0, "dodged": true, "crit": false}
 
 	var is_crit := sure_crit or randf_range(0.0, 100.0) <= attacker_crit
-	var final_damage := float(raw_damage) * (1.5 if is_crit else 1.0)
+	var final_damage := float(raw_damage) * (crit_mult if is_crit else 1.0)
 	# La defensa reduce en porcentaje: 60 de defensa = la mitad del daño
 	var net_damage: int = max(1, int(round(final_damage * DEFENSE_SCALE / (DEFENSE_SCALE + maxi(0, target_defense)))))
 
@@ -657,7 +663,7 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 			defense = int(defense * 0.5) # la magia ignora la mitad de la defensa
 		if mods.has("perforante"):
 			defense = int(defense * (1.0 - mini(100, mods["perforante"]) / 100.0))
-		var result := _process_attack(int(raw), _get_enemy_evasion(), defense, _player_crit(), mods.has("certero"), mods.has("critico_seguro"))
+		var result := _process_attack(int(raw), _get_enemy_evasion(), defense, _player_crit(), mods.has("certero"), mods.has("critico_seguro"), _player_crit_mult())
 		if i > 0:
 			await get_tree().create_timer(0.16).timeout
 		if result.dodged:
@@ -685,6 +691,9 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 		if mods.has("robo_vida"):
 			CharacterStats.heal(int(result.damage * mods["robo_vida"] / 100.0))
 			fx.play("heal", _player_center())
+		var steal_passive := CharacterStats.get_equipment_passive("robo_vida")
+		if steal_passive > 0:
+			CharacterStats.heal(maxi(1, int(result.damage * steal_passive / 100.0)))
 		if mods.has("robo_mana"):
 			_restore_mp(int(result.damage * mods["robo_mana"] / 100.0))
 		if enemy_current_hp <= 0:
@@ -802,10 +811,10 @@ func _fallback_basic_attack() -> void:
 
 # Al comienzo de tu turno: regeneración, flujo de maná, veneno del enemigo y duración de tus mejoras
 func _tick_player_effects() -> void:
-	var regen := _capped_total(player_effects, "regeneracion")
+	var regen := _capped_total(player_effects, "regeneracion") + CharacterStats.get_equipment_passive("regeneracion")
 	if regen > 0:
 		CharacterStats.heal(maxi(1, int(CharacterStats.get_max_hp() * regen / 100.0)))
-	var flow := _capped_total(player_effects, "flujo_mana")
+	var flow := _capped_total(player_effects, "flujo_mana") + CharacterStats.get_equipment_passive("flujo_mana")
 	if flow > 0:
 		_restore_mp(maxi(1, int(CharacterStats.get_max_mp() * flow / 100.0)))
 	for dot in [["envenenado", "El veneno", "poison", Color(0.6, 1, 0.4)], ["quemado", "La quemadura", "burst_fire", Color(1, 0.6, 0.3)]]:

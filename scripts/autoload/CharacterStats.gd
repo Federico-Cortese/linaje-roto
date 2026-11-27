@@ -401,6 +401,15 @@ func get_active_passives() -> Array[Dictionary]:
 			result.append(data)
 	return result
 
+## Pasivas del equipo puesto (accesorios únicos...): suma de ese efecto en todas las piezas
+func get_equipment_passive(key: String) -> int:
+	var total := 0
+	for s in EQUIP_SLOTS:
+		var item := get_equipped_item(s)
+		if item:
+			total += int(item.passives.get(key, 0))
+	return total
+
 func get_passive_bonus(stat: String) -> float:
 	var total := 0.0
 	for data in get_active_passives():

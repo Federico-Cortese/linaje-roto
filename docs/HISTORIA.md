@@ -55,6 +55,11 @@ Raíz Baja → Bosque Susurrante → Pantano Lodazal. Ilse, que no duerme desde 
 - Elegir un arma no cambia la clase: un Marginado sigue camino al final verdadero.
 - Los fragmentos **nunca se gastan**: sirven para evolucionar, abrir el Santuario y que Varek acepte pelear.
 
+### Zonas ocultas (opcionales)
+- **Cumbre del Cuervo** (Nv ~20). En el Paso del Cuervo, al lado de una escalera tallada en el acantilado, espera **la Centinela**: una guerrera vieja que cuida la cumbre hace cuarenta años. Su misión *La prueba de la Centinela* (desde Nv 18) abre la escalera. Arriba: lobos de las nieves, espíritus de la ventisca y bandidos. En la cima la enfrentás (jefa, débil al rayo). Si le ganás, elegís **uno de tres Sellos de la Centinela** (guerrero: robo de vida y guardia · mago: maná por turno y daño mágico · asesino: crítico y críticos más fuertes).
+- **Veta Profunda** (Nv ~26, antes de Varek). Maese Orvan (Raíz Baja) ofrece *El metal del cielo* desde Nv 24: al fondo de las Minas de Hierroviejo hay una grieta que brilla violeta, donde duerme el **Ferrastral**. Adentro: murciélagos de cristal, gólems de ferrastral y mineros perdidos. Al fondo, el **Coloso de Ferrastral** (débil al rayo y a lo contundente) suelta el metal. Orvan forja la **armadura de Ferrastral**: casco, pechera, pantalones y botas, y de cada pieza elegís la versión de caballero, mago o asesino.
+- Las tres recompensas son únicas (no se venden) y no cambian la clase: un Marginado puede usarlas sin perder el final verdadero.
+
 ### Acto III
 - **Ciudadela Altalinaje** (al norte de los Barrios). Varek espera en el salón del trono, al lado del altar roto del Cáliz. No pelea si no llevás los cinco fragmentos.
   - Si seguís siendo Marginado, Varek se sorprende: "Ni siquiera elegiste una línea". Moco: "Roto no es lo mismo que vacío".
