@@ -2,6 +2,8 @@
 
 Este archivo es la referencia de la historia, las zonas y el equilibrio. Si algo cambia, se actualiza acá.
 
+> Los nombres de los equipos definitivos ("de los mil...", "de los cien...", "de las dos mil...") son en honor a un amigo que probó el juego desde el principio.
+
 ## El mundo
 
 - **Valdoria.** Durante siglos el **Cáliz del Linaje** bendijo a cada casa noble con una de tres líneas:
@@ -51,13 +53,13 @@ Raíz Baja → Bosque Susurrante → Pantano Lodazal. Ilse, que no duerme desde 
 ### Camino oculto: el Santuario del Cáliz
 - Al lado del pozo de la plaza de Raíz Baja hay una **losa con un cáliz tallado y cinco huecos**. Se ve desde el principio; cada fragmento que juntás enciende un hueco.
 - Con los cinco se corre y baja al **Santuario del Cáliz**, un mapa chico debajo del pozo (sin enemigos). Moco lo insinúa al vencer a Selene y si le hablás en Raíz Baja o en los Barrios.
-- En el altar está el Cáliz entero salvo el corazón. Ofrece tres armas únicas y te quedás con **una sola, una vez por partida** (`story_flags.arma_caliz`): Martillo del Primer Yunque (fuerza), Cetro del Astro Dormido (mente) o Colmillos de la Niebla Antigua (agilidad). Nivel 24, no se venden.
+- En el altar está el Cáliz entero salvo el corazón. Ofrece tres armas únicas y te quedás con **una sola, una vez por partida** (`story_flags.arma_caliz`): Espada de los mil guerreros (fuerza), Bastón de los mil astros (mente) o Cuchillo de los mil augurios (agilidad). Nivel 24, no se venden.
 - Elegir un arma no cambia la clase: un Marginado sigue camino al final verdadero.
 - Los fragmentos **nunca se gastan**: sirven para evolucionar, abrir el Santuario y que Varek acepte pelear.
 
 ### Zonas ocultas (opcionales)
-- **Cumbre del Cuervo** (Nv ~20). En el Paso del Cuervo, al lado de una escalera tallada en el acantilado, espera **la Centinela**: una guerrera vieja que cuida la cumbre hace cuarenta años. Su misión *La prueba de la Centinela* (desde Nv 18) abre la escalera. Arriba: lobos de las nieves, espíritus de la ventisca y bandidos. En la cima la enfrentás (jefa, débil al rayo). Si le ganás, elegís **uno de tres Sellos de la Centinela** (guerrero: robo de vida y guardia · mago: maná por turno y daño mágico · asesino: crítico y críticos más fuertes).
-- **Veta Profunda** (Nv ~26, antes de Varek). Maese Orvan (Raíz Baja) ofrece *El metal del cielo* desde Nv 24: al fondo de las Minas de Hierroviejo hay una grieta que brilla violeta, donde duerme el **Ferrastral**. Adentro: murciélagos de cristal, gólems de ferrastral y mineros perdidos. Al fondo, el **Coloso de Ferrastral** (débil al rayo y a lo contundente) suelta el metal. Orvan forja la **armadura de Ferrastral**: casco, pechera, pantalones y botas, y de cada pieza elegís la versión de caballero, mago o asesino.
+- **Cumbre del Cuervo** (Nv ~20). En el Paso del Cuervo, al lado de una escalera tallada en el acantilado, espera **la Centinela**: una guerrera vieja que cuida la cumbre hace cuarenta años. Su misión *La prueba de la Centinela* (desde Nv 18) abre la escalera. Arriba: lobos de las nieves, espíritus de la ventisca y bandidos. En la cima la enfrentás (jefa, débil al rayo). Si le ganás, elegís **uno de tres sellos**: Sello de las dos mil penurias (guerrero: robo de vida y guardia) · de las dos mil estrellas (mago: maná por turno y daño mágico) · de las dos mil cuchillas (asesino: crítico y críticos más fuertes).
+- **Veta Profunda** (Nv ~26, antes de Varek). Maese Orvan (Raíz Baja) ofrece *El metal del cielo* desde Nv 24: al fondo de las Minas de Hierroviejo hay una grieta que brilla violeta, donde duerme el **Ferrastral**. Adentro: murciélagos de cristal, gólems de ferrastral y mineros perdidos. Al fondo, el **Coloso de Ferrastral** (débil al rayo y a lo contundente) suelta el metal. Orvan forja la **armadura de Ferrastral**: casco, pechera, pantalones y botas, y de cada pieza elegís la versión de caballero (*de los cien caminos*), mago (*de los cien sabios*) o asesino (*de las cien sombras*).
 - Las tres recompensas son únicas (no se venden) y no cambian la clase: un Marginado puede usarlas sin perder el final verdadero.
 
 ### Acto III

@@ -133,16 +133,18 @@ def caliz_altar():
 
 # --------------------------------------------------------------- íconos 16x16
 def icon_yunque():
-    """Martillo del Primer Yunque (fuerza)."""
+    """Espada de los mil guerreros (fuerza): hoja ancha con guarda dorada y el cáliz en el pomo."""
     img = canvas(16, 16)
-    for i in range(10):
-        px(img, 3 + i, 14 - i, P["wood_d"] if i < 3 else P["wood"])
-    # cabeza
-    for k in range(5):
-        hline(img, 7 + k, 2 + k, 1, P["iron_l"])
-    rect(img, 8, 1, 7, 5, P["iron"]); rect(img, 8, 1, 7, 1, P["iron_l"]); rect(img, 8, 5, 7, 1, P["iron_d"])
-    rect(img, 10, 2, 3, 3, P["gold"]); px(img, 11, 3, P["gold_l"])
-    px(img, 2, 15, P["gold_d"])
+    for i in range(11):
+        x, y = 4 + i, 11 - i
+        px(img, x, y, P["iron_l"]); px(img, x + 1, y, P["iron"]); px(img, x + 1, y + 1, P["iron_d"])
+    px(img, 14, 0, P["white"]); px(img, 9, 5, P["white"])
+    for (x, y) in ((2, 9), (3, 10), (4, 11), (6, 13), (7, 14), (5, 12)):
+        px(img, x, y, P["gold"])
+    px(img, 3, 9, P["gold_l"])
+    for i in range(3):
+        px(img, 2 + i, 12 + i, P["wood_d"])
+    px(img, 1, 15, P["purple_l"]); px(img, 2, 15, P["gold_d"])
     return outline(img)
 
 def icon_astro():
@@ -157,15 +159,15 @@ def icon_astro():
     return outline(img)
 
 def icon_niebla():
-    """Colmillos de la Niebla Antigua (agilidad): dagas gemelas de bruma."""
+    """Cuchillo de los mil augurios (agilidad): un cuchillo curvo de bruma."""
     img = canvas(16, 16)
-    def one(ox, oy):
-        for i in range(7):
-            px(img, ox + 5 + i, oy + 9 - i, P["ghost"]); px(img, ox + 6 + i, oy + 9 - i, P["canal_l"])
-        hline(img, ox + 3, oy + 9, 4, P["gold"])
-        px(img, ox + 3, oy + 11, P["canal_d"]); px(img, ox + 4, oy + 10, P["canal_d"])
-    one(-3, 5); one(2, -2)
-    for (x, y) in ((13, 9), (14, 11), (12, 13)):
+    for i in range(9):
+        x, y = 5 + i, 11 - i - (1 if i > 5 else 0)
+        px(img, x, y, P["ghost"]); px(img, x + 1, y, P["canal_l"]); px(img, x, y + 1, P["canal"])
+    px(img, 14, 1, P["white"])
+    hline(img, 3, 11, 5, P["gold"])
+    px(img, 3, 13, P["canal_d"]); px(img, 4, 12, P["canal_d"]); px(img, 2, 14, P["purple_l"])
+    for (x, y) in ((13, 8), (11, 12), (9, 13)):
         px(img, x, y, P["ghost_d"])
     return outline(img)
 
