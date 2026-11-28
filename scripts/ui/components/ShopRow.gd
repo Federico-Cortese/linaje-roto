@@ -27,6 +27,7 @@ func setup(row_index: int, item: ItemData, detail: String, price: int, affordabl
 		detail_label.theme_type_variation = &"LabelOk" if detail.begins_with("+") else &"LabelSoft"
 	price_label.text = "%d oro" % price
 	price_label.theme_type_variation = &"LabelGold" if affordable else &"LabelMissing"
+	UIStyle.fit_row(self, 60.0)
 
 func set_selected(is_selected: bool) -> void:
 	selected_frame.visible = is_selected

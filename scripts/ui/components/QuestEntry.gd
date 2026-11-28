@@ -29,6 +29,7 @@ func setup(id: String) -> void:
 		_:
 			sub_label.text = QuestManager.objective_text(id)
 			sub_label.theme_type_variation = &"LabelSoft"
+	UIStyle.fit_row(self, 58.0)
 
 func set_selected(is_selected: bool) -> void:
 	selected_frame.visible = is_selected

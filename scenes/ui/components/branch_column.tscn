@@ -35,7 +35,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 6
-alignment = 2
 
 [node name="Soon" type="Label" parent="VBox" unique_id=1807568022]
 unique_name_in_owner = true

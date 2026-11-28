@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Tutoriales que salen UNA sola vez, justo cuando pasa algo por primera vez.
 ##   TutorialManager.trigger("bestiario")
 ## Lo visto se guarda en la partida (story_flags["tutoriales"]), así no se repite.
+## Todos se pueden releer en el Inventario, pestaña Tutoriales (ver ORDER).
 
 const TUTORIALS: Dictionary = {
 	"combate": ["Combate por turnos",
@@ -24,7 +25,7 @@ const TUTORIALS: Dictionary = {
 	"nivel_habilidad": ["Tus habilidades suben de nivel",
 		"Cada vez que usás una habilidad gana experiencia. Al subir de nivel pega más fuerte o sus efectos son mayores.\n\nUsá las que más te gusten: se van a ir haciendo más poderosas."],
 	"nivel_rama": ["Ramas: Guerrero, Mago y Asesino",
-		"Tus habilidades pertenecen a una rama. Al usarlas, esa rama sube de nivel.\n\nSubir una rama desbloquea habilidades nuevas (mirá el árbol de habilidades en tu menú) y abre el camino a nuevas clases."],
+		"Tus habilidades son de una rama: Guerrero, Mago o Asesino.\n\n• Cada vez que usás una habilidad en combate, suma un uso.\n• Con 5 usos sube al Nv 2 y con 10 más al Nv 3 (las básicas piden el doble).\n• Cada vez que una habilidad sube de nivel, su rama gana 1 punto.\n• Con 3 puntos la rama pasa al Nv 2, con 4 más al Nv 3, y así.\n\nSubir una rama desbloquea habilidades nuevas en el árbol (Inventario → Habilidades) y abre el camino a nuevas clases."],
 	"clases": ["Elegir una clase",
 		"Empezás como Marginado: no tenés clase, pero podés usar habilidades de todas las ramas.\n\nCuando cumplas los requisitos de una clase (nivel de rama y atributos) vas a poder evolucionar desde la pestaña Evolución de tu menú. Cada clase tiene sus pasivas, sus habilidades y su ulti. ¡Ya podés elegir una!"],
 	"puntos": ["Subiste de nivel",
@@ -37,8 +38,13 @@ const TUTORIALS: Dictionary = {
 		"Llegaste a 100 PT: tu ulti está disponible. Cuantos más PT tengas al usarla (hasta 200), más fuerte pega. Gasta todos tus PT."],
 }
 
+# Orden en que se muestran en la pestaña Tutoriales del inventario
+const ORDER: Array[String] = ["combate", "estados", "anulacion", "inmunidad", "movimiento_enemigo", "debilidades", "fase_jefe", "ulti",
+	"puntos", "nivel_habilidad", "nivel_rama", "clases", "bestiario", "dominio", "fragmentos"]
+
 var _queue: Array[String] = []
 var _showing := false
+var _was_paused := false
 var _root: Control
 var _title: Label
 var _text: Label
@@ -99,11 +105,16 @@ func _on_stats_changed() -> void:
 	if CharacterStats.stat_points > 0 and CharacterStats.level > 1:
 		trigger("puntos")
 
+# Mientras hay un tutorial en pantalla el juego queda en pausa (también el combate)
 func _show_next() -> void:
 	if _queue.is_empty():
 		_showing = false
 		_root.visible = false
+		get_tree().paused = _was_paused
 		return
+	if not _showing:
+		_was_paused = get_tree().paused
+		get_tree().paused = true
 	_showing = true
 	var id: String = _queue.pop_front()
 	_title.text = str(TUTORIALS[id][0])

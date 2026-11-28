@@ -27,12 +27,12 @@ func refresh_header() -> void:
 	var exp_now := int(CharacterStats.branches[branch_id]["exp"])
 	var exp_needed := CharacterStats.get_branch_exp_to_next(level)
 	var maxed := level >= CharacterStats.MAX_BRANCH_LEVEL
-	title_label.text = "%s · Nv %d%s" % [title, level, " (máx.)" if maxed else ""]
+	title_label.text = "%s · Nv %d%s" % [title, level, " (máx.)" if maxed else "  ·  %d/%d" % [exp_now, exp_needed]]
 	exp_bar.max_value = 1 if maxed else exp_needed
 	exp_bar.value = 1 if maxed else exp_now
 	exp_bar.tooltip_text = "Rama al máximo" if maxed else "%d / %d puntos de rama (cada nivel que sube una habilidad suma 1)" % [exp_now, exp_needed]
 
-# Arma las filas (una por nivel de rama requerido, las iniciales al fondo)
+# Arma las filas (una por nivel de rama requerido: las de nivel 1 arriba de todo)
 func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
 	refresh_header()
 	for child in tree.get_children():
@@ -53,7 +53,6 @@ func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
 		rows[req].append(skill)
 	var levels: Array = rows.keys()
 	levels.sort()
-	levels.reverse()
 
 	var branch_level := CharacterStats.get_branch_level(branch_id)
 	for req_level in levels:
@@ -76,10 +75,10 @@ func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
 			node.skill_pressed.connect(func(id): skill_pressed.emit(id))
 			_nodes[str(skill["id"])] = node
 
-	_scroll_to_bottom.call_deferred()
+	_scroll_to_top.call_deferred()
 
-func _scroll_to_bottom() -> void:
-	scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+func _scroll_to_top() -> void:
+	scroll.scroll_vertical = 0
 
 # Actualiza niveles/equipados sin rearmar
 func refresh_nodes() -> void:

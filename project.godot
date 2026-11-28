@@ -30,6 +30,7 @@ AudioManager="*res://scripts/autoload/AudioManager.gd"
 Settings="*res://scripts/autoload/Settings.gd"
 TutorialManager="*res://scripts/autoload/TutorialManager.gd"
 Updates="*res://scripts/autoload/Updates.gd"
+TouchScroll="*res://scripts/autoload/TouchScroll.gd"
 
 [display]
 

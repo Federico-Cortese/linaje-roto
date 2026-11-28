@@ -19,3 +19,17 @@ static func branch(prefix: String, branch_id: String, fallback: StringName = &""
 
 static func stat(prefix: String, stat_id: String) -> StringName:
 	return StringName(prefix + STAT_SUFFIX.get(stat_id, "Fuerza"))
+
+## Las filas de las listas son botones con contenido adentro (Margin): el botón no crece solo,
+## así que si el texto ocupa más, se pisaba con la fila de abajo. Esto lo agranda a lo que mide.
+## Los textos largos se cortan con "…" en vez de pisar el precio o el ícono.
+static func fit_row(row: Control, min_height: float) -> void:
+	var margin := row.get_node_or_null("Margin") as Control
+	if margin == null:
+		return
+	for label in margin.find_children("*", "Label", true, false):
+		(label as Label).clip_text = true
+		(label as Label).text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		if (label as Label).size_flags_horizontal & Control.SIZE_EXPAND == 0 and label.get_parent() is VBoxContainer:
+			(label as Label).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.custom_minimum_size.y = maxf(min_height, margin.get_combined_minimum_size().y)

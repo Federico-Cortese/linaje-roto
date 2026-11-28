@@ -24,6 +24,7 @@ func setup(index: int, item: ItemData, quantity: int, diff_text: String, blocked
 	else:
 		diff_label.text = diff_text if diff_text != "" else "Sin cambios"
 		diff_label.theme_type_variation = &"LabelOk" if diff_text.begins_with("+") else &"LabelSoft"
+	UIStyle.fit_row(self, 58.0)
 
 func set_selected(is_selected: bool) -> void:
 	selected_frame.visible = is_selected

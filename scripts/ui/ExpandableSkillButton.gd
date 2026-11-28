@@ -3,6 +3,8 @@ extends Button
 
 ## Botón de combate que se expande con una animación y muestra la lista
 ## de habilidades equipadas de su tipo (Técnicas o Magias).
+## La lista muestra solo los nombres: el primer toque muestra qué hace la habilidad
+## en el cartel de arriba, y el segundo toque sobre la misma la usa.
 
 signal skill_chosen(skill: Dictionary)
 signal expanded
@@ -12,7 +14,9 @@ signal collapsed
 @export var slots: Array[String] = ["technique_1", "technique_2", "technique_3", "technique_4"]
 @export var title: String = "Técnicas"
 @export var expanded_width: float = 400.0
-@export var row_height: float = 54.0
+@export var row_height: float = 50.0
+## Alto del cartel con la descripción de la habilidad tocada
+@export var info_height: float = 150.0
 @export var anim_time: float = 0.22
 
 var is_open: bool = false
@@ -20,6 +24,11 @@ var _collapsed_size: Vector2 = Vector2.ZERO
 var _saved_text: String = ""
 var _content: VBoxContainer
 var _tween: Tween
+var _selected_id: String = ""
+var _shift: float = 0.0 # cuánto se corrió para arriba para no salirse de la pantalla
+var _info: Label
+var _rows: Dictionary = {} # skill_id -> Button
+var _skills: Dictionary = {} # skill_id -> habilidad
 
 func _ready() -> void:
 	clip_contents = true
@@ -54,11 +63,18 @@ func expand() -> void:
 
 	var skills := _get_equipped_skills()
 	var rows := maxi(1, skills.size()) + 2 # encabezado + habilidades + "Volver"
-	var target := Vector2(expanded_width, 16.0 + rows * row_height + (rows - 1) * 8.0)
+	var target := Vector2(expanded_width, 16.0 + rows * row_height + info_height + rows * 8.0)
 
+	# Si abierto se saldría por abajo, crece hacia arriba lo que haga falta
+	var xf := get_global_transform_with_canvas()
+	var bottom := xf.origin.y + target.y * xf.get_scale().y
+	_shift = maxf(0.0, bottom - (get_viewport_rect().size.y - 8.0)) / maxf(0.01, xf.get_scale().y)
 	_kill_tween()
 	_tween = create_tween()
 	_tween.tween_property(self, "size", target, anim_time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _shift > 0.0:
+		_tween.parallel().tween_property(self, "offset_transform_position:y" if offset_transform_enabled else "position:y",
+			(offset_transform_position.y if offset_transform_enabled else position.y) - _shift, anim_time)
 	_tween.tween_callback(_build_content.bind(skills))
 	expanded.emit()
 
@@ -79,6 +95,12 @@ func collapse(animated: bool = true) -> void:
 func _restore() -> void:
 	text = _saved_text
 	size = _collapsed_size
+	if _shift > 0.0:
+		if offset_transform_enabled:
+			offset_transform_position.y += _shift
+		else:
+			position.y += _shift
+		_shift = 0.0
 
 func _kill_tween() -> void:
 	if _tween and _tween.is_valid():
@@ -88,6 +110,10 @@ func _free_content() -> void:
 	if _content:
 		_content.queue_free()
 		_content = null
+	_info = null
+	_rows.clear()
+	_skills.clear()
+	_selected_id = ""
 
 func _build_content(skills: Array[Dictionary]) -> void:
 	if not is_open:
@@ -107,6 +133,20 @@ func _build_content(skills: Array[Dictionary]) -> void:
 	header.add_theme_font_size_override("font_size", 20)
 	_content.add_child(header)
 
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"PanelCard"
+	card.custom_minimum_size = Vector2(0, info_height)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(card)
+	_info = Label.new()
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info.add_theme_font_size_override("font_size", 15)
+	_info.text = "Tocá una para ver qué hace.\nTocala otra vez para usarla."
+	_info.theme_type_variation = &"LabelSoft"
+	card.add_child(_info)
+
 	if skills.is_empty():
 		var empty := Label.new()
 		empty.text = "Nada equipado"
@@ -119,14 +159,17 @@ func _build_content(skills: Array[Dictionary]) -> void:
 
 	for skill in skills:
 		var btn := Button.new()
-		btn.text = _format_skill(skill)
-		btn.tooltip_text = skill.get("description", "")
+		btn.text = _short_name(skill)
 		btn.custom_minimum_size = Vector2(0, row_height)
-		btn.disabled = not _can_afford(skill)
+		btn.clip_text = true
 		btn.theme_type_variation = UIStyle.TYPE_BUTTON_DARK.get(skill_type, &"BtnSkills")
-		btn.add_theme_font_size_override("font_size", 18)
-		btn.pressed.connect(_choose.bind(skill))
+		btn.add_theme_font_size_override("font_size", 19)
+		if not _can_afford(skill):
+			btn.modulate = Color(1, 1, 1, 0.55)
+		btn.pressed.connect(_tap.bind(skill))
 		_content.add_child(btn)
+		_rows[str(skill["id"])] = btn
+		_skills[str(skill["id"])] = skill
 
 	var back := Button.new()
 	back.text = "Volver"
@@ -137,6 +180,34 @@ func _build_content(skills: Array[Dictionary]) -> void:
 	_content.add_child(back)
 
 	create_tween().tween_property(_content, "modulate:a", 1.0, 0.12)
+
+# Primer toque: muestra la info. Segundo toque sobre la misma: la usa.
+func _tap(skill: Dictionary) -> void:
+	var id := str(skill["id"])
+	if id == _selected_id:
+		if _can_afford(skill):
+			_choose(skill)
+		else:
+			_info.text = "No te alcanzan los %s para usar %s." % ["PT" if skill_type == "tecnica" else "PM", skill.get("name", id)]
+			AudioManager.play_sfx("ui_error")
+		return
+	_selected_id = id
+	AudioManager.play_sfx("ui_confirm", -8.0)
+	for sid in _rows:
+		var b: Button = _rows[sid]
+		var sk: Dictionary = _skills.get(sid, skill)
+		b.text = ("▶ " + _short_name(sk) + "  · tocá para usar") if sid == id else _short_name(sk)
+	_info.theme_type_variation = &"Label"
+	_info.text = "%s\n%s\n%s" % [_format_skill(skill), str(skill.get("description", "")), CharacterStats.describe_skill_effect(skill)]
+
+# En la lista solo va el nombre (y una ★ si ya sabés que el enemigo es débil a ese tipo)
+func _short_name(skill: Dictionary) -> String:
+	var text := str(skill.get("name", skill.get("id", "")))
+	var element := CharacterStats.skill_element(skill)
+	var enemy: EnemyData = EncounterManager.current_enemy
+	if element != "" and enemy and enemy.is_weak_to(element) and CharacterStats.known_weaknesses(enemy.id).has(element) and not CharacterStats.is_support_skill(skill):
+		text += " ★"
+	return text
 
 func _choose(skill: Dictionary) -> void:
 	collapse(false)

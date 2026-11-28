@@ -590,7 +590,7 @@ func _use_skill(skill: Dictionary) -> void:
 				await _apply_damage_skill(skill)
 			elif is_magic:
 				AudioManager.play_sfx("fire_cast" if _magic_fx(skill, "orb") == "orb_fire" else "magic_cast")
-				await get_tree().create_timer(0.15).timeout
+				await get_tree().create_timer(0.15, false).timeout
 				await fx.projectile(_magic_fx(skill, "orb"), _player_center() + Vector2(40, -10), _enemy_center())
 			else:
 				AudioManager.play_sfx("swing", 0.0, 0.08)
@@ -665,7 +665,7 @@ func _apply_damage_skill(skill: Dictionary) -> void:
 			defense = int(defense * (1.0 - mini(100, mods["perforante"]) / 100.0))
 		var result := _process_attack(int(raw), _get_enemy_evasion(), defense, _player_crit(), mods.has("certero"), mods.has("critico_seguro"), _player_crit_mult())
 		if i > 0:
-			await get_tree().create_timer(0.16).timeout
+			await get_tree().create_timer(0.16, false).timeout
 		if result.dodged:
 			_flash_sprite(enemy_sprite, Color(1, 1, 1, 0.3))
 			fx.number(_enemy_top(), "Esquiva", Color(0.8, 0.8, 0.9))
@@ -785,7 +785,7 @@ func _apply_effects(skill: Dictionary, effects: Array[Dictionary], announce: boo
 							notes.append("%s no tenía mejoras" % _enemy_name())
 	_refresh_status_labels()
 	if not notes.is_empty() and (announce or notes.size() > 0):
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		_log("  ·  ".join(notes))
 
 func _restore_mp(amount: int) -> int:
@@ -889,12 +889,12 @@ func _check_enemy_death() -> void:
 	if _is_enemy_down():
 		await _victory()
 	else:
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.8, false).timeout
 		_enemy_turn()
 
 func _victory() -> void:
 	set_menu_enabled(false)
-	await get_tree().create_timer(0.4).timeout
+	await get_tree().create_timer(0.4, false).timeout
 	AudioManager.play_sfx("enemy_die")
 	var fade := create_tween()
 	fade.tween_property(enemy_sprite, "modulate", Color(1, 1, 1, 0), 0.5)
@@ -906,36 +906,34 @@ func _victory() -> void:
 		enemy_health_bar.visible = false
 
 	if current_enemy:
+		var rewards := {"enemy": current_enemy.name, "level_before": CharacterStats.level,
+			"xp_before": CharacterStats.current_xp, "xp_need_before": CharacterStats.xp_to_next_level, "notes": []}
 		var xp := CharacterStats.get_xp_for_enemy(current_enemy.xp_reward, current_enemy.level)
-		var level_before := CharacterStats.level
 		CharacterStats.add_xp(xp)
-		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > level_before else ""])
-		if CharacterStats.level > level_before:
-			await get_tree().create_timer(0.6).timeout
+		rewards["xp"] = xp
+		_log("¡Ganaste! +%d XP%s" % [xp, "  ·  ¡Subiste a nivel %d!" % CharacterStats.level if CharacterStats.level > rewards.level_before else ""])
+		if CharacterStats.level > rewards.level_before:
 			AudioManager.play_sfx("level_up")
+		var gold := 0
 		if current_enemy.gold_reward > 0:
-			var gold := int(current_enemy.gold_reward * randf_range(0.8, 1.2)) if not current_enemy.is_boss else current_enemy.gold_reward
+			gold = int(current_enemy.gold_reward * randf_range(0.8, 1.2)) if not current_enemy.is_boss else current_enemy.gold_reward
 			if pending_loot_bonus > 0:
 				gold = int(gold * (1.0 + pending_loot_bonus / 100.0))
 			CharacterStats.add_gold(gold)
-			await get_tree().create_timer(0.9).timeout
-			_log("Encontraste %d de oro" % gold)
-			AudioManager.play_sfx("coin")
-		await _roll_drops()
+		rewards["gold"] = gold
+		rewards["items"] = _roll_drops()
 		if current_enemy.is_boss:
 			CharacterStats.mark_defeated(current_enemy.id)
 			GameFlow.queue_boss_comment(current_enemy.id)
-		TutorialManager.trigger("bestiario")
 		if CharacterStats.record_kill(current_enemy.id):
-			await get_tree().create_timer(1.2).timeout
 			var fam := CharacterStats.get_family_label(current_enemy.family).to_lower()
-			_log("¡Dominaste a %s! Ahora hacés +%d%% de daño a %s" % [current_enemy.name, CharacterStats.get_family_damage_bonus(current_enemy.family), fam])
-			AudioManager.play_sfx("buff")
+			rewards.notes.append("¡Dominaste a %s! +%d%% de daño a %s" % [current_enemy.name, CharacterStats.get_family_damage_bonus(current_enemy.family), fam])
 		if current_enemy.drops_fragment and CharacterStats.add_fragment(current_enemy.id):
-			await get_tree().create_timer(1.2).timeout
-			_log("¡Obtuviste un Fragmento del Cáliz! (%d)" % CharacterStats.fragments.size())
-			AudioManager.play_sfx("fragment")
-	await get_tree().create_timer(1.6).timeout
+			rewards.notes.append("¡Fragmento del Cáliz! (%d de 5)" % CharacterStats.fragments.size())
+		await _show_victory_panel(rewards)
+		TutorialManager.trigger("bestiario")
+	else:
+		await get_tree().create_timer(1.6, false).timeout
 	if current_enemy and current_enemy.is_final_boss:
 		GameFlow.final_victory()
 		return
@@ -943,9 +941,9 @@ func _victory() -> void:
 		GameFlow.save_game(EncounterManager.last_player_position)
 	GameFlow.return_from_battle()
 
-# Botín: cada ítem se tira por separado
-func _roll_drops() -> void:
-	var found: Array[String] = []
+# Botín: cada ítem se tira por separado. Devuelve [{item, qty, fits}]
+func _roll_drops() -> Array:
+	var found: Array = []
 	for d in current_enemy.drops:
 		if not d is Dictionary:
 			continue
@@ -953,14 +951,141 @@ func _roll_drops() -> void:
 			continue
 		var qty := randi_range(int(d.get("min_qty", 1)), maxi(int(d.get("min_qty", 1)), int(d.get("max_qty", 1))))
 		var item := InventoryManager.make_item(str(d.get("item_id", "")))
-		if item and InventoryManager.add_item(item, qty):
-			found.append("%s x%d" % [item.name, qty] if qty > 1 else item.name)
-		elif item:
-			found.append("%s (no entra en la mochila)" % item.name)
+		if item:
+			found.append({"item": item, "qty": qty, "fits": InventoryManager.add_item(item, qty)})
 	if not found.is_empty():
-		await get_tree().create_timer(1.0).timeout
-		_log("Botín: " + ", ".join(found))
+		_log("Botín: " + ", ".join(found.map(func(f): return ("%s x%d" % [f.item.name, f.qty]) if f.qty > 1 else f.item.name)))
 		AudioManager.play_sfx("item_get")
+	return found
+
+# Cartel de victoria: experiencia (con la barra llenándose), oro, botín y novedades.
+# Espera a que toques "Continuar".
+func _show_victory_panel(r: Dictionary) -> void:
+	var layer: CanvasLayer = $UILayer
+	ring_menu.visible = false
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.05, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"PanelMain"
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 26)
+	panel.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	margin.add_child(box)
+
+	var title := Label.new()
+	title.text = "¡VICTORIA!"
+	title.theme_type_variation = &"LabelGold"
+	title.add_theme_font_size_override("font_size", 44)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var sub := Label.new()
+	sub.text = "Venciste a %s" % r.enemy
+	sub.theme_type_variation = &"LabelSoft"
+	sub.add_theme_font_size_override("font_size", 18)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+
+	# Experiencia
+	var xp_label := Label.new()
+	xp_label.text = "+%d XP" % int(r.xp)
+	xp_label.add_theme_font_size_override("font_size", 24)
+	box.add_child(xp_label)
+	var bar := ProgressBar.new()
+	bar.theme_type_variation = &"BarXP"
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 18)
+	bar.max_value = int(r.xp_need_before)
+	bar.value = int(r.xp_before)
+	box.add_child(bar)
+	var lvl_label := Label.new()
+	lvl_label.theme_type_variation = &"LabelGold"
+	lvl_label.add_theme_font_size_override("font_size", 22)
+	lvl_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lvl_label.visible = false
+	box.add_child(lvl_label)
+
+	# Oro y botín
+	if int(r.gold) > 0:
+		var gold := Label.new()
+		gold.text = "+%d de oro" % int(r.gold)
+		gold.theme_type_variation = &"LabelGold"
+		gold.add_theme_font_size_override("font_size", 24)
+		box.add_child(gold)
+	for f in r.items:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var icon := TextureRect.new()
+		icon.texture = f.item.icon
+		icon.custom_minimum_size = Vector2(36, 36)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(icon)
+		var item_label := Label.new()
+		item_label.text = ("%s x%d" % [f.item.name, f.qty]) if f.qty > 1 else f.item.name
+		if not f.fits:
+			item_label.text += "  (no entró en la mochila)"
+			item_label.theme_type_variation = &"LabelSoft"
+		item_label.add_theme_font_size_override("font_size", 20)
+		item_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(item_label)
+		box.add_child(row)
+	for note in r.notes:
+		var n := Label.new()
+		n.text = "★ " + str(note)
+		n.theme_type_variation = &"LabelGold"
+		n.add_theme_font_size_override("font_size", 19)
+		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(n)
+
+	var btn := Button.new()
+	btn.text = "Continuar"
+	btn.theme_type_variation = &"BtnSave"
+	btn.custom_minimum_size = Vector2(260, 64)
+	btn.add_theme_font_size_override("font_size", 24)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.disabled = true
+	box.add_child(btn)
+
+	panel.modulate.a = 0.0
+	panel.pivot_offset = panel.size / 2.0
+	panel.scale = Vector2(0.85, 0.85)
+	var t := create_tween().set_parallel(true)
+	t.tween_property(panel, "modulate:a", 1.0, 0.2)
+	t.tween_property(panel, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await t.finished
+
+	# La barra se llena; si subiste de nivel, llega al tope y arranca de nuevo
+	var leveled := CharacterStats.level > int(r.level_before)
+	var fill := create_tween()
+	if leveled:
+		fill.tween_property(bar, "value", bar.max_value, 0.6).set_trans(Tween.TRANS_SINE)
+		await fill.finished
+		AudioManager.play_sfx("level_up")
+		lvl_label.text = "¡Subiste a nivel %d!  Tenés %d puntos para repartir (Inventario → Personaje)." % [CharacterStats.level, CharacterStats.stat_points]
+		lvl_label.visible = true
+		bar.max_value = CharacterStats.xp_to_next_level
+		bar.value = 0
+		fill = create_tween()
+	fill.tween_property(bar, "value", CharacterStats.current_xp, 0.6).set_trans(Tween.TRANS_SINE)
+	if int(r.gold) > 0:
+		AudioManager.play_sfx("coin")
+	await fill.finished
+	btn.disabled = false
+	btn.grab_focus()
+	await btn.pressed
+	AudioManager.play_sfx("ui_confirm", -6.0)
+	dim.queue_free()
 
 func _on_item_pressed() -> void:
 	if not item_menu.has_consumables():
@@ -1008,7 +1133,7 @@ func _on_item_chosen(index: int) -> void:
 	if CharacterStats.current_mp > mp_before:
 		fx.play("mana", _player_center())
 	update_hud(true)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.8, false).timeout
 	_enemy_turn()
 
 func _on_flee_pressed() -> void:
@@ -1019,7 +1144,7 @@ func _on_flee_pressed() -> void:
 	set_menu_enabled(false)
 	_log("Huiste del combate")
 	AudioManager.play_sfx("flee")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	GameFlow.return_from_battle()
 
 func _enemy_turn() -> void:
@@ -1036,10 +1161,10 @@ func _enemy_turn() -> void:
 	var move := _choose_enemy_move()
 	if _enemy_has("aturdir") and not move.get("ultimate", false):
 		_log("%s está aturdido y pierde el turno" % _enemy_name())
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 	elif not move.is_empty():
 		await _enemy_use_move(move)
-		await get_tree().create_timer(0.6).timeout
+		await get_tree().create_timer(0.6, false).timeout
 	else:
 		var attacks := 2 if _enemy_trait() == "double_attack" else 1
 		for i in attacks:
@@ -1047,8 +1172,8 @@ func _enemy_turn() -> void:
 			if CharacterStats.current_hp <= 0 or enemy_current_hp <= 0:
 				break
 			if attacks > 1:
-				await get_tree().create_timer(0.35).timeout
-		await get_tree().create_timer(0.6).timeout
+				await get_tree().create_timer(0.35, false).timeout
+		await get_tree().create_timer(0.6, false).timeout
 	_tick_enemy_durations()
 
 	# Espinas o contraataque lo pueden haber matado
@@ -1059,7 +1184,7 @@ func _enemy_turn() -> void:
 	if CharacterStats.current_hp <= 0:
 		_log("Caíste en combate...")
 		AudioManager.play_music("defeat", 0.5)
-		await get_tree().create_timer(3.5).timeout
+		await get_tree().create_timer(3.5, false).timeout
 		GameFlow.after_defeat()
 		return
 
@@ -1120,7 +1245,7 @@ func _enemy_attack_once(power: float = 1.0) -> bool:
 		enemy_current_hp = max(0, enemy_current_hp - back)
 		fx.number(_enemy_top(), str(back), Color.WHITE)
 		_animate_bar(enemy_health_bar, enemy_current_hp)
-		await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(0.3, false).timeout
 		_log("Le devolvés %d de daño" % back)
 	match _enemy_trait():
 		"poison_attack":
@@ -1152,7 +1277,7 @@ func _enter_phase_two() -> void:
 	await _fade(cinema_overlay, 0.45, 0.25)
 	_flash_sprite(enemy_sprite, Color(1, 0.3, 0.3))
 	fx.shake(14.0, 0.4)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	await _fade(cinema_overlay, 0.0, 0.25)
 	TutorialManager.trigger("fase_jefe")
 
@@ -1247,7 +1372,7 @@ func _enemy_use_move(move: Dictionary) -> void:
 		AudioManager.play_sfx("magic_cast", -2.0, 0.08)
 		_flash_sprite(enemy_sprite, Color(0.85, 0.55, 1.0))
 	fx.play("debuff", _enemy_center())
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.7, false).timeout
 	TutorialManager.trigger("movimiento_enemigo")
 
 	var power := float(move.get("power", 0))
@@ -1258,7 +1383,7 @@ func _enemy_use_move(move: Dictionary) -> void:
 				landed = true
 			if CharacterStats.current_hp <= 0 or enemy_current_hp <= 0:
 				break
-			await get_tree().create_timer(0.3).timeout
+			await get_tree().create_timer(0.3, false).timeout
 	if CharacterStats.current_hp > 0:
 		await _apply_enemy_move_effects(move, landed)
 	enemy_name_label.modulate = Color.WHITE
@@ -1308,7 +1433,7 @@ func _apply_enemy_move_effects(move: Dictionary, landed: bool) -> void:
 	_refresh_status_labels()
 	update_hud(true)
 	if not notes.is_empty():
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 		_log("  ·  ".join(notes))
 
 func _describe_enemy_effect(type: String, value: int) -> String:
@@ -1349,7 +1474,7 @@ func _ulti_intro(skill: Dictionary) -> void:
 	await _fade(cinema_overlay, 0.45, 0.2)
 	fx.play("buff", _player_center())
 	_flash_sprite(player_sprite, Color.GOLD)
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await _flash()
 	fx.shake(14.0, 0.35)
 	await _fade(cinema_overlay, 0.0, 0.25)
@@ -1385,7 +1510,7 @@ func _excalibur_cinematic(full: bool) -> void:
 		_log("¡EXCALIBUR!")
 		for i in 4:
 			fx.play("buff", _player_center() + Vector2(randf_range(-40, 40), randf_range(-80, 0)))
-			await get_tree().create_timer(0.12).timeout
+			await get_tree().create_timer(0.12, false).timeout
 	# crece hasta el cielo
 	t = create_tween().set_parallel(true)
 	t.tween_property(excalibur, "scale", Vector2(grow, grow), 1.4 if full else 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
@@ -1394,7 +1519,7 @@ func _excalibur_cinematic(full: bool) -> void:
 	fx.shake(6.0, shake_time)
 	await t.finished
 	if full:
-		await get_tree().create_timer(0.4).timeout
+		await get_tree().create_timer(0.4, false).timeout
 	# cae sobre el enemigo
 	AudioManager.play_sfx("excalibur_slash")
 	t = create_tween()
@@ -1433,7 +1558,7 @@ const HERO_INTRO_AFTER: Array = [
 
 func _hero_intro() -> void:
 	set_menu_enabled(false)
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.6, false).timeout
 	await Dialog.say_lines(HERO_INTRO_VAREK)
 	# un solo golpe
 	AudioManager.play_sfx("swing")
@@ -1496,7 +1621,7 @@ func _hero_intro() -> void:
 	fx.play("buff", _player_center())
 	fx.shake(10.0, 0.4)
 	_log("¡Tu linaje roto despierta! Ahora sos el Héroe.")
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	await Dialog.say_lines(HERO_INTRO_AFTER)
 	_log("Varek solo caerá ante Excalibur con 200 PT. Tus habilidades de Héroe llenan la barra rápido.")
 	get_tree().call_group("player", "save_to_server")

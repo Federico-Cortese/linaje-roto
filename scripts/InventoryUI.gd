@@ -1,10 +1,10 @@
 extends CanvasLayer
 
 ## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
-##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones
+##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones · Tutoriales
 
-enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES }
-const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones"]
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES, TUTORIALES }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones", "Tutoriales"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
@@ -31,6 +31,8 @@ const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 @onready var btn_use: Button = %BtnUse
 @onready var tabs: TabContainer = %Tabs
 @onready var evolution_panel = %Evolucion
+@onready var attributes_title: Label = $Root/Panel/VBox/Tabs/Personaje/CharacterCard/VBox/AttributesTitle
+@onready var tutorial_list: VBoxContainer = %TutorialList
 
 var selected_index: int = -1
 var _slots: Array = []
@@ -99,15 +101,43 @@ func _close() -> void:
 func update_ui() -> void:
 	if not is_node_ready():
 		return
+	_refresh_tutorials()
 	_refresh_character()
 	_refresh_items()
 	_refresh_details()
+
+# --- Tutoriales: todos los textos para releer cuando quieras ---
+func _refresh_tutorials() -> void:
+	if tutorial_list.get_child_count() > 0:
+		return
+	for id in TutorialManager.ORDER:
+		var data: Array = TutorialManager.TUTORIALS.get(id, [])
+		if data.is_empty():
+			continue
+		var title := Label.new()
+		title.text = str(data[0])
+		title.theme_type_variation = &"LabelGold"
+		tutorial_list.add_child(title)
+		var body := Label.new()
+		body.text = str(data[1])
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size = Vector2(300, 0)
+		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tutorial_list.add_child(body)
+		tutorial_list.add_child(HSeparator.new())
 
 # --- Personaje ---
 func _refresh_character() -> void:
 	var cs := CharacterStats
 	level_label.text = "Nivel %d  ·  %s  ·  %d oro" % [cs.level, cs.get_class_name(), cs.gold]
-	points_label.text = "%d puntos para repartir" % cs.stat_points if cs.stat_points > 0 else ""
+	# Los puntos para repartir se ven arriba de los atributos (donde se usan); acá, la experiencia
+	points_label.text = "XP %d / %d" % [cs.current_xp, cs.xp_to_next_level]
+	if cs.stat_points > 0:
+		attributes_title.text = "Atributos  ·  ¡%d %s para repartir! Tocá +" % [cs.stat_points, "punto" if cs.stat_points == 1 else "puntos"]
+		attributes_title.theme_type_variation = &"LabelGold"
+	else:
+		attributes_title.text = "Atributos"
+		attributes_title.theme_type_variation = &"LabelSoft"
 	xp_bar.max_value = cs.xp_to_next_level
 	xp_bar.value = cs.current_xp
 	xp_bar.tooltip_text = "%d / %d XP" % [cs.current_xp, cs.xp_to_next_level]

@@ -19,6 +19,7 @@ const INTERACT_DISTANCE: float = 26.0
 @onready var touch_controls: Control = %TouchControls
 @onready var info_label: Label = %InfoLabel
 @onready var hp_bar = %HPBar
+@onready var xp_bar = %XPBar
 @onready var gold_label: Label = %GoldLabel
 @onready var toast_label: Label = %ToastLabel
 
@@ -153,6 +154,7 @@ func _refresh_hud() -> void:
 		return
 	info_label.text = "Nv %d  ·  %s" % [CharacterStats.level, CharacterStats.get_class_name()]
 	hp_bar.set_value(CharacterStats.current_hp, CharacterStats.get_max_hp())
+	xp_bar.set_value(CharacterStats.current_xp, CharacterStats.xp_to_next_level)
 	gold_label.text = "%d oro" % CharacterStats.gold
 
 func show_toast(text: String) -> void:

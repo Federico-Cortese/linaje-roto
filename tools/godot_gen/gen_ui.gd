@@ -287,7 +287,7 @@ func _title_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.modulate = Color(1, 1, 1, 0)  # el logo está dibujado en el fondo; el Label solo guarda el lugar
 	center.add_child(title)
-	var sub := _label("Subtitle", "Un linaje roto puede aprenderlo todo", &"LabelSubtitle", 20)
+	var sub := _label("Subtitle", "Un linaje roto puede aprenderlo todo", &"LabelSubtitle", 26)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(sub)
 	var gap := Control.new()
@@ -299,20 +299,20 @@ func _title_menu() -> void:
 	holder.name = "Holder"
 	center.add_child(holder)
 	var main_box := _vbox("MainBox", 12)
-	main_box.custom_minimum_size = Vector2(380, 0)
+	main_box.custom_minimum_size = Vector2(540, 0)
 	holder.add_child(_u(main_box))
-	main_box.add_child(_u(_button("BtnNew", "Nueva partida", &"BtnGold", Vector2(380, 60), 22)))
-	main_box.add_child(_u(_button("BtnContinue", "Continuar", &"BtnSave", Vector2(380, 60), 22)))
-	var info := _label("SaveInfo", "", &"LabelSoft", 14)
+	main_box.add_child(_u(_button("BtnNew", "Nueva partida", &"BtnGold", Vector2(540, 82), 32)))
+	main_box.add_child(_u(_button("BtnContinue", "Continuar", &"BtnSave", Vector2(540, 82), 32)))
+	var info := _label("SaveInfo", "", &"LabelSoft", 20)
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	main_box.add_child(_u(info))
-	main_box.add_child(_u(_button("BtnOptions", "Opciones", &"BtnItem", Vector2(380, 56), 20)))
-	main_box.add_child(_u(_button("BtnQuit", "Salir", &"BtnFlee", Vector2(380, 56), 20)))
+	main_box.add_child(_u(_button("BtnOptions", "Opciones", &"BtnItem", Vector2(540, 70), 28)))
+	main_box.add_child(_u(_button("BtnQuit", "Salir", &"BtnFlee", Vector2(540, 70), 28)))
 
 	var options := PanelContainer.new()
 	options.name = "OptionsPanel"
 	options.theme_type_variation = &"PanelMain"
-	options.custom_minimum_size = Vector2(520, 0)
+	options.custom_minimum_size = Vector2(760, 0)
 	holder.add_child(_u(options))
 	var ov := _vbox("VBox", 12)
 	options.add_child(ov)

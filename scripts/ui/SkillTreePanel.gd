@@ -21,6 +21,8 @@ const SLOT_LABELS: Dictionary = {
 @onready var detail_lock: Label = %DetailLock
 @onready var detail_actions: HBoxContainer = %DetailActions
 
+const BRANCH_HELP := "¿Cómo suben las ramas? Usá en combate las habilidades de esa rama. Cada habilidad sube de nivel con usos (5 para el Nv 2 y 10 más para el Nv 3; las básicas, el doble), y cada vez que una sube, su rama gana 1 punto. Cuando la barra de la rama se llena (los números al lado del nombre), la rama sube y desbloquea habilidades nuevas y clases."
+
 var selected_skill_id: String = ""
 var _action_slots: Array[String] = [] # slot asignado a cada botón de %DetailActions
 
@@ -98,7 +100,7 @@ func _refresh_details() -> void:
 			else "No se cargó el catálogo de habilidades. ¿Está corriendo el servidor?"
 		detail_name.theme_type_variation = &"LabelSoft"
 		detail_info.text = ""
-		detail_desc.text = ""
+		detail_desc.text = BRANCH_HELP
 		detail_stats.text = ""
 		return
 
@@ -108,7 +110,7 @@ func _refresh_details() -> void:
 
 	var level := CharacterStats.get_skill_level(selected_skill_id)
 	var info := "Nv %d/%d  ·  %s" % [level, CharacterStats.MAX_SKILL_LEVEL,
-		"MAX" if level >= CharacterStats.MAX_SKILL_LEVEL else "%d/%d usos" % [CharacterStats.get_skill_uses(selected_skill_id), CharacterStats.get_uses_to_next_level(skill)]]
+		"MAX" if level >= CharacterStats.MAX_SKILL_LEVEL else "%d/%d usos para subir (y +1 punto a su rama)" % [CharacterStats.get_skill_uses(selected_skill_id), CharacterStats.get_uses_to_next_level(skill)]]
 	var req_class := str(skill.get("required_class_id", ""))
 	info += "  ·  %s" % ("Exclusiva de %s" % DataManager.get_class_data(req_class).get("name", req_class) if req_class != "" else "General")
 	detail_info.text = info

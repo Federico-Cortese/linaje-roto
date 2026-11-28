@@ -29,6 +29,7 @@ func setup(data: Dictionary, kills: int, mastered: bool) -> void:
 	else:
 		diff_label.text = "%d / %d victorias" % [kills, maxi(1, int(data.get("mastery_kills", 10)))]
 		diff_label.theme_type_variation = &"LabelSoft"
+	UIStyle.fit_row(self, 64.0)
 
 func set_selected(is_selected: bool) -> void:
 	selected_frame.visible = is_selected

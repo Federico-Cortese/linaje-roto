@@ -43,8 +43,8 @@ stretch_mode = 6
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 150.0
-offset_bottom = -30.0
+offset_top = 118.0
+offset_bottom = -16.0
 theme_override_constants/separation = 6
 
 [node name="Title" type="Label" parent="Center" unique_id=719633919]
@@ -57,12 +57,12 @@ horizontal_alignment = 1
 [node name="Subtitle" type="Label" parent="Center" unique_id=1635824988]
 layout_mode = 2
 theme_type_variation = &"LabelSubtitle"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 26
 text = "Un linaje roto puede aprenderlo todo"
 horizontal_alignment = 1
 
 [node name="Gap" type="Control" parent="Center" unique_id=1141565619]
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
 
 [node name="Holder" type="CenterContainer" parent="Center" unique_id=486844946]
@@ -70,52 +70,52 @@ layout_mode = 2
 
 [node name="MainBox" type="VBoxContainer" parent="Center/Holder" unique_id=1906962996]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 0)
+custom_minimum_size = Vector2(540, 0)
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="BtnNew" type="Button" parent="Center/Holder/MainBox" unique_id=1740077653]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 60)
+custom_minimum_size = Vector2(540, 82)
 layout_mode = 2
 theme_type_variation = &"BtnGold"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "Nueva partida"
 
 [node name="BtnContinue" type="Button" parent="Center/Holder/MainBox" unique_id=1657487995]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 60)
+custom_minimum_size = Vector2(540, 82)
 layout_mode = 2
 theme_type_variation = &"BtnSave"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "Continuar"
 
 [node name="SaveInfo" type="Label" parent="Center/Holder/MainBox" unique_id=1667319081]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"LabelSoft"
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
 [node name="BtnOptions" type="Button" parent="Center/Holder/MainBox" unique_id=151771185]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 56)
+custom_minimum_size = Vector2(540, 70)
 layout_mode = 2
 theme_type_variation = &"BtnItem"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 text = "Opciones"
 
 [node name="BtnQuit" type="Button" parent="Center/Holder/MainBox" unique_id=1823826326]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 56)
+custom_minimum_size = Vector2(540, 70)
 layout_mode = 2
 theme_type_variation = &"BtnFlee"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 text = "Salir"
 
 [node name="OptionsPanel" type="PanelContainer" parent="Center/Holder" unique_id=650560859]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
 theme_type_variation = &"PanelMain"
 
@@ -127,15 +127,16 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_type_variation = &"LabelTitle"
 text = "Opciones"
+theme_override_font_sizes/font_size = 32
 
 [node name="RowMúsica" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=2128532076]
 layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=1615590951]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 26
 text = "Música"
 
 [node name="MusicSlider" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowMúsica" unique_id=39447160]
@@ -151,9 +152,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=343009986]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 26
 text = "Efectos"
 
 [node name="SfxSlider" type="HSlider" parent="Center/Holder/OptionsPanel/VBox/RowEfectos" unique_id=417434236]
@@ -169,9 +170,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowTouch" unique_id=1774100202]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 26
 text = "Botones en pantalla"
 
 [node name="TouchToggle" type="CheckButton" parent="Center/Holder/OptionsPanel/VBox/RowTouch" unique_id=1774100203]
@@ -185,9 +186,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=985590179]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 26
 text = "Pantalla completa"
 
 [node name="Control" type="CheckButton" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=417678108]
@@ -201,9 +202,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=351205952]
-custom_minimum_size = Vector2(220, 0)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 26
 text = "Velocidad del texto"
 
 [node name="Control" type="OptionButton" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=2055822120]
@@ -219,7 +220,7 @@ popup/item_0/id = 0
 [node name="Soon" type="Label" parent="Center/Holder/OptionsPanel/VBox" unique_id=563720265]
 layout_mode = 2
 theme_type_variation = &"LabelSoft"
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 20
 text = "La pantalla completa y la velocidad del texto llegan pronto."
 autowrap_mode = 3
 
@@ -229,20 +230,20 @@ theme_override_constants/separation = 10
 
 [node name="BtnDeleteAccount" type="Button" parent="Center/Holder/OptionsPanel/VBox/RowButtons" unique_id=1774100301]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BtnAttack"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 22
 text = "Eliminar mi cuenta"
 
 [node name="BtnOptionsBack" type="Button" parent="Center/Holder/OptionsPanel/VBox/RowButtons" unique_id=99388048]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 70)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"BtnSave"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 26
 text = "Volver"
 
 [node name="ConfirmNew" type="ConfirmationDialog" parent="." unique_id=1406771848]
