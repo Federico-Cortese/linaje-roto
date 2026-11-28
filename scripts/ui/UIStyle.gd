@@ -9,6 +9,8 @@ const TYPE_BUTTON_LOCKED: Dictionary = {"basico": &"BtnBasicoLocked", "tecnica":
 const TYPE_BUTTON_DARK: Dictionary = {"basico": &"BtnBasicoDark", "tecnica": &"BtnTecnicaDark", "magia": &"BtnMagiaDark"}
 const TYPE_LABEL: Dictionary = {"basico": &"LabelBasico", "tecnica": &"LabelTecnica", "magia": &"LabelMagia"}
 const BRANCH_SUFFIX: Dictionary = {"guerrero": "Guerrero", "mago": "Mago", "asesino": "Asesino"}
+## Color de las líneas del árbol de cada rama
+const BRANCH_COLORS: Dictionary = {"guerrero": Color(0.95, 0.55, 0.3), "mago": Color(0.45, 0.6, 1.0), "asesino": Color(0.45, 0.85, 0.5)}
 const STAT_SUFFIX: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "mente": "Mente", "agilidad": "Agilidad"}
 
 # Ej: UIStyle.branch("Panel", "mago") -> &"PanelMago"

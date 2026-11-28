@@ -26,7 +26,8 @@ func refresh() -> void:
 	var lock_reason := CharacterStats.get_skill_lock_reason(_skill)
 	var second_line := "Nv %d" % CharacterStats.get_skill_level(skill_id)
 	if lock_reason != "":
-		second_line = lock_reason
+		# La que pide otra habilidad antes dice "Falta la anterior"; el detalle explica cuál
+		second_line = lock_reason if lock_reason.begins_with("Rama") or lock_reason.begins_with("Clase") else "Falta la anterior"
 	elif str(_skill.get("required_class_id", "")) != "":
 		second_line += " · Exclusiva"
 	text = "%s\n%s" % [_skill.get("name", skill_id), second_line]

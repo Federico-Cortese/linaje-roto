@@ -45,7 +45,7 @@ func find_item_by_name(item_name: String) -> Dictionary:
 	return {}
 
 # --- GESTIÓN DE HABILIDADES ---
-const SKILL_INT_FIELDS: Array[String] = ["mp_cost", "tp_cost", "tp_generated", "power"]
+const SKILL_INT_FIELDS: Array[String] = ["mp_cost", "tp_cost", "tp_generated", "power", "required_skill_level"]
 
 func set_skills(new_skills: Array) -> void:
 	skills.clear()

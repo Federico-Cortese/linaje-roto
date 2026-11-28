@@ -24,6 +24,8 @@ const SLOT_LABELS: Dictionary = {
 const BRANCH_HELP := "¿Cómo suben las ramas? Usá en combate las habilidades de esa rama. Cada habilidad sube de nivel con usos (5 para el Nv 2 y 10 más para el Nv 3; las básicas, el doble), y cada vez que una sube, su rama gana 1 punto. Cuando la barra de la rama se llena (los números al lado del nombre), la rama sube y desbloquea habilidades nuevas y clases."
 
 var selected_skill_id: String = ""
+var current_branch: String = "guerrero"
+var _branch_buttons: Dictionary = {}
 var _action_slots: Array[String] = [] # slot asignado a cada botón de %DetailActions
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 	for i in detail_actions.get_child_count():
 		detail_actions.get_child(i).pressed.connect(_on_action_pressed.bind(i))
 
+	_build_branch_tabs()
 	CharacterStats.stats_changed.connect(_refresh_if_visible)
 	CharacterStats.gear_changed.connect(_refresh_if_visible)
 	CharacterStats.equipment_changed.connect(_on_equipment_changed)
@@ -44,6 +47,32 @@ func _ready() -> void:
 func _refresh_if_visible() -> void:
 	if is_visible_in_tree():
 		refresh()
+
+# Una rama a la vez, a lo ancho, para que el árbol tenga lugar para ramificarse
+func _build_branch_tabs() -> void:
+	var bar := HBoxContainer.new()
+	bar.name = "BranchTabs"
+	bar.add_theme_constant_override("separation", 8)
+	add_child(bar)
+	move_child(bar, %SlotsBox.get_index() + 1)
+	for column in columns:
+		var b := Button.new()
+		b.text = column.title
+		b.custom_minimum_size = Vector2(0, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 18)
+		b.pressed.connect(_show_branch.bind(column.branch_id))
+		bar.add_child(b)
+		_branch_buttons[column.branch_id] = b
+	_show_branch(current_branch)
+
+func _show_branch(branch_id: String) -> void:
+	current_branch = branch_id
+	for column in columns:
+		column.visible = column.branch_id == branch_id
+		var b: Button = _branch_buttons.get(column.branch_id)
+		if b:
+			b.theme_type_variation = &"BtnGold" if column.branch_id == branch_id else &"BtnItem"
 
 # Rearma todo: al mostrarse o cuando cambian catálogos/stats
 func refresh() -> void:
@@ -131,7 +160,8 @@ func _refresh_details() -> void:
 
 	var lock_reason := CharacterStats.get_skill_lock_reason(skill)
 	if lock_reason != "":
-		detail_lock.text = "Bloqueada: necesitás %s." % lock_reason
+		detail_lock.text = ("Bloqueada: necesitás %s." % lock_reason) if lock_reason.begins_with("Rama") or lock_reason.begins_with("Clase") \
+			else "Bloqueada: primero subí %s (es la que está arriba en el árbol)." % lock_reason
 		detail_lock.visible = true
 		return
 

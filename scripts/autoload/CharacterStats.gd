@@ -785,6 +785,12 @@ func get_skill_lock_reason(skill: Dictionary) -> String:
 	var req_class := str(skill.get("required_class_id", ""))
 	if req_class != "" and not get_class_lineage().has(req_class):
 		return "Clase %s" % DataManager.get_class_data(req_class).get("name", req_class.capitalize())
+	# Árbol: algunas piden haber subido antes otra habilidad de la rama (las que ya tenés puestas no se bloquean)
+	var req_skill := str(skill.get("required_skill_id", "")) if skill.get("required_skill_id") != null else ""
+	if req_skill != "" and not is_skill_equipped(str(skill.get("id", ""))):
+		var req_level := maxi(1, int(skill.get("required_skill_level", 2)))
+		if get_skill_level(req_skill) < req_level:
+			return "%s Nv %d" % [DataManager.get_skill(req_skill).get("name", req_skill), req_level]
 	return ""
 
 func can_use_skill(skill: Dictionary) -> bool:
