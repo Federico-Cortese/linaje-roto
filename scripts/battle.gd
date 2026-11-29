@@ -1474,8 +1474,12 @@ func _on_ulti_pressed() -> void:
 func _ulti_intro(skill: Dictionary) -> bool:
 	var id := str(skill.get("id", ""))
 	if id == "ulti_excalibur":
-		await _excalibur_cinematic(excalibur_kill or ulti_mult >= 1.5)
-		return false
+		var s2 := skill.duplicate()
+		s2["_full"] = excalibur_kill   # la completa es solo para derrotar a Varek
+		if excalibur_kill:
+			s2["_quote"] = "Por todos los linajes rotos"
+		await UltiCinematic.play(self, s2)
+		return true
 	if UltiCinematic.has_cinematic(id):
 		await UltiCinematic.play(self, skill)
 		return true

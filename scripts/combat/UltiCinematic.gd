@@ -40,6 +40,8 @@ const STYLES: Dictionary = {
 	"ulti_sombra": {"style": "silencio", "element": "sangre", "color": Color(1.0, 0.2, 0.2)},
 	"ulti_cazarrecompensas": {"style": "cobro", "element": "luz", "color": Color(1.0, 0.75, 0.3)},
 	"ulti_espejos": {"style": "infinito", "element": "arcano", "color": Color(0.85, 0.6, 1.0)},
+	# el Héroe
+	"ulti_excalibur": {"style": "excalibur", "element": "luz", "color": Color(1.0, 0.93, 0.6)},
 }
 
 const BAR_H := 104.0
@@ -344,6 +346,9 @@ func _run() -> void:
 		"despertar":
 			if await _despertar():
 				return
+		"excalibur":
+			if await _excalibur():
+				return
 	await _outro()
 
 ## Franjas, oscurecer y el cut-in de los ojos con el nombre. ~1.9 s
@@ -411,8 +416,9 @@ func _intro() -> bool:
 	name_lbl.scale = Vector2(2.2, 2.2)
 	_layer.add_child(name_lbl)
 	var quote := Label.new()
-	if boss and str(skill.get("text", "")) != "":
-		quote.text = "«%s»" % str(skill.get("text", ""))
+	var qtext := str(skill.get("_quote", skill.get("text", "") if boss else ""))
+	if qtext != "":
+		quote.text = "«%s»" % qtext
 		quote.add_theme_font_size_override("font_size", 30)
 		quote.add_theme_color_override("font_color", Color(1, 0.95, 0.9))
 		quote.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
@@ -486,6 +492,9 @@ func _finish() -> void:
 	battle.background.modulate = _bg_mod
 	battle.cinema_overlay.color = Color(_overlay_color, 0.0)
 	_run_climax()
+	if str(cfg.get("style", "")) == "excalibur":
+		battle.moco_sprite.visible = false
+		battle.moco_sprite.scale = Vector2.ONE
 	battle.player_marker.position = _player_pos
 	battle.enemy_marker.position = _enemy_pos
 	battle.player_sprite.rotation = 0.0
@@ -1442,7 +1451,7 @@ func _put_behind(n: Node2D, over_dim := false) -> void:
 	_behind.append(n)
 
 ## "Dominio": el campo se vuelve un cielo de nebulosa (las ultis finales pasan en otro lado).
-func _domain(element: String, alpha := 1.0, time := 0.6) -> Sprite2D:
+func _domain(element: String, alpha := 1.0, time := 0.6, drift_on := true) -> Sprite2D:
 	var d := Sprite2D.new()
 	d.texture = _tex("nebula_%s.png" % element)
 	d.position = VIEW / 2.0
@@ -1451,8 +1460,9 @@ func _domain(element: String, alpha := 1.0, time := 0.6) -> Sprite2D:
 	_put_behind(d)
 	var t := _tw()
 	t.tween_property(d, "modulate:a", alpha, time)
-	var drift := _tw()
-	drift.tween_property(d, "position", VIEW / 2.0 + Vector2(-40, 10), 8.0)
+	if drift_on:
+		var drift := _tw()
+		drift.tween_property(d, "position", VIEW / 2.0 + Vector2(-40, 10), 8.0)
 	return d
 
 func _domain_out(d: Sprite2D, time := 0.5) -> void:
@@ -2975,5 +2985,399 @@ func _despertar() -> bool:
 	_domain_out(dom, 0.6)
 	_cam_to(t, _cam_pos, 1.0, 0.7)
 	if await _wait(0.7):
+		return true
+	return false
+
+# ================================================================= EXCALIBUR
+## La ulti del Héroe: la espada del linaje roto se vuelve de luz y crece hasta el cielo. ~8 s
+## Contra Varek con 200 PT (_full) es otra cinemática, única: el final del juego. ~16 s
+func _excalibur() -> bool:
+	if bool(skill.get("_full", false)):
+		return await _excalibur_final()
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	var enemy_c: Vector2 = battle._enemy_center()
+	var feet_e: Vector2 = battle.enemy_marker.position
+	battle._play_player("cast")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(30, -60), 1.4, 0.6)
+	var dom := _domain("luz", 0.9, 0.8)
+	var circle := _circle(feet + Vector2(0, -4), "luz", 2.0)
+	AudioManager.play_sfx("excalibur_charge")
+	var motes := _rising_motes(feet, 150.0)
+	t = _tw()
+	t.tween_property(battle.player_sprite, "modulate", Color(1.8, 1.7, 1.3), 0.8)
+	var g := _gather(center + Vector2(40, -60), 200.0)
+	if await _wait(1.0):
+		return true
+	g.emitting = false
+	_shockwave(center, 8.0, 1.0, 0.6)
+	var parts := _rise_sword(feet, PX * 2.4, 1.2)
+	if await _wait(1.3):
+		return true
+	var sw: Sprite2D = parts[0]
+	var tip_ray: Sprite2D = parts[1]
+	# cae
+	motes.emitting = false
+	battle._play_player("attack")
+	AudioManager.play_sfx("swing")
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "rotation", 1.32, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(tip_ray, "modulate:a", 0.0, 0.2)
+	_cam_to(t, enemy_c + Vector2(-60, -10), 1.15, 0.28)
+	if await _wait(0.28):
+		return true
+	AudioManager.play_sfx("excalibur_slash")
+	AudioManager.play_sfx("explosion_big", -3.0)
+	_flash_hold(0.2, 0.7)
+	battle.fx.shake(36.0, 0.7)
+	battle._flash_sprite(battle.enemy_sprite, Color(3, 3, 3))
+	_light_column(feet_e, PX * 2.6, 0.7)
+	var sb := _sprite(_tex("starburst_luz.png"), 5, 9.0, false, enemy_c, PX * 3.5)
+	sb.animation_finished.connect(sb.queue_free)
+	for i in 3:
+		_shockwave(enemy_c, 9.0 + i * 5.0, 1.0, 0.6 + i * 0.25)
+	_sprite(_tex("crack.png"), 3, 12.0, false, feet_e + Vector2(0, 8), PX * 2.8)
+	_burst(enemy_c, 50, 1000.0, 600.0)
+	if await _wait(0.5):
+		return true
+	# tres tajos de luz que quedan
+	for a in [0.6, -0.5, 0.05]:
+		var x := _sprite(_tex("slash_line.png"), 4, 14.0, false, enemy_c, PX * 2.8)
+		x.rotation = a
+		x.modulate = Color(1.6, 1.5, 1.0)
+		x.animation_finished.connect(x.queue_free)
+		AudioManager.play_sfx("blade_cut", -2.0)
+		battle.fx.shake(12.0, 0.1)
+		if await _wait(0.12):
+			return true
+	if await _wait(0.7):
+		return true
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "modulate:a", 0.0, 0.5)
+	t.tween_property(circle, "modulate:a", 0.0, 0.5)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 0.5)
+	_domain_out(dom, 0.6)
+	_cam_to(t, _cam_pos, 1.0, 0.7)
+	battle._play_player("idle")
+	if await _wait(0.6):
+		return true
+	return false
+
+func _rising_motes(feet: Vector2, width: float) -> CPUParticles2D:
+	var m := _particles(feet + Vector2(0, -10), 80, 1.4)
+	m.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	m.emission_rect_extents = Vector2(width, 10)
+	m.direction = Vector2(0, -1)
+	m.spread = 6.0
+	m.initial_velocity_min = 140.0
+	m.initial_velocity_max = 320.0
+	return m
+
+## La espada de luz se alza detrás del héroe y crece hasta el cielo. Devuelve [espada, rayos].
+func _rise_sword(feet: Vector2, k: float, time: float) -> Array:
+	AudioManager.play_sfx("divine")
+	var sw := Sprite2D.new()
+	sw.texture = _tex("giant_sword.png")
+	sw.offset = Vector2(0, -36)              # gira desde la empuñadura
+	sw.position = feet + Vector2(-20, 30)
+	sw.scale = Vector2(k * 0.5, 0)
+	sw.modulate = Color(2.2, 2.0, 1.4)
+	_put_behind(sw, true)
+	var tip_ray := _plain(_tex("rays_luz.png"), feet + Vector2(-20, -200), 0.0)
+	var t := _tw().set_parallel(true)
+	t.tween_property(sw, "scale", Vector2(k, k * 1.08), time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	t.tween_property(tip_ray, "position", feet + Vector2(-20, -560), time).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	t.tween_property(tip_ray, "scale", Vector2(PX * 3.0, PX * 3.0), time)
+	t.tween_property(tip_ray, "rotation", 2.5, time * 2.5)
+	_cam_to(t, Vector2(560, 300), 1.05, time)
+	battle.fx.shake(8.0, time)
+	return [sw, tip_ray]
+
+func _flash_hold(hold: float, fade: float, peak := 1.0) -> void:
+	var f := _tw()
+	f.tween_property(_flash, "color:a", peak, 0.03)
+	f.tween_interval(hold)
+	f.tween_property(_flash, "color:a", 0.0, fade)
+
+func _light_column(feet: Vector2, width: float, hold: float, tex := "pillar_luz.png", tint := Color.WHITE) -> Sprite2D:
+	var col := Sprite2D.new()
+	col.texture = _tex(tex)
+	col.position = Vector2(feet.x, feet.y - 128 * PX * 0.75)
+	col.scale = Vector2(0, PX * 1.5)
+	col.modulate = tint
+	_world.add_child(col)
+	var t := _tw()
+	t.tween_property(col, "scale:x", width, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(hold)
+	t.tween_property(col, "scale:x", 0.0, 0.5)
+	return col
+
+## Un cartel corto en el medio de la pantalla (lo que dice Moco desde adentro).
+func _shout(text: String, color: Color, time := 1.0) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 64)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
+	l.add_theme_constant_override("outline_size", 14)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(VIEW.x, 90)
+	l.position = Vector2(0, BAR_H + 20)
+	l.pivot_offset = l.size / 2.0
+	l.scale = Vector2(1.8, 1.8)
+	l.modulate.a = 0.0
+	_layer.add_child(l)
+	_layer.move_child(l, _flash.get_index())
+	var t := _tw()
+	t.set_parallel(true)
+	t.tween_property(l, "modulate:a", 1.0, 0.12)
+	t.tween_property(l, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.chain().tween_interval(time)
+	t.chain().tween_property(l, "modulate:a", 0.0, 0.3)
+	t.chain().tween_callback(l.queue_free)
+
+## Los ojos del héroe a pantalla completa por un instante (el segundo cut-in del final).
+func _eyes_flash(element: String, time := 0.7) -> void:
+	var band := TextureRect.new()
+	band.texture = _tex("cutin_eyes_%s.png" % element)
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.size = Vector2(VIEW.x, 224)
+	band.position = Vector2(0, (VIEW.y - 224) / 2.0)
+	band.pivot_offset = band.size / 2.0
+	band.scale = Vector2(1.15, 0)
+	_layer.add_child(band)
+	_layer.move_child(band, _flash.get_index())
+	var t := _tw()
+	t.tween_property(band, "scale:y", 1.0, 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(band, "scale:x", 1.0, time)
+	t.tween_interval(time * 0.6)
+	t.tween_property(band, "scale:y", 0.0, 0.1)
+	t.tween_callback(band.queue_free)
+
+# ----------------------------------------------------------------- Excalibur contra Varek: el final
+## 1. "Por todos los linajes rotos": Moco brilla al lado del héroe y se mete en la espada.
+## 2. La espada de luz crece hasta el cielo.
+## 3. Los cinco fragmentos de los jefes llegan uno por uno y se funden en la hoja.
+## 4. Varek levanta el Cáliz: el cielo de su lado se vuelve rojo y lo protege.
+## 5. La espada cae y choca contra el Cáliz; el tiempo se frena, los ojos del héroe, "¡AHORA!".
+## 6. La espada atraviesa: el Cáliz estalla y el mundo entero se vuelve blanco.
+## 7. Del piso suben luces por todos lados: los linajes liberados.
+func _excalibur_final() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	var enemy_c: Vector2 = battle._enemy_center()
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var moco: AnimatedSprite2D = battle.moco_sprite
+
+	# 1) Moco al lado del héroe
+	battle._play_player("cast")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(10, -50), 1.45, 0.7)
+	var dom := _domain("luz", 0.95, 0.9)
+	var circle := _circle(feet + Vector2(0, -4), "luz", 2.4)
+	var motes := _rising_motes(feet, 170.0)
+	AudioManager.play_sfx("excalibur_charge")
+	moco.visible = true
+	moco.play("idle")
+	moco.position = center + Vector2(-70, -60)
+	moco.scale = Vector2(PX, PX)
+	moco.modulate = Color(2.4, 2.3, 1.6, 0.0)
+	t.tween_property(moco, "modulate:a", 1.0, 0.5)
+	t.tween_property(battle.player_sprite, "modulate", Color(1.7, 1.6, 1.25), 0.9)
+	if await _wait(0.9):
+		return true
+	_shout("¡Juntos, compañero!", Color(0.75, 1.0, 0.7), 0.9)
+	AudioManager.play_sfx("moco_blip")
+	if await _wait(1.1):
+		return true
+	AudioManager.play_sfx("awakening")
+	t = _tw().set_parallel(true)
+	t.tween_property(moco, "position", center + Vector2(40, -70), 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(moco, "scale", Vector2(PX * 0.3, PX * 0.3), 0.4)
+	if await _wait(0.4):
+		return true
+	moco.visible = false
+	_flash_screen(0.7, 0.4)
+	_shockwave(center, 10.0, 1.0, 0.7)
+	battle.fx.shake(14.0, 0.4)
+
+	# 2) la espada crece hasta el cielo
+	var parts := _rise_sword(feet, PX * 2.6, 1.3)
+	var sw: Sprite2D = parts[0]
+	var tip_ray: Sprite2D = parts[1]
+	if await _wait(1.4):
+		return true
+
+	# 3) los cinco fragmentos de los jefes
+	var hub := feet + Vector2(-20, -330)
+	var tints := [Color(0.5, 1.0, 0.5), Color(0.65, 0.9, 0.35), Color(1.0, 0.7, 0.4), Color(1.0, 0.55, 0.3), Color(0.8, 0.85, 1.0)]
+	var frags: Array[Sprite2D] = []
+	for i in 5:
+		var a := TAU * i / 5.0 - PI / 2
+		var fr := _plain(_frame(_tex("starburst_luz.png"), 5, 2), hub + Vector2(cos(a), sin(a) * 0.6) * 300.0, 0.0)
+		fr.modulate = tints[i] * 1.5
+		var tt := _tw()
+		tt.tween_property(fr, "scale", Vector2(PX * 1.5, PX * 1.5), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		frags.append(fr)
+		var burst := _sprite(_tex("starburst_luz.png"), 5, 14.0, false, fr.position, PX * 1.4)
+		burst.modulate = tints[i]
+		burst.animation_finished.connect(burst.queue_free)
+		AudioManager.play_sfx("fragment", -2.0)
+		if await _wait(0.3):
+			return true
+	var spin := _tw()
+	spin.tween_method(func(v: float) -> void:
+		for i in frags.size():
+			var a := TAU * i / 5.0 - PI / 2 + v * 5.0
+			var r := 300.0 * (1.0 - v)
+			frags[i].position = hub + Vector2(cos(a), sin(a) * 0.6) * r, 0.0, 1.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(1.1):
+		return true
+	for fr in frags:
+		fr.queue_free()
+	AudioManager.play_sfx("explosion_big", -6.0)
+	AudioManager.play_sfx("divine")
+	_flash_screen(0.9, 0.5)
+	for i in 2:
+		_shockwave(hub, 12.0 + i * 6.0, 1.0, 0.7 + i * 0.2)
+	battle.fx.shake(18.0, 0.5)
+	t = _tw()
+	t.tween_property(sw, "modulate", Color(3.2, 3.0, 2.2), 0.3)
+	if await _wait(0.6):
+		return true
+
+	# 4) Varek levanta el Cáliz
+	t = _tw().set_parallel(true)
+	_cam_to(t, enemy_c + Vector2(-30, -110), 1.15, 0.6)
+	AudioManager.play_sfx("curse")
+	var red := _domain("fuego", 0.0, 0.1, false)
+	red.self_modulate = Color(0.7, 0.15, 0.2)
+	red.region_enabled = true
+	red.region_rect = Rect2(160, 0, 160, 180)       # solo la mitad del lado de Varek
+	red.position = Vector2(VIEW.x * 0.75 + 40, VIEW.y / 2.0)
+	t.tween_property(red, "modulate:a", 1.0, 0.6)
+	var ch := Sprite2D.new()
+	ch.texture = _tex("chalice.png")
+	ch.position = enemy_c + Vector2(0, -190)
+	ch.scale = Vector2(PX * 0.8, PX * 0.8)
+	ch.modulate = Color(1.6, 0.6, 0.6, 0.0)
+	_put_behind(ch, true)
+	t.tween_property(ch, "modulate:a", 1.0, 0.5)
+	t.tween_property(ch, "scale", Vector2(PX * 2.6, PX * 2.6), 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var redray := _plain(_tex("rays_fuego.png"), ch.position, PX * 2.6)
+	redray.modulate = Color(1.3, 0.3, 0.3, 0.0)
+	t.tween_property(redray, "modulate:a", 0.8, 0.5)
+	t.tween_property(redray, "rotation", -1.5, 3.0)
+	t.tween_property(battle.enemy_sprite, "modulate", Color(1.7, 0.6, 0.6), 0.6)
+	var barrier := _plain(_tex("ring.png"), enemy_c, PX * 3.4)
+	barrier.modulate = Color(1.4, 0.25, 0.3, 0.0)
+	t.tween_property(barrier, "modulate:a", 0.85, 0.5)
+	battle.fx.shake(6.0, 1.2)
+	if await _wait(1.3):
+		return true
+
+	# 5) cae la espada y choca contra el Cáliz
+	motes.emitting = false
+	battle._play_player("attack")
+	AudioManager.play_sfx("swing")
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "rotation", 1.05, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(tip_ray, "modulate:a", 0.0, 0.2)
+	_cam_to(t, Vector2(720, 330), 1.05, 0.3)
+	if await _wait(0.3):
+		return true
+	AudioManager.play_sfx("anvil_slam")
+	AudioManager.play_sfx("hit_crit")
+	_flash_screen(0.8, 0.3)
+	battle.fx.shake(30.0, 0.4)
+	var clash := _particles(enemy_c + Vector2(-90, -60), 60, 0.4)
+	clash.direction = Vector2(-1, -0.3)
+	clash.spread = 70.0
+	clash.initial_velocity_min = 300.0
+	clash.initial_velocity_max = 700.0
+	clash.gravity = Vector2(0, 900)
+	t = _tw()
+	for i in 3:
+		t.tween_property(sw, "rotation", 1.0, 0.05)
+		t.tween_property(sw, "rotation", 1.07, 0.05)
+	if await _wait(0.5):
+		return true
+	# el tiempo se frena
+	AudioManager.play_sfx("time_stop")
+	_overlay(Color(0.05, 0.05, 0.06), 0.55, Color(0.4, 0.4, 0.42), 0.15)
+	clash.emitting = false
+	if await _wait(0.4):
+		return true
+	_eyes_flash("luz", 0.9)
+	AudioManager.play_sfx("cutin")
+	if await _wait(0.6):
+		return true
+	_shout("¡AHORA!", Color(1.0, 0.95, 0.6), 0.6)
+	AudioManager.play_sfx("moco_blip")
+	if await _wait(0.6):
+		return true
+
+	# 6) la espada atraviesa: el Cáliz estalla y todo se vuelve blanco
+	_overlay(Color(0, 0, 0), 0.2, _bg_mod, 0.1)
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "rotation", 1.34, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(barrier, "scale", Vector2(PX * 6, PX * 6), 0.2)
+	t.tween_property(barrier, "modulate:a", 0.0, 0.2)
+	if await _wait(0.12):
+		return true
+	AudioManager.play_sfx("excalibur_slash")
+	AudioManager.play_sfx("explosion_big")
+	_flash_hold(1.6, 1.6)
+	battle.fx.shake(56.0, 1.6)
+	battle._flash_sprite(battle.enemy_sprite, Color(3, 3, 3))
+	var shards := _burst(ch.position, 60, 1100.0, 600.0, _tex("shard.png"))
+	shards.color = Color(1.4, 0.8, 0.5)
+	ch.visible = false
+	redray.visible = false
+	_light_column(feet_e, PX * 4.5, 1.4)
+	var sb := _sprite(_tex("starburst_luz.png"), 5, 8.0, false, enemy_c, PX * 6.0)
+	sb.animation_finished.connect(sb.queue_free)
+	for i in 6:
+		_shockwave(enemy_c, 10.0 + i * 5.0, 1.0, 0.7 + i * 0.3)
+	_sprite(_tex("crack.png"), 3, 12.0, false, feet_e + Vector2(0, 8), PX * 4.0)
+	_burst(enemy_c, 100, 1300.0, 500.0)
+	if await _wait(1.0):
+		return true
+	red.visible = false
+	for a in [0.75, -0.75, 0.0]:
+		var x := _sprite(_tex("slash_line.png"), 4, 9.0, false, enemy_c, PX * 4.4)
+		x.rotation = a
+		x.modulate = Color(1.7, 1.6, 1.1)
+		x.animation_finished.connect(x.queue_free)
+	AudioManager.play_sfx("hit_crit")
+	if await _wait(1.4):
+		return true
+
+	# 7) los linajes liberados: luces que suben desde todo el piso
+	AudioManager.play_sfx("heal")
+	AudioManager.play_sfx("divine", -4.0)
+	var souls := _particles(Vector2(640, 600), 90, 2.4)
+	souls.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	souls.emission_rect_extents = Vector2(680, 30)
+	souls.direction = Vector2(0, -1)
+	souls.spread = 8.0
+	souls.initial_velocity_min = 90.0
+	souls.initial_velocity_max = 220.0
+	souls.scale_amount_min = PX * 0.8
+	souls.scale_amount_max = PX * 1.6
+	t = _tw().set_parallel(true)
+	_cam_to(t, _cam_pos, 1.0, 1.4)
+	t.tween_property(sw, "modulate:a", 0.0, 1.0)
+	t.tween_property(circle, "modulate:a", 0.0, 0.8)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 1.0)
+	t.tween_property(battle.enemy_sprite, "modulate", Color.WHITE, 1.0)
+	if await _wait(2.0):
+		return true
+	souls.emitting = false
+	_domain_out(dom, 0.8)
+	battle._play_player("idle")
+	if await _wait(0.8):
 		return true
 	return false
