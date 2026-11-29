@@ -543,6 +543,240 @@ def tendril():
     return sheet(frames, 4)
 
 
+# ---------------------------------------------------------------- clases finales
+def nebula(element):
+    """Fondo de "dominio" para las ultis finales: cielo oscuro, nubes de nebulosa en franjas
+    y estrellas. 320x180 (se ve a pantalla completa)."""
+    ramp = RAMPS[element]
+    base = {"fuego": hexc("12040a"), "luz": hexc("0d0a1e"), "sombra": hexc("07030d"), "acero": hexc("05070d")}[element]
+    neb = [base, ramp[0], ramp[1], ramp[2], ramp[3]]
+    img = canvas(320, 180, base)
+    import random
+    rnd = random.Random(5)
+    for y in range(180):
+        for x in range(320):
+            n = fbm(x * 0.012, y * 0.02, 31, 5)
+            swirl = fbm(x * 0.03 + n * 2, y * 0.03, 37, 3)
+            v = (n - 0.42) * 2.2 + (swirl - 0.5) * 0.6 - abs(y - 90) / 180
+            if v > 0:
+                img.putpixel((x, y), neb[band(min(1.0, v), len(neb), x, y, 0.35)])
+    for _ in range(260):
+        x, y = rnd.randrange(320), rnd.randrange(180)
+        c = P["white"] if rnd.random() < 0.3 else ramp[min(5, 3 + rnd.randrange(3))]
+        img.putpixel((x, y), c)
+        if rnd.random() < 0.06:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                _put(img, x + dx, y + dy, _a(c, 150))
+    return img
+
+
+def giant_hammer():
+    """Martillo de luz dorado (cabeza de yunque y mango largo). 40x64."""
+    W, H = 40, 64
+    img = canvas(W, H)
+    g = [P["gold_d"], P["gold"], P["gold_l"], hexc("fff8d8")]
+    # mango
+    for y in range(22, 62):
+        for x in range(17, 23):
+            img.putpixel((x, y), g[band(0.8 - (x - 17) / 7, 4, x, y, 0.3)])
+    for y in (34, 42, 50):
+        for x in range(16, 24):
+            img.putpixel((x, y), g[0])
+    for y in range(58, 64):
+        for x in range(15, 25):
+            img.putpixel((x, y), g[1] if x < 20 else g[0])
+    # cabeza
+    for y in range(2, 22):
+        for x in range(1, 39):
+            narrow = y > 14 and (x < 7 or x > 32)
+            if narrow:
+                continue
+            v = 0.85 - 0.5 * (y - 2) / 20 - 0.3 * x / 40
+            img.putpixel((x, y), g[band(v, 4, x, y, 0.3)])
+    # runas en la cabeza
+    for x in range(10, 30, 4):
+        for y in range(8, 13):
+            if (x // 4 + y) % 2 == 0:
+                img.putpixel((x, y), P["white"])
+    return outline(img)
+
+
+def giant_sword():
+    """Espada enorme (hoja lisa y guarda), en tonos claros para teñirla en Godot. 24x88."""
+    W, H = 24, 88
+    img = canvas(W, H)
+    st = [P["iron_d"], P["iron"], P["iron_l"], P["white"]]
+    for y in range(2, 64):
+        half = 4.5 if y > 8 else 4.5 * (y - 2) / 6
+        for x in range(W):
+            d = x + 0.5 - 12
+            if abs(d) <= half:
+                img.putpixel((x, y), st[3 if abs(d) < 0.8 else 2 if d < 0 else 1])
+    for y in range(64, 69):
+        for x in range(2, 22):
+            img.putpixel((x, y), P["gold"] if y < 67 else P["gold_d"])
+    for y in range(69, 84):
+        for x in range(10, 14):
+            img.putpixel((x, y), P["wood"] if x < 12 else P["wood_d"])
+    for y in range(84, 88):
+        for x in range(9, 15):
+            img.putpixel((x, y), P["gold"])
+    return outline(img)
+
+
+def sun():
+    """Sol que late: núcleo blanco, franjas de fuego y corona que flamea. 4 cuadros de 64x64."""
+    ramp = RAMPS["fuego"]
+    frames = []
+    for f in range(4):
+        img = canvas(64, 64)
+        for y in range(64):
+            for x in range(64):
+                dx, dy = x + 0.5 - 32, y + 0.5 - 32
+                d = math.hypot(dx, dy)
+                ang = math.atan2(dy, dx)
+                corona = 22 + 4 * math.sin(ang * 7 + f * 1.6) + 3 * fbm(ang * 2 + f, f * 0.7, 9, 2)
+                if d > corona:
+                    continue
+                v = 1 - d / corona * 0.9 + (fbm(x * 0.2 + f, y * 0.2, 4, 2) - 0.5) * 0.25
+                img.putpixel((x, y), _a(ramp[band(v, len(ramp), x, y, 0.3)], 255 if d < corona - 2 else 200))
+        frames.append(img)
+    return sheet(frames, 4)
+
+
+def rays(element="luz"):
+    """Rayos que salen del centro (para girar detrás de una estrella). 96x96."""
+    ramp = RAMPS[element]
+    img = canvas(96, 96)
+    for y in range(96):
+        for x in range(96):
+            dx, dy = x + 0.5 - 48, y + 0.5 - 48
+            d = math.hypot(dx, dy)
+            if d < 6 or d > 47:
+                continue
+            ang = math.atan2(dy, dx)
+            w = abs(math.sin(ang * 8))
+            if w > 0.82:
+                a = int(220 * (1 - d / 47))
+                img.putpixel((x, y), _a(ramp[4 if w > 0.95 else 3], a))
+    return img
+
+
+def shade():
+    """Soldado de sombra de la Quiebra: silueta violeta oscura con ojos rojos y espada. 2 cuadros de 24x32."""
+    ramp = RAMPS["sombra"]
+    frames = []
+    rows = ["........oooo............",
+            ".......oVVVVo...........",
+            "......oVVVVVVo..........",
+            "......oVrVVrVo..........",
+            "......oVVVVVVo..........",
+            ".......oVVVVo...........",
+            ".....ooVVVVVVoo.........",
+            "....oVVVVVVVVVVo.....o..",
+            "...oVVVVVVVVVVVVo...oSo.",
+            "...oVVoVVVVVVoVVo..oSo..",
+            "...oVVooVVVVooVVo.oSo...",
+            "...oVVo.oVVo.oVVooSo....",
+            "....oo..oVVo..ooVVo.....",
+            "........oVVo....oo......",
+            ".......oVVVVo...........",
+            "......oVVVVVVo..........",
+            "......oVVooVVo..........",
+            ".....oVVo..oVVo.........",
+            ".....oVVo..oVVo.........",
+            "....oVVVo..oVVVo........"]
+    pal = {"o": P["outline"], "V": ramp[1], "r": P["red_l"], "S": P["iron_l"]}
+    for f in range(2):
+        img = canvas(24, 32)
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch in pal:
+                    c = pal[ch]
+                    if ch == "V" and (i + j + f) % 5 == 0:
+                        c = ramp[2]
+                    img.putpixel((i, j + 10 + (f if j < 12 else 0)), c)
+        # humo en los pies
+        for x in range(3, 18):
+            if (x + f) % 3:
+                _put(img, x, 30, _a(ramp[2], 160))
+                _put(img, x + 1, 31, _a(ramp[1], 110))
+        frames.append(img)
+    return sheet(frames, 2)
+
+
+def dagger():
+    """Daga arrojadiza apuntando a la derecha. 16x6."""
+    img = canvas(16, 6)
+    for x in range(6, 16):
+        w = 1 if x < 14 else 0
+        for y in range(3 - w, 3 + w + 1):
+            img.putpixel((x, y), P["iron_l"] if y <= 2 else P["iron"])
+    for y in range(1, 5):
+        img.putpixel((5, y), P["gold"])
+    for x in range(1, 5):
+        img.putpixel((x, 3), P["wood_d"])
+        img.putpixel((x, 2), P["wood"])
+    return outline(img)
+
+
+def poster():
+    """Cartel de "se busca": pergamino, una mira roja y una moneda. 40x52."""
+    W, H = 40, 52
+    img = canvas(W, H)
+    par = [P["path_d"], P["path"], P["path_l"], P["cream"]]
+    for y in range(H):
+        for x in range(W):
+            v = 0.8 - 0.3 * fbm(x * 0.2, y * 0.2, 2, 2) - 0.25 * (abs(x - 20) / 20 + abs(y - 26) / 26)
+            img.putpixel((x, y), par[band(v, 4, x, y, 0.3)])
+    # barras de "título" (renglones)
+    for y in (5, 6, 9):
+        for x in range(8, 32):
+            if y != 9 or 12 < x < 28:
+                img.putpixel((x, y), P["wood_dd"])
+    # mira
+    for y in range(14, 40):
+        for x in range(6, 34):
+            d = math.hypot(x + 0.5 - 20, y + 0.5 - 27)
+            if 10 <= d <= 11.2 or (abs(x - 20) < 1 and 13 < y < 41) or (abs(y - 27) < 1 and 5 < x < 35):
+                img.putpixel((x, y), P["red_d"])
+    # moneda abajo
+    for y in range(42, 49):
+        for x in range(16, 24):
+            if math.hypot(x + 0.5 - 20, y + 0.5 - 45.5) < 3.6:
+                img.putpixel((x, y), P["gold"] if x < 20 else P["gold_d"])
+    # clavo
+    img.putpixel((20, 1), P["iron_d"]); img.putpixel((20, 2), P["iron"])
+    return outline(img)
+
+
+def moon():
+    """Luna en cuarto creciente, pálida. 48x48."""
+    img = canvas(48, 48)
+    m = [P["marble_dd"], P["marble_d"], P["marble"], P["marble_l"], P["white"]]
+    for y in range(48):
+        for x in range(48):
+            d1 = math.hypot(x + 0.5 - 24, y + 0.5 - 24)
+            d2 = math.hypot(x + 0.5 - 33, y + 0.5 - 18)
+            if d1 <= 20 and d2 > 17:
+                v = 0.9 - d1 / 26 - (x - 10) / 60
+                img.putpixel((x, y), m[band(v, 5, x, y, 0.3)])
+    return img
+
+
+def feather():
+    """Pluma negra que cae (para partículas). 6x10."""
+    img = canvas(6, 10)
+    for y in range(10):
+        half = 2.4 * math.sin(math.pi * (y + 0.5) / 10)
+        for x in range(6):
+            if abs(x + 0.5 - 3) <= half:
+                img.putpixel((x, y), P["outline"] if x < 3 else P["slate_d"])
+    for y in range(10):
+        img.putpixel((3, y), P["slate_l"])
+    return img
+
+
 ELEMENTS = ("fuego", "hielo", "rayo", "sombra", "luz", "neutro", "acero", "sangre", "arcano")
 
 
@@ -570,6 +804,21 @@ def build(only=None):
     save(thrust(), "ulti/thrust.png")
     save(reticle(), "ulti/reticle.png")
     save(tendril(), "ulti/tendril.png")
+    for el in ("fuego", "luz", "sombra", "acero"):
+        save(nebula(el), f"ulti/nebula_{el}.png")
+    for el in ("fuego", "sombra"):
+        save(light_pillar(el), f"ulti/pillar_{el}.png")
+        save(starburst(el), f"ulti/starburst_{el}.png")
+    save(giant_hammer(), "ulti/giant_hammer.png")
+    save(giant_sword(), "ulti/giant_sword.png")
+    save(sun(), "ulti/sun.png")
+    save(rays("luz"), "ulti/rays_luz.png")
+    save(rays("fuego"), "ulti/rays_fuego.png")
+    save(shade(), "ulti/shade.png")
+    save(dagger(), "ulti/dagger.png")
+    save(poster(), "ulti/poster.png")
+    save(moon(), "ulti/moon.png")
+    save(feather(), "ulti/feather.png")
 
 
 if __name__ == "__main__":

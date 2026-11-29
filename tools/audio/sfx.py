@@ -247,6 +247,18 @@ def drain():
     b = tone(sweep(95, 330, 1.2, 1.5), 1.2, "saw", 1.0) * 0.2
     return echo(at([(0, a + b), (0, noise(1.2, 200, 1500, 1.5) * 0.25)]), 0.12, 0.35, 3)
 
+@sfx
+def time_stop():
+    """El tiempo se detiene: barrido que baja y una campana que queda sonando."""
+    down = tone(sweep(1600, 120, 0.6, 0.6), 0.6, "sine", 3) * 0.4
+    bell = at([(0, inst_bell(mtof(nm("A5")), 1.6, 0.5)), (0, inst_bell(mtof(nm("E6")), 1.6, 0.3))])
+    return echo(at([(0, down), (0.25, bell), (0, noise(0.5, 2000, None, 6) * 0.2)]), 0.2, 0.4, 4)
+@sfx
+def divine():
+    """Coro que se abre: para las apariciones grandes de luz."""
+    ch = at([(0, inst_choir(mtof(nm(n)), 2.0, 0.7)) for n in ["D4", "A4", "D5", "F#5", "A5"]])
+    return echo(at([(0, ch * 0.8), (0, noise(2.0, 3000, None, 1.0) * 0.06)]), 0.22, 0.35, 3)
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     for name, fn in SFX.items():

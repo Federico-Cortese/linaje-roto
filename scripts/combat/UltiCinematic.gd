@@ -31,8 +31,15 @@ const STYLES: Dictionary = {
 	"ulti_asesino": {"style": "sentencia", "element": "sangre", "color": Color(1.0, 0.25, 0.25)},
 	"ulti_brujo": {"style": "pacto", "element": "sombra", "color": Color(0.7, 0.35, 1.0)},
 	# clases finales
-	"ulti_archimago": {"style": "meteoro", "element": "fuego", "color": Color(1.0, 0.55, 0.2),
-		"tint": Color(0.22, 0.02, 0.0), "sky": Color(1.0, 0.45, 0.35)},
+	"ulti_paladin": {"style": "martillo", "element": "luz", "color": Color(1.0, 0.85, 0.4)},
+	"ulti_esgrima": {"style": "estocada", "element": "acero", "color": Color(0.8, 0.9, 1.0)},
+	"ulti_espadachin": {"style": "runa", "element": "fuego", "color": Color(1.0, 0.5, 0.2)},
+	"ulti_archimago": {"style": "supernova", "element": "fuego", "color": Color(1.0, 0.55, 0.2)},
+	"ulti_cruzado": {"style": "estrella", "element": "luz", "color": Color(1.0, 0.92, 0.6)},
+	"ulti_nigromante": {"style": "legion", "element": "sombra", "color": Color(0.7, 0.35, 1.0)},
+	"ulti_sombra": {"style": "silencio", "element": "sangre", "color": Color(1.0, 0.2, 0.2)},
+	"ulti_cazarrecompensas": {"style": "cobro", "element": "luz", "color": Color(1.0, 0.75, 0.3)},
+	"ulti_espejos": {"style": "infinito", "element": "arcano", "color": Color(0.85, 0.6, 1.0)},
 }
 
 const BAR_H := 104.0
@@ -60,6 +67,7 @@ var _bar_top: ColorRect
 var _bar_bot: ColorRect
 var _flash: ColorRect
 var _skip_btn: Button
+var _behind: Array[Node] = []  # lo que va entre el fondo y los luchadores
 
 static func has_cinematic(skill_id: String) -> bool:
 	return STYLES.has(skill_id)
@@ -225,6 +233,33 @@ func _run() -> void:
 		"pacto":
 			if await _pacto():
 				return
+		"supernova":
+			if await _supernova():
+				return
+		"martillo":
+			if await _martillo():
+				return
+		"estocada":
+			if await _estocada():
+				return
+		"runa":
+			if await _runa():
+				return
+		"estrella":
+			if await _estrella():
+				return
+		"legion":
+			if await _legion():
+				return
+		"silencio":
+			if await _silencio():
+				return
+		"cobro":
+			if await _cobro():
+				return
+		"infinito":
+			if await _infinito():
+				return
 	await _outro()
 
 ## Franjas, oscurecer y el cut-in de los ojos con el nombre. ~1.9 s
@@ -360,6 +395,9 @@ func _finish() -> void:
 	battle.enemy_sprite.modulate = Color.WHITE
 	battle._play_player("idle")
 	_hide_ui(false)
+	for n in _behind:
+		if is_instance_valid(n):
+			n.queue_free()
 	_world.queue_free()
 	_layer.queue_free()
 	done.emit()
@@ -1288,6 +1326,866 @@ func _pacto() -> bool:
 		t.tween_property(s, "scale:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_property(circle, "modulate:a", 0.0, 0.5)
 	_cam_to(t, _cam_pos, 1.0, 0.5)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- piezas de las ultis finales
+## Pone un nodo detrás de los luchadores (encima del fondo; si over_dim, también encima del velo).
+func _put_behind(n: Node2D, over_dim := false) -> void:
+	battle.add_child(n)
+	var ref: Node = battle.cinema_overlay if over_dim else battle.background
+	battle.move_child(n, ref.get_index() + 1)
+	_behind.append(n)
+
+## "Dominio": el campo se vuelve un cielo de nebulosa (las ultis finales pasan en otro lado).
+func _domain(element: String, alpha := 1.0, time := 0.6) -> Sprite2D:
+	var d := Sprite2D.new()
+	d.texture = _tex("nebula_%s.png" % element)
+	d.position = VIEW / 2.0
+	d.scale = Vector2(PX * 1.25, PX * 1.25)
+	d.modulate = Color(1, 1, 1, 0)
+	_put_behind(d)
+	var t := _tw()
+	t.tween_property(d, "modulate:a", alpha, time)
+	var drift := _tw()
+	drift.tween_property(d, "position", VIEW / 2.0 + Vector2(-40, 10), 8.0)
+	return d
+
+func _domain_out(d: Sprite2D, time := 0.5) -> void:
+	var t := _tw()
+	t.tween_property(d, "modulate:a", 0.0, time)
+
+func _plain(tex: Texture2D, pos: Vector2, k: float) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.position = pos
+	s.scale = Vector2(k, k)
+	_world.add_child(s)
+	return s
+
+## Proyectil simple (sprite quieto) de a hasta b.
+func _throw(tex: Texture2D, a: Vector2, b: Vector2, time: float, k: float) -> Sprite2D:
+	var s := _plain(tex, a, k)
+	s.rotation = (b - a).angle()
+	var t := _tw()
+	t.tween_property(s, "position", b, time)
+	t.tween_callback(s.queue_free)
+	return s
+
+# ----------------------------------------------------------------- Supernova (Archimago)
+## Viaje al espacio: tres círculos en el cielo, nace un sol, colapsa y explota. ~6.8 s
+func _supernova() -> bool:
+	var tip: Vector2 = battle.player_marker.position + Vector2(64, -78)
+	var enemy_c: Vector2 = battle._enemy_center()
+	var sky := Vector2(820, 200)
+	battle._play_player("cast")
+	AudioManager.play_sfx("ulti_charge")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(420, 460), 1.3, 0.6)
+	_overlay(Color(0.15, 0.02, 0.0), 0.35, Color(0.6, 0.4, 0.35), 0.6)
+	var circle := _circle(battle.player_marker.position + Vector2(0, -4), "fuego", 1.5)
+	var g := _gather(tip)
+	var dom := _domain("fuego", 1.0, 0.9)
+	if await _wait(1.0):
+		return true
+	# tres círculos gigantes en el cielo
+	g.emitting = false
+	AudioManager.play_sfx("divine")
+	t = _tw().set_parallel(true)
+	_cam_to(t, Vector2(760, 300), 1.05, 0.7)
+	var rings: Array[Node2D] = []
+	for i in 3:
+		var root := Node2D.new()
+		root.position = sky + Vector2(0, 40 - i * 40)
+		root.scale = Vector2.ZERO
+		_world.add_child(root)
+		var c := Sprite2D.new()
+		c.texture = _tex("circle_fuego.png")
+		root.add_child(c)
+		var k := PX * (1.4 + i * 0.9)
+		var tt := _tw().set_parallel(true)
+		tt.tween_property(root, "scale", Vector2(k, k * 0.42), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(i * 0.18)
+		tt.tween_property(c, "rotation", TAU * (1 if i % 2 == 0 else -1), 4.0)
+		rings.append(root)
+	for i in 3:
+		AudioManager.play_sfx("magic_cast", -6.0)
+		if await _wait(0.2):
+			return true
+	if await _wait(0.4):
+		return true
+	# nace el sol
+	AudioManager.play_sfx("fire_cast")
+	AudioManager.play_sfx("excalibur_charge", -4.0)
+	var ray := _plain(_tex("rays_fuego.png"), sky, 0.0)
+	var sun := _sprite(_tex("sun.png"), 4, 10.0, true, sky, 0.0)
+	t = _tw().set_parallel(true)
+	t.tween_property(sun, "scale", Vector2(PX * 2.6, PX * 2.6), 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(ray, "scale", Vector2(PX * 3.4, PX * 3.4), 1.3)
+	t.tween_property(ray, "rotation", 2.0, 2.0)
+	battle.fx.shake(5.0, 1.3)
+	var feed := _gather(sky, 360.0)
+	feed.amount = 90
+	if await _wait(1.3):
+		return true
+	# colapsa
+	feed.emitting = false
+	t = _tw().set_parallel(true)
+	t.tween_property(sun, "scale", Vector2(PX * 0.25, PX * 0.25), 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	t.tween_property(sun, "modulate", Color(3, 3, 3), 0.3)
+	t.tween_property(ray, "scale", Vector2(PX * 0.5, PX * 0.5), 0.3)
+	for r in rings:
+		t.tween_property(r, "scale", Vector2.ZERO, 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	if await _wait(0.45):
+		return true
+	# ¡SUPERNOVA!
+	sun.queue_free()
+	ray.queue_free()
+	AudioManager.play_sfx("explosion_big")
+	AudioManager.play_sfx("excalibur_slash", -2.0)
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 1.0, 0.03)
+	f.tween_interval(0.18)
+	f.tween_property(_flash, "color:a", 0.0, 0.9)
+	battle.fx.shake(42.0, 1.1)
+	var boom := _sprite(_tex("explosion.png"), 6, 8.0, false, sky, PX * 5.0)
+	boom.animation_finished.connect(boom.queue_free)
+	for i in 3:
+		_shockwave(sky, 8.0 + i * 5.0, 1.0, 0.6 + i * 0.25)
+	_burst(sky, 90, 1100.0, 200.0)
+	if await _wait(0.5):
+		return true
+	# la lluvia de fuego cae sobre el enemigo
+	t = _tw().set_parallel(true)
+	_cam_to(t, enemy_c + Vector2(-40, -20), 1.15, 0.5)
+	for i in 6:
+		var target := enemy_c + Vector2(randf_range(-110, 110), randf_range(-70, 50))
+		var m := _sprite(_tex("meteor.png"), 4, 12.0, true, sky + Vector2(randf_range(-80, 80), 0), PX * 0.9)
+		m.offset = Vector2(-8, -8)
+		m.rotation = (target - m.position).angle() - PI / 4
+		var tt := _tw()
+		tt.tween_property(m, "position", target, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tt.tween_callback(m.queue_free)
+		tt.tween_callback(func() -> void:
+			if _skipped:
+				return
+			var b := _sprite(_tex("starburst_fuego.png"), 5, 14.0, false, target, PX * 2.4)
+			b.animation_finished.connect(b.queue_free)
+			battle.fx.shake(14.0, 0.15)
+			AudioManager.play_sfx("fire_hit", -2.0, 0.15)
+			battle._flash_sprite(battle.enemy_sprite, Color(2, 1.4, 1)))
+		if await _wait(0.13):
+			return true
+	if await _wait(0.6):
+		return true
+	var big := _sprite(_tex("explosion.png"), 6, 9.0, false, enemy_c, PX * 2.8)
+	big.animation_finished.connect(big.queue_free)
+	AudioManager.play_sfx("explosion_big", -3.0)
+	_impact(enemy_c, 30.0, 0.7)
+	_domain_out(dom, 0.8)
+	t = _tw().set_parallel(true)
+	t.tween_property(circle, "modulate:a", 0.0, 0.4)
+	_cam_to(t, _cam_pos, 1.0, 0.8)
+	battle._play_player("idle")
+	if await _wait(0.7):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Martillo del Yunque Eterno (Paladín)
+## Se abre el cielo, baja un martillo de luz colosal y aplasta al enemigo. ~6.5 s
+func _martillo() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var enemy_c: Vector2 = battle._enemy_center()
+	battle._play_player("attack")
+	AudioManager.play_sfx("ulti_charge")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, feet + Vector2(60, -110), 1.3, 0.6)
+	var dom := _domain("luz", 0.8, 0.8)
+	var circle := _circle(feet + Vector2(0, -4), "luz", 1.7)
+	var motes := _particles(feet + Vector2(0, -10), 60, 1.2)
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(120, 10)
+	motes.direction = Vector2(0, -1)
+	motes.spread = 6.0
+	motes.initial_velocity_min = 120.0
+	motes.initial_velocity_max = 260.0
+	t = _tw()
+	t.tween_property(battle.player_sprite, "modulate", Color(1.6, 1.4, 0.8), 0.6)
+	if await _wait(1.1):
+		return true
+	# el cielo se abre sobre el enemigo
+	AudioManager.play_sfx("divine")
+	t = _tw().set_parallel(true)
+	_cam_to(t, Vector2(800, 320), 1.05, 0.7)
+	var pillars: Array[Sprite2D] = []
+	for i in 3:
+		var p := Sprite2D.new()
+		p.texture = _tex("pillar_luz.png")
+		p.position = Vector2(feet_e.x - 160 + i * 160, feet_e.y - 128 * PX * 0.75)
+		p.scale = Vector2(0, PX * 1.5)
+		_world.add_child(p)
+		var tt := _tw()
+		tt.tween_property(p, "scale:x", PX * 1.0, 0.25).set_delay(0.15 * i)
+		pillars.append(p)
+	if await _wait(0.7):
+		return true
+	# aparece el martillo, alzado
+	AudioManager.play_sfx("excalibur_charge")
+	var hammer := Sprite2D.new()
+	hammer.texture = _tex("giant_hammer.png")
+	hammer.offset = Vector2(0, -30)         # gira desde la punta del mango
+	hammer.position = feet_e + Vector2(-400, -40)
+	hammer.scale = Vector2(PX * 1.7, PX * 1.7)
+	hammer.rotation = -0.2
+	hammer.modulate = Color(3, 3, 3, 0)
+	_world.add_child(hammer)
+	t = _tw().set_parallel(true)
+	t.tween_property(hammer, "modulate", Color(1.3, 1.2, 1.0, 1), 0.6)
+	t.tween_property(hammer, "rotation", -0.65, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	battle.fx.shake(6.0, 1.0)
+	if await _wait(1.0):
+		return true
+	# ¡golpe!
+	AudioManager.play_sfx("swing")
+	t = _tw()
+	t.tween_property(hammer, "rotation", 1.45, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.2):
+		return true
+	AudioManager.play_sfx("anvil_slam")
+	AudioManager.play_sfx("explosion_big")
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 1.0, 0.03)
+	f.tween_interval(0.12)
+	f.tween_property(_flash, "color:a", 0.0, 0.7)
+	battle.fx.shake(44.0, 0.9)
+	battle._flash_sprite(battle.enemy_sprite, Color(2, 2, 2))
+	var cr := _sprite(_tex("crack.png"), 3, 12.0, false, feet_e + Vector2(0, 8), PX * 3.4)
+	var d := _sprite(_tex("dust.png"), 4, 9.0, false, feet_e + Vector2(0, -50), PX * 3.6)
+	d.animation_finished.connect(d.queue_free)
+	for i in 3:
+		_shockwave(feet_e, 10.0 + i * 5.0, 0.25, 0.6 + i * 0.2)
+	var sb := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, enemy_c, PX * 3.5)
+	sb.animation_finished.connect(sb.queue_free)
+	_burst(feet_e + Vector2(0, -20), 60, 900.0, 1500.0)
+	motes.emitting = false
+	battle.fx.play("stun", battle._enemy_top())
+	if await _wait(0.9):
+		return true
+	t = _tw().set_parallel(true)
+	t.tween_property(hammer, "modulate:a", 0.0, 0.5)
+	t.tween_property(hammer, "position:y", hammer.position.y - 120, 0.5)
+	t.tween_property(cr, "modulate:a", 0.0, 0.7)
+	t.tween_property(circle, "modulate:a", 0.0, 0.4)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 0.4)
+	for p in pillars:
+		t.tween_property(p, "scale:x", 0.0, 0.4)
+	_domain_out(dom, 0.6)
+	_cam_to(t, _cam_pos, 1.0, 0.7)
+	battle._play_player("idle")
+	if await _wait(0.6):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Estocada Perfecta (Maestro de esgrima)
+## Se detiene el tiempo: diez estocadas quedan congeladas alrededor del enemigo, el tiempo
+## vuelve y entran todas juntas; después una sola que lo atraviesa. ~6 s
+func _estocada() -> bool:
+	var enemy_c: Vector2 = battle._enemy_center()
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var t := _tw().set_parallel(true)
+	_cam_to(t, battle._player_center() + Vector2(30, -20), 1.45, 0.5)
+	if await _wait(0.5):
+		return true
+	# el tiempo se detiene
+	AudioManager.play_sfx("time_stop")
+	_overlay(Color(0.08, 0.08, 0.12), 0.55, Color(0.45, 0.45, 0.5), 0.3)
+	var gl := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, battle._player_center() + Vector2(4, -26), PX * 0.9)
+	gl.animation_finished.connect(gl.queue_free)
+	_shockwave(battle._player_center(), 14.0, 1.0, 0.8)
+	if await _wait(0.6):
+		return true
+	_afterimage()
+	battle.player_sprite.modulate.a = 0.0
+	t = _tw().set_parallel(true)
+	_cam_to(t, enemy_c + Vector2(0, 20), 1.3, 0.4)
+	# diez estocadas congeladas
+	var th_tex := _tex("thrust.png")
+	var frozen: Array[Sprite2D] = []
+	for i in 10:
+		var a := TAU * i / 10.0 + 0.2
+		var s := _plain(_frame(th_tex, 3, 1), enemy_c + Vector2(cos(a), sin(a)) * 260.0, PX * 0.9)
+		s.rotation = a + PI          # apuntan al enemigo
+		s.offset = Vector2(48, 0)
+		s.modulate = Color(0.85, 0.95, 1.2, 0.0)
+		var tt := _tw()
+		tt.tween_property(s, "modulate:a", 0.9, 0.08)
+		frozen.append(s)
+		AudioManager.play_sfx("blade_cut", -10.0, 0.3)
+		if await _wait(0.09):
+			return true
+	if await _wait(0.4):
+		return true
+	# el tiempo vuelve: entran todas
+	_overlay(Color(0, 0, 0), 0.4, Color(0.7, 0.7, 0.75), 0.1)
+	t = _tw().set_parallel(true)
+	for s in frozen:
+		t.tween_property(s, "position", enemy_c - Vector2(48, 0).rotated(s.rotation) * PX * 0.9, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.12):
+		return true
+	for s in frozen:
+		s.queue_free()
+	AudioManager.play_sfx("hit_crit")
+	AudioManager.play_sfx("blade_cut")
+	_impact(enemy_c, 24.0, 0.6)
+	if await _wait(0.5):
+		return true
+	# la perfecta
+	battle.player_marker.position = feet_e + Vector2(-420, 0)
+	battle.player_sprite.modulate.a = 1.0
+	battle._play_player("attack")
+	await _dash(feet_e + Vector2(260, 0), 6)
+	if _skipped:
+		return true
+	battle.player_sprite.flip_h = true
+	var big := _sprite(th_tex, 3, 12.0, false, enemy_c + Vector2(-80, 0), PX * 3.4)
+	big.animation_finished.connect(big.queue_free)
+	AudioManager.play_sfx("excalibur_slash")
+	AudioManager.play_sfx("hit_crit")
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 1.0, 0.03)
+	f.tween_interval(0.1)
+	f.tween_property(_flash, "color:a", 0.0, 0.6)
+	battle.fx.shake(36.0, 0.6)
+	_shockwave(enemy_c, 9.0, 1.0, 0.6)
+	_burst(enemy_c, 26, 800.0, 900.0, _tex("shard.png"))
+	if await _wait(1.0):
+		return true
+	battle.player_sprite.flip_h = false
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.player_marker, "position", _player_pos, 0.35)
+	_overlay(Color(0, 0, 0), 0.3, _bg_mod, 0.4)
+	_cam_to(t, _cam_pos, 1.0, 0.5)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Runa Final (Espadachín arcano)
+## Cinco runas cargan la espada; detrás del héroe se alza una espada de fuego gigante que cae
+## sobre el enemigo y hace estallar una columna de fuego. ~6.5 s
+func _runa() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var tip: Vector2 = feet + Vector2(52, -84)
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var enemy_c: Vector2 = battle._enemy_center()
+	battle._play_player("cast")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, feet + Vector2(40, -100), 1.35, 0.5)
+	_overlay(Color(0.15, 0.02, 0.0), 0.65, Color(0.6, 0.35, 0.3), 0.4)
+	var runes: Array[Sprite2D] = []
+	for i in 5:
+		var a := -PI * 0.9 + i * PI * 0.2
+		var r := _plain(_tex("circle_fuego.png"), tip + Vector2(cos(a), sin(a)) * 170.0, 0.0)
+		var tt := _tw().set_parallel(true)
+		tt.tween_property(r, "scale", Vector2(PX * 0.55, PX * 0.55), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tt.tween_property(r, "rotation", TAU, 3.0)
+		runes.append(r)
+		AudioManager.play_sfx("magic_cast", -6.0)
+		_throw(_tex("ember.png"), r.position, tip, 0.25, PX * 2)
+		if await _wait(0.22):
+			return true
+	# la espada se enciende
+	AudioManager.play_sfx("fire_cast")
+	var fire := _particles(tip, 40, 0.5)
+	fire.direction = Vector2(0, -1)
+	fire.spread = 30.0
+	fire.initial_velocity_min = 60.0
+	fire.initial_velocity_max = 160.0
+	t = _tw().set_parallel(true)
+	for r in runes:
+		t.tween_property(r, "position", tip, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.tween_property(r, "scale", Vector2.ZERO, 0.25)
+	if await _wait(0.25):
+		return true
+	_flash_screen(0.6, 0.3)
+	# se alza la espada gigante
+	AudioManager.play_sfx("excalibur_charge")
+	var sw := Sprite2D.new()
+	sw.texture = _tex("giant_sword.png")
+	sw.offset = Vector2(0, -36)          # gira desde la empuñadura
+	sw.position = feet + Vector2(-30, 40)
+	sw.scale = Vector2(PX * 2.2, 0)
+	sw.rotation = -0.25
+	sw.modulate = Color(1.8, 0.9, 0.45)
+	_put_behind(sw, true)
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "scale:y", PX * 2.2, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_cam_to(t, Vector2(640, 340), 1.0, 0.6)
+	var blade_fire := _particles(feet + Vector2(-30, -350), 70, 0.6)
+	blade_fire.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	blade_fire.emission_rect_extents = Vector2(30, 300)
+	blade_fire.direction = Vector2(0, -1)
+	blade_fire.initial_velocity_min = 40.0
+	blade_fire.initial_velocity_max = 120.0
+	battle.fx.shake(6.0, 1.0)
+	if await _wait(1.0):
+		return true
+	# cae sobre el enemigo
+	blade_fire.emitting = false
+	AudioManager.play_sfx("swing")
+	battle._play_player("attack")
+	t = _tw()
+	t.tween_property(sw, "rotation", 1.25, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.22):
+		return true
+	AudioManager.play_sfx("explosion_big")
+	AudioManager.play_sfx("excalibur_slash", -3.0)
+	_impact(enemy_c, 36.0, 0.9)
+	var col := Sprite2D.new()
+	col.texture = _tex("pillar_fuego.png")
+	col.position = Vector2(feet_e.x, feet_e.y - 128 * PX * 0.75)
+	col.scale = Vector2(0, PX * 1.5)
+	_world.add_child(col)
+	var boom := _sprite(_tex("explosion.png"), 6, 9.0, false, enemy_c, PX * 2.8)
+	boom.animation_finished.connect(boom.queue_free)
+	t = _tw()
+	t.tween_property(col, "scale:x", PX * 2.6, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.5)
+	t.tween_property(col, "scale:x", 0.0, 0.35)
+	_burst(feet_e + Vector2(0, -40), 70, 900.0, 300.0)
+	if await _wait(0.9):
+		return true
+	fire.emitting = false
+	t = _tw().set_parallel(true)
+	t.tween_property(sw, "modulate:a", 0.0, 0.4)
+	_cam_to(t, _cam_pos, 1.0, 0.6)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Estrella Guardiana (Cruzado)
+## De noche baja una estrella enorme y entra en el héroe; después lo cuida dando vueltas. ~6 s
+func _estrella() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	battle._play_player("cast")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(40, -120), 1.15, 0.7)
+	var dom := _domain("luz", 0.85, 0.8)
+	var circle := _circle(feet + Vector2(0, -4), "luz", 1.6)
+	AudioManager.play_sfx("divine")
+	if await _wait(0.6):
+		return true
+	# baja la estrella
+	var star_pos := center + Vector2(0, -470)
+	var ray := _plain(_tex("rays_luz.png"), star_pos, PX * 1.0)
+	var star := _sprite(_tex("sun.png"), 4, 8.0, true, star_pos, PX * 0.7)
+	star.modulate = Color(1.3, 1.25, 0.9)
+	var fall := _particles(Vector2(center.x, 0), 50, 1.6)
+	fall.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	fall.emission_rect_extents = Vector2(400, 10)
+	fall.direction = Vector2(0, 1)
+	fall.spread = 15.0
+	fall.initial_velocity_min = 80.0
+	fall.initial_velocity_max = 200.0
+	t = _tw().set_parallel(true)
+	t.tween_property(star, "position", center + Vector2(0, -170), 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(ray, "position", center + Vector2(0, -170), 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(star, "scale", Vector2(PX * 1.6, PX * 1.6), 1.6)
+	t.tween_property(ray, "scale", Vector2(PX * 3.2, PX * 3.2), 1.6)
+	t.tween_property(ray, "rotation", 1.6, 2.4)
+	AudioManager.play_sfx("excalibur_charge", -2.0)
+	if await _wait(1.6):
+		return true
+	# entra en el héroe
+	t = _tw().set_parallel(true)
+	t.tween_property(star, "position", center, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(star, "scale", Vector2(PX * 0.3, PX * 0.3), 0.25)
+	t.tween_property(ray, "scale", Vector2.ZERO, 0.25)
+	if await _wait(0.25):
+		return true
+	star.queue_free()
+	AudioManager.play_sfx("awakening")
+	AudioManager.play_sfx("heal")
+	_flash_screen(1.0, 0.7)
+	_shockwave(center, 10.0, 1.0, 0.7)
+	_shockwave(feet, 12.0, 0.3, 0.8)
+	t = _tw()
+	t.tween_property(battle.player_sprite, "modulate", Color(2, 1.9, 1.4), 0.15)
+	t.tween_property(battle.player_sprite, "modulate", Color(1.3, 1.25, 1.0), 0.6)
+	for off in [Vector2(-90, -30), Vector2(90, -50), Vector2(-40, -140), Vector2(60, 30)]:
+		var b := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, center + off, PX * 1.6)
+		b.animation_finished.connect(b.queue_free)
+	if await _wait(0.5):
+		return true
+	# la estrellita guardiana da vueltas
+	var guard := _plain(_frame(_tex("starburst_luz.png"), 5, 2), center, PX * 0.6)
+	var orbit := _tw()
+	orbit.tween_method(func(a: float) -> void:
+		guard.position = center + Vector2(cos(a) * 110, sin(a) * 40 - 20)
+		guard.z_index = 1 if sin(a) > 0 else -1, 0.0, TAU * 1.5, 1.4)
+	AudioManager.play_sfx("mana")
+	if await _wait(1.3):
+		return true
+	fall.emitting = false
+	t = _tw().set_parallel(true)
+	t.tween_property(guard, "modulate:a", 0.0, 0.3)
+	t.tween_property(circle, "modulate:a", 0.0, 0.4)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 0.4)
+	_domain_out(dom, 0.5)
+	_cam_to(t, _cam_pos, 1.0, 0.6)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Legión de la Quiebra (Nigromante)
+## El piso se abre, salen tres soldados de sombra y cada uno le roba vida al enemigo. ~6.5 s
+func _legion() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var enemy_c: Vector2 = battle._enemy_center()
+	var center: Vector2 = battle._player_center()
+	battle._play_player("cast")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(560, 420), 1.15, 0.6)
+	var dom := _domain("sombra", 0.85, 0.7)
+	_overlay(Color(0.06, 0.0, 0.1), 0.4, Color(0.5, 0.35, 0.65), 0.6)
+	AudioManager.play_sfx("curse")
+	var rift := _sprite(_tex("crack.png"), 3, 8.0, false, Vector2(560, feet.y + 6), PX * 1.8)
+	rift.modulate = Color(0.6, 0.2, 0.9)
+	var circle := _circle(Vector2(560, feet.y - 4), "sombra", 2.2)
+	if await _wait(0.8):
+		return true
+	# se levanta la legión
+	var shades: Array[AnimatedSprite2D] = []
+	for i in 3:
+		var pos := Vector2(470 + i * 95, feet.y - 16 * PX * 1.3 + 10)
+		var sh := _sprite(_tex("shade.png"), 2, 4.0, true, pos + Vector2(0, 90), PX * 1.3)
+		sh.modulate = Color(1.9, 1.3, 2.4, 0.0)
+		var tt := _tw().set_parallel(true)
+		tt.tween_property(sh, "position", pos, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tt.tween_property(sh, "modulate:a", 1.0, 0.3)
+		var smoke := _sprite(_tex("starburst_sombra.png"), 5, 10.0, false, pos + Vector2(0, 50), PX * 1.6)
+		smoke.animation_finished.connect(smoke.queue_free)
+		shades.append(sh)
+		AudioManager.play_sfx("poison", -4.0)
+		battle.fx.shake(6.0, 0.2)
+		if await _wait(0.3):
+			return true
+	if await _wait(0.4):
+		return true
+	# cada sombra ataca y le devuelve la vida al héroe
+	t = _tw().set_parallel(true)
+	_cam_to(t, Vector2(700, 420), 1.1, 0.4)
+	for i in 3:
+		var sh := shades[i]
+		AudioManager.play_sfx("swing")
+		var tt := _tw()
+		tt.tween_property(sh, "position", feet_e + Vector2(-120, -16 * PX * 1.3 + 10), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if await _wait(0.18):
+			return true
+		var sl := _sprite(_tex("slash_line.png"), 4, 16.0, false, enemy_c + Vector2(0, -20 + i * 20), PX * 1.6)
+		sl.rotation = [-0.6, 0.5, -0.1][i]
+		sl.modulate = Color(1.0, 0.5, 1.4)
+		sl.animation_finished.connect(sl.queue_free)
+		AudioManager.play_sfx("hit")
+		battle.fx.shake(12.0, 0.15)
+		battle._flash_sprite(battle.enemy_sprite, Color(1.4, 0.6, 1.8))
+		var sb := _sprite(_tex("starburst_sombra.png"), 5, 12.0, false, sh.position, PX * 2.0)
+		sb.animation_finished.connect(sb.queue_free)
+		sh.queue_free()
+		# la vida vuelve
+		for k in 4:
+			_throw(_tex("ember.png"), enemy_c + Vector2(randf_range(-30, 30), randf_range(-30, 30)), center, 0.45, PX * 2.0)
+		if await _wait(0.4):
+			return true
+	AudioManager.play_sfx("drain")
+	AudioManager.play_sfx("heal", -3.0)
+	t = _tw()
+	t.tween_property(battle.player_sprite, "modulate", Color(1.6, 1.0, 1.9), 0.2)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 0.5)
+	_shockwave(center, 4.0, 1.0, 0.5)
+	if await _wait(0.6):
+		return true
+	_domain_out(dom, 0.5)
+	t = _tw().set_parallel(true)
+	t.tween_property(rift, "modulate:a", 0.0, 0.5)
+	t.tween_property(circle, "modulate:a", 0.0, 0.5)
+	_overlay(Color(0, 0, 0), 0.3, _bg_mod, 0.5)
+	_cam_to(t, _cam_pos, 1.0, 0.6)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Muerte Silenciosa (Sombra silente)
+## El mundo se vuelve blanco y los dos quedan como manchas de tinta bajo una luna roja.
+## Un trazo negro cruza la pantalla... silencio... y recién ahí el golpe. ~6 s
+func _silencio() -> bool:
+	var enemy_c: Vector2 = battle._enemy_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(700, 380), 1.1, 0.5)
+	t.tween_property(battle.cinema_overlay, "color", Color(0.93, 0.9, 0.86, 1.0), 0.35)
+	t.tween_property(battle.player_sprite, "modulate", Color(0.06, 0.04, 0.06), 0.35)
+	t.tween_property(battle.enemy_sprite, "modulate", Color(0.06, 0.04, 0.06), 0.35)
+	AudioManager.play_sfx("time_stop", -6.0)
+	var moon := Sprite2D.new()
+	moon.texture = _tex("moon.png")
+	moon.position = enemy_c + Vector2(30, -170)
+	moon.scale = Vector2(PX * 2.6, PX * 2.6)
+	moon.modulate = Color(0.85, 0.12, 0.12, 0.0)
+	_put_behind(moon, true)
+	t.tween_property(moon, "modulate:a", 1.0, 0.6)
+	var feathers := _particles(Vector2(640, -20), 24, 3.0)
+	feathers.texture = _tex("feather.png")
+	feathers.color_ramp = null
+	feathers.scale_amount_min = PX * 0.8
+	feathers.scale_amount_max = PX * 1.2
+	feathers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	feathers.emission_rect_extents = Vector2(700, 10)
+	feathers.direction = Vector2(0, 1)
+	feathers.spread = 20.0
+	feathers.initial_velocity_min = 60.0
+	feathers.initial_velocity_max = 120.0
+	feathers.angular_velocity_min = -90.0
+	feathers.angular_velocity_max = 90.0
+	if await _wait(1.0):
+		return true
+	# el héroe ya no está
+	battle.player_sprite.modulate.a = 0.0
+	if await _wait(0.6):
+		return true
+	# un solo trazo
+	var line := _sprite(_tex("slash_line.png"), 4, 10.0, false, enemy_c, PX * 3.6)
+	line.rotation = -0.35
+	line.modulate = Color(0.05, 0.02, 0.04)
+	line.animation_finished.connect(line.queue_free)
+	AudioManager.play_sfx("blade_cut", -4.0)
+	battle.player_marker.position = battle.enemy_marker.position + Vector2(170, 0)
+	battle.player_sprite.flip_h = true
+	battle.player_sprite.modulate = Color(0.06, 0.04, 0.06, 1.0)
+	if await _wait(1.0):
+		return true
+	# ... y recién ahora
+	_flash.color = Color(0.85, 0.05, 0.05, 0.0)
+	AudioManager.play_sfx("hit_crit")
+	AudioManager.play_sfx("excalibur_slash", -3.0)
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 0.85, 0.03)
+	f.tween_property(_flash, "color:a", 0.0, 0.7)
+	battle.fx.shake(34.0, 0.6)
+	_shockwave(enemy_c, 8.0, 1.0, 0.6)
+	var burst := _burst(enemy_c, 40, 700.0, 300.0, _tex("feather.png"))
+	burst.angular_velocity_min = -200.0
+	burst.angular_velocity_max = 200.0
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.enemy_sprite, "modulate", Color(2.0, 0.4, 0.4), 0.15)
+	if await _wait(0.9):
+		return true
+	feathers.emitting = false
+	_flash.color = Color(1, 1, 1, 0)
+	battle.player_sprite.flip_h = false
+	battle.player_marker.position = _player_pos
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.cinema_overlay, "color", Color(0, 0, 0, 0.3), 0.4)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 0.4)
+	t.tween_property(battle.enemy_sprite, "modulate", Color.WHITE, 0.4)
+	t.tween_property(moon, "modulate:a", 0.0, 0.4)
+	_cam_to(t, _cam_pos, 1.0, 0.5)
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Cobro Final (Cazarrecompensas)
+## Se clava el cartel de "se busca", la mira se cierra, una ráfaga de dagas y el cobro. ~6 s
+func _cobro() -> bool:
+	var enemy_c: Vector2 = battle._enemy_center()
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var center: Vector2 = battle._player_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(760, 400), 1.15, 0.5)
+	_overlay(Color(0.2, 0.12, 0.04), 0.55, Color(0.95, 0.78, 0.55), 0.4)
+	if await _wait(0.4):
+		return true
+	# el cartel
+	var poster := _plain(_tex("poster.png"), enemy_c + Vector2(-330, -150), PX * 4.0)
+	poster.rotation = -0.5
+	poster.modulate.a = 0.0
+	t = _tw().set_parallel(true)
+	t.tween_property(poster, "scale", Vector2(PX * 1.8, PX * 1.8), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(poster, "rotation", -0.12, 0.2)
+	t.tween_property(poster, "modulate:a", 1.0, 0.1)
+	if await _wait(0.2):
+		return true
+	AudioManager.play_sfx("anvil_slam", -8.0)
+	battle.fx.shake(10.0, 0.2)
+	if await _wait(0.5):
+		return true
+	# la mira
+	var r := _plain(_tex("reticle.png"), enemy_c, PX * 3.0)
+	r.modulate.a = 0.0
+	t = _tw().set_parallel(true)
+	t.tween_property(r, "modulate:a", 1.0, 0.2)
+	t.tween_property(r, "scale", Vector2(PX * 1.2, PX * 1.2), 0.6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	t.tween_property(r, "rotation", PI / 2, 0.6)
+	for i in 3:
+		AudioManager.play_sfx("ui_move")
+		if await _wait(0.2):
+			return true
+	AudioManager.play_sfx("coin")
+	# ráfaga de dagas
+	battle._play_player("attack")
+	t = _tw().set_parallel(true)
+	_cam_to(t, Vector2(620, 420), 1.0, 0.3)
+	var dag := _tex("dagger.png")
+	for i in 6:
+		var hit := enemy_c + Vector2(randf_range(-40, 20), randf_range(-60, 40))
+		_throw(dag, center + Vector2(30, -10), hit, 0.14, PX * 1.4)
+		AudioManager.play_sfx("swing", -6.0, 0.2)
+		if await _wait(0.07):
+			return true
+		AudioManager.play_sfx("hit", -4.0, 0.1)
+		battle._flash_sprite(battle.enemy_sprite, Color(2, 2, 2))
+		battle.fx.shake(6.0, 0.08)
+		battle.fx.play("hit", hit)
+		if await _wait(0.05):
+			return true
+	if await _wait(0.3):
+		return true
+	# el cobro
+	AudioManager.play_sfx("swing")
+	await _dash(feet_e + Vector2(-140, 0), 5)
+	if _skipped:
+		return true
+	var th := _sprite(_tex("thrust.png"), 3, 12.0, false, enemy_c, PX * 2.4)
+	th.modulate = Color(1.3, 1.1, 0.6)
+	th.animation_finished.connect(th.queue_free)
+	AudioManager.play_sfx("hit_crit")
+	AudioManager.play_sfx("buy")
+	_impact(enemy_c, 32.0, 0.9)
+	var sb := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, enemy_c, PX * 3.0)
+	sb.animation_finished.connect(sb.queue_free)
+	_burst(enemy_c, 40, 800.0, 1300.0, _frame(_tex("coin.png"), 4, 0))
+	t = _tw().set_parallel(true)
+	t.tween_property(poster, "rotation", 0.8, 0.5)
+	t.tween_property(poster, "position:y", poster.position.y + 300, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(poster, "modulate:a", 0.0, 0.5)
+	t.tween_property(r, "modulate:a", 0.0, 0.3)
+	t.tween_property(r, "scale", Vector2(PX * 2.4, PX * 2.4), 0.3)
+	for i in 4:
+		AudioManager.play_sfx("coin", -4.0, 0.3)
+		if await _wait(0.12):
+			return true
+	if await _wait(0.3):
+		return true
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.player_marker, "position", _player_pos, 0.3)
+	_overlay(Color(0, 0, 0), 0.3, _bg_mod, 0.4)
+	_cam_to(t, _cam_pos, 1.0, 0.5)
+	battle._play_player("idle")
+	if await _wait(0.5):
+		return true
+	return false
+
+# ----------------------------------------------------------------- Reflejo Infinito (Maestro de espejos)
+## Un calidoscopio: dos anillos de espejos giran en sentidos contrarios, el héroe se multiplica
+## y todo estalla en un destello de colores que le deja un escudo de cristal. ~6 s
+func _infinito() -> bool:
+	var center: Vector2 = battle._player_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(60, -20), 1.25, 0.5)
+	var dom := _domain("acero", 0.85, 0.6)
+	_overlay(Color(0.06, 0.02, 0.1), 0.4, Color(0.6, 0.5, 0.7), 0.5)
+	battle._play_player("cast")
+	AudioManager.play_sfx("time_stop", -4.0)
+	var spr: AnimatedSprite2D = battle.player_sprite
+	var frame_tex := spr.sprite_frames.get_frame_texture(spr.animation, spr.frame)
+	var inner: Array[Sprite2D] = []
+	var outer: Array[Sprite2D] = []
+	var clones: Array[Sprite2D] = []
+	for i in 8:
+		inner.append(_plain(_tex("shard.png"), center, PX * 1.1))
+	for i in 12:
+		outer.append(_plain(_tex("shard.png"), center, PX * 1.7))
+	for i in 6:
+		var c := _plain(frame_tex, center, spr.global_scale.x)
+		c.offset = spr.offset
+		clones.append(c)
+	var state := {"a": 0.0, "r": 0.0, "hue": 0.0}
+	var layout := func() -> void:
+		var a: float = state["a"]
+		var r: float = state["r"]
+		var hue: float = state["hue"]
+		for i in inner.size():
+			var ang := a + TAU * i / inner.size()
+			inner[i].position = center + Vector2(cos(ang), sin(ang) * 0.6) * r * 0.6
+			inner[i].rotation = ang + PI / 2
+			inner[i].modulate = Color.from_hsv(fmod(hue + i * 0.12, 1.0), 0.35, 1.2)
+		for i in outer.size():
+			var ang := -a * 0.7 + TAU * i / outer.size()
+			outer[i].position = center + Vector2(cos(ang), sin(ang) * 0.6) * r
+			outer[i].rotation = ang - PI / 2
+			outer[i].modulate = Color.from_hsv(fmod(hue + 0.5 + i * 0.08, 1.0), 0.35, 1.2)
+		for i in clones.size():
+			var ang := a * 0.5 + TAU * i / clones.size() + 0.3
+			clones[i].position = center + Vector2(cos(ang), sin(ang) * 0.45) * r * 0.8 + Vector2(0, 56)
+			clones[i].modulate = Color(Color.from_hsv(fmod(hue + i * 0.16, 1.0), 0.4, 1.3), 0.55)
+	var spin := _tw()
+	spin.tween_method(func(v: float) -> void:
+		state["a"] = v
+		state["hue"] = v * 0.15
+		state["r"] = minf(300.0, v * 260.0) + sin(v * 3.0) * 30.0
+		layout.call(), 0.0, 9.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	AudioManager.play_sfx("shield")
+	for i in 6:
+		AudioManager.play_sfx("dodge", -6.0, 0.25)
+		if i == 3:
+			AudioManager.play_sfx("divine", -6.0)
+		if await _wait(0.5):
+			return true
+	if await _wait(0.25):
+		return true
+	# estallan
+	spin.kill()
+	AudioManager.play_sfx("explosion_big", -4.0)
+	AudioManager.play_sfx("awakening")
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 1.0, 0.03)
+	f.tween_interval(0.1)
+	f.tween_property(_flash, "color:a", 0.0, 0.6)
+	battle.fx.shake(22.0, 0.5)
+	t = _tw().set_parallel(true)
+	for s in inner + outer:
+		var out_dir: Vector2 = (s.position - center).normalized()
+		t.tween_property(s, "position", s.position + out_dir * 700.0, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(s, "rotation", s.rotation + 6.0, 0.6)
+		t.tween_property(s, "modulate:a", 0.0, 0.6)
+	for c in clones:
+		t.tween_property(c, "position", center + Vector2(0, 56), 0.2)
+		t.tween_property(c, "modulate:a", 0.0, 0.25)
+	_shockwave(center, 10.0, 1.0, 0.7)
+	var sb := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, center, PX * 3.0)
+	sb.modulate = Color(1.2, 0.9, 1.4)
+	sb.animation_finished.connect(sb.queue_free)
+	# el escudo de cristal
+	var barrier := _plain(_tex("ring.png"), center, PX * 3.0)
+	barrier.modulate = Color(0.85, 0.75, 1.3, 0.0)
+	var bt := _tw()
+	bt.tween_property(barrier, "modulate:a", 0.8, 0.3)
+	for i in 2:
+		bt.tween_property(barrier, "scale", Vector2(PX * 3.3, PX * 3.3), 0.25)
+		bt.tween_property(barrier, "scale", Vector2(PX * 3.0, PX * 3.0), 0.25)
+	bt.tween_property(barrier, "modulate:a", 0.0, 0.4)
+	if await _wait(1.3):
+		return true
+	_domain_out(dom, 0.5)
+	t = _tw().set_parallel(true)
+	_overlay(Color(0, 0, 0), 0.3, _bg_mod, 0.5)
+	_cam_to(t, _cam_pos, 1.0, 0.6)
 	battle._play_player("idle")
 	if await _wait(0.5):
 		return true
