@@ -194,6 +194,59 @@ def excalibur_slash():
     ring = sum(inst_bell(mtof(nm(n)), 1.6, 0.4) for n in ["E5", "B5", "E6"])
     return echo(at([(0, whoosh), (0.15, boom), (0.15, drum_crash(1.0) * 0.8), (0.2, ring)]), 0.16, 0.35)
 
+# --- cinemáticas de las ultis ---
+@sfx
+def cutin():
+    """El cut-in de los ojos: latigazo de aire y un "shing" metálico."""
+    whoosh = noise(0.35, 800, 7000, 7) * np.sin(np.linspace(0, np.pi, int(0.35 * SR))) * 0.7
+    shing = at([(0, inst_bell(mtof(nm("E6")), 0.9, 0.45)), (0, inst_bell(mtof(nm("B6")), 0.9, 0.45)), (0, tone(sweep(3000, 5200, 0.25), 0.4, "sine", 6) * 0.2)])
+    return echo(at([(0, whoosh), (0.12, shing), (0.12, drum_kick(0.6) * 0.5)]), 0.11, 0.3, 3)
+@sfx
+def ulti_charge():
+    """Carga larga y grave: el aire se junta alrededor del héroe."""
+    rise = tone(sweep(70, 420, 1.6, 1.6), 1.6, "saw", 0.5) * 0.2
+    swell = at([(0, inst_choir(mtof(nm(n)), 1.6, 0.6)) for n in ["A3", "E4", "A4", "C5"]])
+    return at([(0, rise), (0, swell * 0.55), (0, noise(1.6, 300, 3000, 0.6) * 0.15)])
+@sfx
+def meteor_fall():
+    """La estrella cae: rugido de fuego que baja."""
+    roar = noise(1.1, 120, 2500, 1.2) * np.linspace(0.3, 1.0, int(1.1 * SR)) * 0.7
+    whistle = tone(sweep(1800, 300, 1.1, 1.2), 1.1, "sine", 1.0) * 0.25
+    return at([(0, roar), (0, whistle)])
+@sfx
+def explosion_big():
+    boom = at([(0, drum_kick(1.0) * 1.3), (0, drum_timpani(1.0, 55) * 0.9), (0.02, drum_crash(1.0) * 0.7)])
+    body = noise(1.4, 60, 1800, 2.2) * 0.9
+    return echo(at([(0, boom), (0, body), (0.1, noise(0.8, 1200, 6000, 4) * 0.3)]), 0.18, 0.3, 3)
+
+@sfx
+def anvil_slam():
+    """El escudo torre se clava: yunque, bombo y polvo."""
+    clang = at([(0, drum_anvil(1.0) * 0.9), (0.03, drum_anvil(0.8) * 0.4)])
+    return echo(at([(0, drum_kick(1.0) * 1.2), (0, clang), (0, noise(0.6, 100, 1500, 4) * 0.6), (0.02, drum_crash(0.7) * 0.4)]), 0.14, 0.3, 3)
+@sfx
+def star_hit():
+    """Una estrella que pega: destello de campanitas y golpe."""
+    sparkle = at([(i * 0.03, inst_bell(mtof(nm(n)), 0.5, 0.35)) for i, n in enumerate(["E6", "G#6", "B6", "E7"])])
+    return echo(at([(0, drum_kick(0.8) * 0.8), (0, noise(0.3, 1500, None, 10) * 0.35), (0, sparkle)]), 0.09, 0.3, 3)
+@sfx
+def blade_cut():
+    """Tajo rapidísimo: silbido agudo y corte."""
+    return at([(0, noise(0.12, 3000, None, 25) * 0.6), (0, tone(sweep(5000, 1800, 0.1), 0.12, "sine", 20) * 0.3), (0.02, drum_kick(0.4) * 0.3)])
+
+@sfx
+def thunder():
+    """Rayo: chasquido seco y trueno que rueda."""
+    crack = noise(0.08, 2000, None, 40) * 1.0
+    roll = noise(1.5, 40, 900, 2.0) * 0.8
+    return at([(0, crack), (0.02, drum_kick(1.0) * 0.8), (0.05, roll)])
+@sfx
+def drain():
+    """La sombra chupa la vida: remolino grave que sube."""
+    a = tone(sweep(90, 320, 1.2, 1.5), 1.2, "saw", 1.0) * 0.25
+    b = tone(sweep(95, 330, 1.2, 1.5), 1.2, "saw", 1.0) * 0.2
+    return echo(at([(0, a + b), (0, noise(1.2, 200, 1500, 1.5) * 0.25)]), 0.12, 0.35, 3)
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     for name, fn in SFX.items():

@@ -582,11 +582,12 @@ func _use_skill(skill: Dictionary) -> void:
 	var category := CharacterStats.get_skill_category(skill)
 	var is_magic: bool = skill.get("skill_type", "") == "magia" or str(skill.get("scaling_stat", "")) == "magia" and is_ulti
 	_play_player("attack" if category == "ofensiva" and not is_magic else "cast")
+	var cinematic := false
 	if is_ulti:
-		await _ulti_intro(skill)
+		cinematic = await _ulti_intro(skill)
 	match category:
 		"ofensiva":
-			if is_ulti and str(skill.get("id", "")) == "ulti_excalibur":
+			if is_ulti and (cinematic or str(skill.get("id", "")) == "ulti_excalibur"):
 				await _apply_damage_skill(skill)
 			elif is_magic:
 				AudioManager.play_sfx("fire_cast" if _magic_fx(skill, "orb") == "orb_fire" else "magic_cast")
@@ -1465,11 +1466,17 @@ func _on_ulti_pressed() -> void:
 	update_hud(true)
 	_use_skill(ulti)
 
-# Presentación de la ulti: Excalibur tiene su cinemática; las demás, un destello y temblor
-func _ulti_intro(skill: Dictionary) -> void:
-	if str(skill.get("id", "")) == "ulti_excalibur":
+# Presentación de la ulti: Excalibur tiene su cinemática; las que tienen cut-in
+# (UltiCinematic) la suya; las demás, un destello y temblor.
+# Devuelve true si la cinemática ya mostró el golpe (no hace falta el proyectil).
+func _ulti_intro(skill: Dictionary) -> bool:
+	var id := str(skill.get("id", ""))
+	if id == "ulti_excalibur":
 		await _excalibur_cinematic(excalibur_kill or ulti_mult >= 1.5)
-		return
+		return false
+	if UltiCinematic.has_cinematic(id):
+		await UltiCinematic.play(self, skill)
+		return true
 	AudioManager.play_sfx("ulti")
 	await _fade(cinema_overlay, 0.45, 0.2)
 	fx.play("buff", _player_center())
@@ -1478,6 +1485,7 @@ func _ulti_intro(skill: Dictionary) -> void:
 	await _flash()
 	fx.shake(14.0, 0.35)
 	await _fade(cinema_overlay, 0.0, 0.25)
+	return false
 
 func _fade(rect: ColorRect, alpha: float, time: float) -> void:
 	var t := create_tween()
