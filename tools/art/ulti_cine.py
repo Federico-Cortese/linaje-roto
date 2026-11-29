@@ -777,6 +777,110 @@ def feather():
     return img
 
 
+# ---------------------------------------------------------------- ultis de los jefes
+def slime_drop():
+    """Gota gigante de gelatina que cae y salpica. 3 cuadros de 24x24 (gota, aplastada, salpicón)."""
+    sl = [P["slime_dd"], P["slime_d"], P["slime"], P["slime_l"], P["slime_hl"]]
+    frames = []
+    for f in range(3):
+        img = canvas(24, 24)
+        if f < 2:
+            rx, ry, cy = (8, 10, 12) if f == 0 else (11, 6, 18)
+            for y in range(24):
+                for x in range(24):
+                    dx, dy = (x + 0.5 - 12) / rx, (y + 0.5 - cy) / ry
+                    top = dy < 0 and f == 0 and abs(dx) < (1 + dy) * 0.6   # punta arriba
+                    if dx * dx + dy * dy <= 1 or top:
+                        v = 0.75 - 0.4 * dx - 0.3 * dy
+                        img.putpixel((x, y), sl[band(v, 5, x, y, 0.3)])
+            _put(img, 8, cy - 3, P["white"]); _put(img, 9, cy - 3, P["white"])
+        else:
+            for k in range(8):
+                a = k * math.pi / 4
+                for r in range(4, 11):
+                    if r > 4 + (k % 3) * 2 + 3:
+                        break
+                    _put(img, int(12 + math.cos(a) * r), int(16 + math.sin(a) * r * 0.6), sl[2 if r < 8 else 1])
+        frames.append(outline(img))
+    return sheet(frames, 3)
+
+
+def rock():
+    """Roca que cae del techo de la mina. 16x16."""
+    img = canvas(16, 16)
+    rc = [P["cave_dd"], P["cave_d"], P["cave"], P["cave_l"]]
+    for y in range(16):
+        for x in range(16):
+            n = fbm(x * 0.4, y * 0.4, 13, 2)
+            d = math.hypot((x + 0.5 - 8) / 7, (y + 0.5 - 8) / 6) + (n - 0.5) * 0.35
+            if d <= 1:
+                img.putpixel((x, y), rc[band(0.85 - 0.5 * x / 16 - 0.35 * y / 16 + (n - 0.5) * 0.3, 4, x, y, 0.3)])
+    return outline(img)
+
+
+def book():
+    """Libro volando, abierto, con las hojas en llamas. 2 cuadros de 16x12."""
+    frames = []
+    for f in range(2):
+        img = canvas(16, 12)
+        lift = 0 if f == 0 else 2
+        for x in range(1, 15):
+            y0 = 5 + abs(x - 7.5) * (0.35 if f == 0 else -0.25) - lift * (abs(x - 7.5) > 3)
+            for y in range(int(y0), int(y0) + 4):
+                c = P["cream"] if y == int(y0) else P["wall_d"]
+                if x in (1, 14) or y == int(y0) + 3:
+                    c = P["roof_r_d"]
+                _put(img, x, y, c)
+        for (x, y) in ((4, 2), (7, 1), (10, 2), (12, 3), (5, 3)):
+            _put(img, x, y - (f % 2), P["roof_o"]); _put(img, x, y + 1 - (f % 2), P["red"])
+        frames.append(outline(img))
+    return sheet(frames, 2)
+
+
+def chalice():
+    """El Cáliz roto: copa dorada partida por una grieta roja. 40x48."""
+    W, H = 40, 48
+    img = canvas(W, H)
+    g = [P["gold_d"], P["gold"], P["gold_l"], hexc("fff8d8")]
+    for y in range(H):
+        for x in range(W):
+            dx = x + 0.5 - 20
+            inside = False
+            if y < 20:                                    # copa
+                inside = abs(dx) <= 16 - (y / 20) ** 2 * 8 if y > 2 else abs(dx) <= 16
+            elif y < 36:                                  # pie
+                inside = abs(dx) <= 2.5
+            elif y < 44:                                  # base
+                inside = abs(dx) <= 4 + (y - 36) * 1.2
+            if inside:
+                img.putpixel((x, y), g[band(0.85 - 0.6 * (x / W) - 0.15 * (y / H), 4, x, y, 0.3)])
+    # boca de la copa
+    for x in range(5, 35):
+        img.putpixel((x, 2), P["red_d"] if 8 < x < 32 else g[0])
+    # grieta
+    x = 21
+    for y in range(0, 44):
+        x += (1 if y % 7 < 3 else -1) if y % 2 == 0 else 0
+        for k in (0, 1):
+            if img.getpixel((x + k, y))[3]:
+                img.putpixel((x + k, y), P["rift_glow"] if k == 0 else P["rift"])
+    return outline(img)
+
+
+def crystal():
+    """Cristal de ferrastral que brota del piso. 16x32."""
+    img = canvas(16, 32)
+    cr = [P["purple_d"], P["purple"], P["purple_l"], hexc("f0e4ff")]
+    for y in range(32):
+        half = 6.5 * min(1.0, (y + 1) / 14) if y < 26 else 6.5
+        for x in range(16):
+            d = x + 0.5 - 8
+            if abs(d) <= half:
+                c = cr[3 if abs(d) < 1 and y < 20 else 2 if d < 0 else 1 if d < 3 else 0]
+                img.putpixel((x, y), c)
+    return outline(img)
+
+
 ELEMENTS = ("fuego", "hielo", "rayo", "sombra", "luz", "neutro", "acero", "sangre", "arcano")
 
 
@@ -819,6 +923,11 @@ def build(only=None):
     save(poster(), "ulti/poster.png")
     save(moon(), "ulti/moon.png")
     save(feather(), "ulti/feather.png")
+    save(slime_drop(), "ulti/slime_drop.png")
+    save(rock(), "ulti/rock.png")
+    save(book(), "ulti/book.png")
+    save(chalice(), "ulti/chalice.png")
+    save(crystal(), "ulti/crystal.png")
 
 
 if __name__ == "__main__":

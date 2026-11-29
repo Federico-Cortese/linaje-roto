@@ -1363,7 +1363,9 @@ func _enemy_use_move(move: Dictionary) -> void:
 	var text := str(move.get("text", ""))
 	_log(("¡%s usa %s!" if is_ulti else "%s usa %s") % [_enemy_name(), str(move.get("name", "un ataque especial"))] + ("  ·  " + text if text != "" else ""))
 	enemy_name_label.modulate = Color(1, 0.8, 0.4) if is_ulti else Color.WHITE
-	if is_ulti:
+	if is_ulti and UltiCinematic.has_boss_cinematic(current_enemy.id):
+		await UltiCinematic.play_boss(self, move)
+	elif is_ulti:
 		AudioManager.play_sfx("ulti")
 		await _fade(cinema_overlay, 0.5, 0.2)
 		await _flash()
@@ -1568,13 +1570,8 @@ func _hero_intro() -> void:
 	set_menu_enabled(false)
 	await get_tree().create_timer(0.6, false).timeout
 	await Dialog.say_lines(HERO_INTRO_VAREK)
-	# un solo golpe
-	AudioManager.play_sfx("swing")
-	await fx.lunge(enemy_marker, Vector2.LEFT, 160.0)
-	AudioManager.play_sfx("hit_crit")
-	fx.play("hit", _player_center())
-	fx.shake(28.0, 0.6)
-	await _flash(0.2)
+	# un solo golpe (cinemática)
+	await UltiCinematic.play_story(self, "golpe_unico", {"name": "Un solo golpe", "text": "Esto es el poder de verdad"}, true, Color(0.95, 0.15, 0.2))
 	CharacterStats.current_hp = 0
 	CharacterStats.stats_changed.emit()
 	update_hud(true)
@@ -1599,18 +1596,23 @@ func _hero_intro() -> void:
 	await t.finished
 	await Dialog.say_lines(HERO_INTRO_MOCO)
 	bob.kill()
-	# Moco se vuelve luz y entra en vos
-	AudioManager.play_sfx("awakening")
-	t = create_tween()
-	t.tween_property(moco_sprite, "modulate", Color(2.5, 2.4, 1.6, 1), 0.8)
-	t.parallel().tween_property(moco_sprite, "scale", Vector2(5, 5), 0.8)
-	await t.finished
-	t = create_tween()
-	t.tween_property(moco_sprite, "position", player_marker.position + Vector2(0, -40), 0.6).set_trans(Tween.TRANS_SINE)
-	t.parallel().tween_property(moco_sprite, "scale", Vector2(1, 1), 0.6)
-	await t.finished
+	# Moco se vuelve luz y despierta al Héroe (cinemática; el cambio pasa en su momento justo)
+	await UltiCinematic.play_story(self, "despertar", {"name": "Despertar del Linaje"}, false, Color(1.0, 0.88, 0.45), "luz", _awaken_now)
 	moco_sprite.visible = false
-	await _fade(flash_overlay, 1.0, 0.25)
+	moco_sprite.scale = Vector2.ONE
+	await _fade(cinema_overlay, 0.0, 0.4)
+	fx.play("buff", _player_center())
+	_log("¡Tu linaje roto despierta! Ahora sos el Héroe.")
+	await get_tree().create_timer(1.2, false).timeout
+	await Dialog.say_lines(HERO_INTRO_AFTER)
+	_log("Varek solo caerá ante Excalibur con 200 PT. Tus habilidades de Héroe llenan la barra rápido.")
+	get_tree().call_group("player", "save_to_server")
+	set_menu_enabled(true)
+
+## El momento del despertar: pasa a Héroe con vida y maná llenos.
+func _awaken_now() -> void:
+	if hero_awakened:
+		return
 	CharacterStats.awaken_hero()
 	hero_awakened = true
 	varek_heroic = true
@@ -1624,16 +1626,6 @@ func _hero_intro() -> void:
 	CharacterStats.stats_changed.emit()
 	update_hud(true)
 	AudioManager.play_music("heroe", 0.5)
-	await _fade(flash_overlay, 0.0, 1.2)
-	await _fade(cinema_overlay, 0.0, 0.6)
-	fx.play("buff", _player_center())
-	fx.shake(10.0, 0.4)
-	_log("¡Tu linaje roto despierta! Ahora sos el Héroe.")
-	await get_tree().create_timer(1.2, false).timeout
-	await Dialog.say_lines(HERO_INTRO_AFTER)
-	_log("Varek solo caerá ante Excalibur con 200 PT. Tus habilidades de Héroe llenan la barra rápido.")
-	get_tree().call_group("player", "save_to_server")
-	set_menu_enabled(true)
 
 # Armadura blanca brillante y aura de luz
 func _become_hero_visuals() -> void:

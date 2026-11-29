@@ -69,8 +69,51 @@ var _flash: ColorRect
 var _skip_btn: Button
 var _behind: Array[Node] = []  # lo que va entre el fondo y los luchadores
 
+## Ultis de los jefes (por id del enemigo). La franja muestra al jefe en primer plano.
+const BOSS_STYLES: Dictionary = {
+	"rey_gelatino": {"style": "diluvio", "color": Color(0.45, 0.95, 0.45)},
+	"bruja_cenagosa": {"style": "cienaga", "color": Color(0.55, 0.8, 0.35)},
+	"capataz_brunn": {"style": "derrumbe", "color": Color(0.85, 0.6, 0.35)},
+	"la_archivista": {"style": "biblioteca", "color": Color(1.0, 0.5, 0.2)},
+	"capitana_selene": {"style": "caceria", "color": Color(0.75, 0.8, 0.9)},
+	"duque_varek": {"style": "caliz", "color": Color(0.95, 0.15, 0.2)},
+	"coloso_ferrastral": {"style": "estallido", "color": Color(0.75, 0.45, 1.0)},
+	"la_centinela": {"style": "leccion", "color": Color(0.85, 0.9, 1.0)},
+}
+
+var boss := false
+var _climax := Callable()
+var _enemy_pos: Vector2
+
 static func has_cinematic(skill_id: String) -> bool:
 	return STYLES.has(skill_id)
+
+## Cinemáticas de historia (el golpe de Varek y el despertar del Héroe).
+## on_climax se llama en el momento justo (también si la salteás).
+static func play_story(b: Node, style: String, title: Dictionary, as_boss: bool, color: Color, element := "luz", on_climax := Callable()) -> void:
+	var c := UltiCinematic.new()
+	c.battle = b
+	c.skill = title
+	c.boss = as_boss
+	c.cfg = {"style": style, "color": color, "element": element}
+	c._climax = on_climax
+	b.add_child(c)
+	c._start()
+	await c.done
+
+static func has_boss_cinematic(enemy_id: String) -> bool:
+	return BOSS_STYLES.has(enemy_id)
+
+## La ulti de un jefe contra el héroe. `move` es el movimiento (name, text...).
+static func play_boss(b: Node, move: Dictionary) -> void:
+	var c := UltiCinematic.new()
+	c.battle = b
+	c.skill = move
+	c.boss = true
+	c.cfg = BOSS_STYLES.get(str(b.current_enemy.id), {})
+	b.add_child(c)
+	c._start()
+	await c.done
 
 ## Corre la cinemática y espera a que termine (o a que la salteen).
 static func play(b: Node, s: Dictionary) -> void:
@@ -90,6 +133,7 @@ func _start() -> void:
 	_bg_mod = battle.background.modulate
 	_overlay_color = battle.cinema_overlay.color
 	_player_pos = battle.player_marker.position
+	_enemy_pos = battle.enemy_marker.position
 
 	_world = Node2D.new()
 	_world.z_index = 6
@@ -114,6 +158,16 @@ func _start() -> void:
 
 	_hide_ui(true)
 	_run()
+
+## Primer plano del jefe: la parte de arriba de su primer cuadro (la cara).
+func _boss_closeup() -> Texture2D:
+	var tex: Texture2D = battle.current_enemy.sprite
+	var a := AtlasTexture.new()
+	a.atlas = tex
+	var w := tex.get_width() / 2.0
+	var h := float(tex.get_height())
+	a.region = Rect2(w * 0.1, h * 0.05, w * 0.8, h * 0.5)
+	return a
 
 func _rect(color: Color, pos: Vector2, size: Vector2) -> ColorRect:
 	var r := ColorRect.new()
@@ -260,6 +314,36 @@ func _run() -> void:
 		"infinito":
 			if await _infinito():
 				return
+		"diluvio":
+			if await _diluvio():
+				return
+		"cienaga":
+			if await _cienaga():
+				return
+		"derrumbe":
+			if await _derrumbe():
+				return
+		"biblioteca":
+			if await _biblioteca():
+				return
+		"caceria":
+			if await _caceria():
+				return
+		"caliz":
+			if await _caliz():
+				return
+		"estallido":
+			if await _estallido():
+				return
+		"leccion":
+			if await _leccion():
+				return
+		"golpe_unico":
+			if await _golpe_unico():
+				return
+		"despertar":
+			if await _despertar():
+				return
 	await _outro()
 
 ## Franjas, oscurecer y el cut-in de los ojos con el nombre. ~1.9 s
@@ -299,9 +383,9 @@ func _intro() -> bool:
 	lines.modulate = color.lightened(0.4)
 	band.add_child(lines)
 	var eyes := TextureRect.new()
-	eyes.texture = _tex("cutin_eyes_%s.png" % el)
+	eyes.texture = _tex("cutin_eyes_%s.png" % el) if not boss else _boss_closeup()
 	eyes.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	eyes.stretch_mode = TextureRect.STRETCH_SCALE
+	eyes.stretch_mode = TextureRect.STRETCH_SCALE if not boss else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	eyes.size = Vector2(VIEW.x, band_h)
 	eyes.position = Vector2(140, 0)
 	band.add_child(eyes)
@@ -326,6 +410,18 @@ func _intro() -> bool:
 	name_lbl.modulate.a = 0.0
 	name_lbl.scale = Vector2(2.2, 2.2)
 	_layer.add_child(name_lbl)
+	var quote := Label.new()
+	if boss and str(skill.get("text", "")) != "":
+		quote.text = "«%s»" % str(skill.get("text", ""))
+		quote.add_theme_font_size_override("font_size", 30)
+		quote.add_theme_color_override("font_color", Color(1, 0.95, 0.9))
+		quote.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
+		quote.add_theme_constant_override("outline_size", 10)
+		quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		quote.size = Vector2(VIEW.x, 50)
+		quote.position = Vector2(0, band.position.y - 64)
+		quote.modulate.a = 0.0
+		_layer.add_child(quote)
 
 	AudioManager.play_sfx("cutin")
 	t = _tw().set_parallel(true)
@@ -340,6 +436,7 @@ func _intro() -> bool:
 	glint.chain().tween_property(_flash, "color:a", 0.0, 0.25)
 	battle.fx.shake(10.0, 0.25)
 	t = _tw().set_parallel(true)
+	t.tween_property(quote, "modulate:a", 1.0, 0.3)
 	t.tween_property(name_lbl, "modulate:a", 1.0, 0.12)
 	t.tween_property(name_lbl, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if await _wait(1.0):
@@ -348,6 +445,7 @@ func _intro() -> bool:
 	t.tween_property(band, "scale:y", 0.0, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_property(name_lbl, "modulate:a", 0.0, 0.3)
 	t.tween_property(name_lbl, "position:x", -60.0, 0.3)
+	t.tween_property(quote, "modulate:a", 0.0, 0.3)
 	if await _wait(0.2):
 		return true
 	band.queue_free()
@@ -387,7 +485,11 @@ func _finish() -> void:
 	_cam.offset = Vector2.ZERO
 	battle.background.modulate = _bg_mod
 	battle.cinema_overlay.color = Color(_overlay_color, 0.0)
+	_run_climax()
 	battle.player_marker.position = _player_pos
+	battle.enemy_marker.position = _enemy_pos
+	battle.player_sprite.rotation = 0.0
+	battle.enemy_sprite.visible = true
 	battle.player_sprite.modulate = Color.WHITE
 	battle.player_sprite.scale = Vector2.ONE
 	battle.player_sprite.flip_h = false
@@ -2188,5 +2290,690 @@ func _infinito() -> bool:
 	_cam_to(t, _cam_pos, 1.0, 0.6)
 	battle._play_player("idle")
 	if await _wait(0.5):
+		return true
+	return false
+
+# ================================================================= ULTIS DE LOS JEFES
+## Golpe final sobre el héroe (común a todas las de los jefes).
+func _hit_hero(shake := 26.0, flash := 0.7, color := Color(1, 1, 1)) -> void:
+	_flash.color = Color(color, 0.0)
+	_flash_screen(flash, 0.45)
+	battle.fx.shake(shake, 0.5)
+	battle._flash_sprite(battle.player_sprite, Color(2.0, 0.6, 0.6))
+	battle._play_player("hurt")
+	_shockwave(battle._player_center(), 5.0, 1.0, 0.5)
+
+func _end_boss(time := 0.5) -> bool:
+	var t := _tw().set_parallel(true)
+	_overlay(Color(0, 0, 0), 0.3, _bg_mod, time)
+	_cam_to(t, _cam_pos, 1.0, time)
+	if await _wait(time):
+		return true
+	_flash.color = Color(1, 1, 1, 0)
+	battle._play_player("idle")
+	return false
+
+# ----------------------------------------------------------------- Rey Gelatino: Diluvio real de gelatina
+func _diluvio() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var tex := _tex("slime_drop.png")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, feet + Vector2(80, -140), 1.15, 0.5)
+	_overlay(Color(0.02, 0.12, 0.04), 0.5, Color(0.6, 0.85, 0.6), 0.5)
+	AudioManager.play_sfx("moco_blip")
+	if await _wait(0.4):
+		return true
+	for i in 9:
+		var target := feet + Vector2(randf_range(-160, 220), randf_range(-20, 10))
+		_drop(tex, target, PX * 1.4, 0.35)
+		if await _wait(0.14):
+			return true
+	if await _wait(0.35):
+		return true
+	# la gota real
+	AudioManager.play_sfx("ulti_charge", -4.0)
+	var big := _plain(_frame(tex, 3, 0), feet + Vector2(0, -700), PX * 4.5)
+	t = _tw()
+	t.tween_property(big, "position", feet + Vector2(0, -90), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.5):
+		return true
+	big.texture = _frame(tex, 3, 1)
+	AudioManager.play_sfx("explosion_big", -4.0)
+	AudioManager.play_sfx("poison")
+	_hit_hero(28.0, 0.6, Color(0.6, 1.0, 0.6))
+	_shockwave(feet, 10.0, 0.3, 0.7)
+	var sp := _burst(feet + Vector2(0, -40), 40, 700.0, 1400.0)
+	sp.color_ramp = null
+	sp.color = Color(0.5, 1.0, 0.5)
+	t = _tw()
+	t.tween_interval(0.2)
+	t.tween_property(big, "modulate:a", 0.0, 0.4)
+	if await _wait(0.8):
+		return true
+	return await _end_boss()
+
+func _drop(tex: Texture2D, target: Vector2, k: float, time: float) -> void:
+	var d := _plain(_frame(tex, 3, 0), target + Vector2(0, -620), k)
+	var t := _tw()
+	t.tween_property(d, "position", target, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_callback(func() -> void:
+		d.texture = _frame(tex, 3, 2)
+		AudioManager.play_sfx("hit", -8.0, 0.2)
+		battle.fx.shake(5.0, 0.08))
+	t.tween_property(d, "modulate:a", 0.0, 0.3)
+	t.tween_callback(d.queue_free)
+
+# ----------------------------------------------------------------- Bruja Cenagosa: Ciénaga devoradora
+func _cienaga() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, feet + Vector2(60, -120), 1.2, 0.5)
+	_overlay(Color(0.04, 0.1, 0.02), 0.65, Color(0.45, 0.6, 0.35), 0.5)
+	var circle := _circle(feet + Vector2(0, -4), "neutro", 2.0)
+	AudioManager.play_sfx("curse")
+	var bubbles := _particles(feet + Vector2(0, -6), 50, 1.0)
+	bubbles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	bubbles.emission_rect_extents = Vector2(170, 6)
+	bubbles.direction = Vector2(0, -1)
+	bubbles.spread = 10.0
+	bubbles.initial_velocity_min = 60.0
+	bubbles.initial_velocity_max = 160.0
+	var g := Gradient.new()
+	g.set_color(0, Color(0.7, 1.0, 0.4))
+	g.set_color(1, Color(0.2, 0.5, 0.1, 0))
+	bubbles.color_ramp = g
+	if await _wait(0.7):
+		return true
+	var tent: Array[AnimatedSprite2D] = []
+	for i in 6:
+		var off := Vector2(-170 + i * 68, randf_range(-4, 8))
+		var s := _sprite(_tex("tendril.png"), 4, 10.0, false, feet + off + Vector2(0, -28 * PX * 1.4), PX * 1.4)
+		s.modulate = Color(0.55, 1.4, 0.5)
+		s.flip_h = i % 2 == 0
+		tent.append(s)
+		AudioManager.play_sfx("poison", -4.0, 0.2)
+		battle.fx.shake(5.0, 0.1)
+		if await _wait(0.12):
+			return true
+	if await _wait(0.4):
+		return true
+	# se cierra sobre el héroe
+	t = _tw().set_parallel(true)
+	for s in tent:
+		t.tween_property(s, "position:x", feet.x + (s.position.x - feet.x) * 0.25, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.25):
+		return true
+	AudioManager.play_sfx("hit_crit")
+	_hit_hero(24.0, 0.6, Color(0.6, 1.0, 0.4))
+	for i in 3:
+		var c := _sprite(_tex("starburst_sombra.png"), 5, 10.0, false, center + Vector2(randf_range(-60, 60), randf_range(-60, 30)), PX * 2.0)
+		c.modulate = Color(0.6, 1.4, 0.5)
+		c.animation_finished.connect(c.queue_free)
+	if await _wait(0.8):
+		return true
+	bubbles.emitting = false
+	t = _tw().set_parallel(true)
+	for s in tent:
+		t.tween_property(s, "scale:y", 0.0, 0.3)
+	t.tween_property(circle, "modulate:a", 0.0, 0.4)
+	return await _end_boss()
+
+# ----------------------------------------------------------------- Capataz Brunn: Derrumbe
+func _derrumbe() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var rock := _tex("rock.png")
+	var t := _tw().set_parallel(true)
+	_cam_to(t, feet + Vector2(100, -150), 1.15, 0.5)
+	_overlay(Color(0.08, 0.05, 0.02), 0.5, Color(0.7, 0.6, 0.5), 0.5)
+	battle.fx.shake(6.0, 1.2)
+	AudioManager.play_sfx("meteor_fall", -6.0)
+	var dust := _particles(Vector2(feet.x + 100, -10), 60, 1.2)
+	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	dust.emission_rect_extents = Vector2(400, 6)
+	dust.direction = Vector2(0, 1)
+	dust.initial_velocity_min = 100.0
+	dust.initial_velocity_max = 260.0
+	dust.color_ramp = null
+	dust.color = Color(0.75, 0.65, 0.5, 0.8)
+	if await _wait(0.6):
+		return true
+	for i in 10:
+		var target := feet + Vector2(randf_range(-170, 240), randf_range(-10, 10))
+		var r := _plain(rock, target + Vector2(randf_range(-40, 40), -640), PX * randf_range(1.2, 2.2))
+		var tt := _tw().set_parallel(true)
+		tt.tween_property(r, "position", target + Vector2(0, -20), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tt.tween_property(r, "rotation", randf_range(-3, 3), 0.32)
+		tt.chain().tween_callback(func() -> void:
+			AudioManager.play_sfx("hit", -6.0, 0.2)
+			battle.fx.shake(8.0, 0.1)
+			var d := _sprite(_tex("dust.png"), 4, 12.0, false, target + Vector2(0, -20), PX * 0.9)
+			d.animation_finished.connect(d.queue_free))
+		if await _wait(0.12):
+			return true
+	if await _wait(0.3):
+		return true
+	# el bloque grande
+	var big := _plain(rock, feet + Vector2(0, -760), PX * 5.0)
+	t = _tw().set_parallel(true)
+	t.tween_property(big, "position", feet + Vector2(0, -60), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(big, "rotation", 1.2, 0.45)
+	if await _wait(0.45):
+		return true
+	AudioManager.play_sfx("anvil_slam")
+	AudioManager.play_sfx("explosion_big", -4.0)
+	_hit_hero(34.0, 0.5, Color(0.9, 0.8, 0.6))
+	_sprite(_tex("crack.png"), 3, 12.0, false, feet + Vector2(0, 8), PX * 2.4)
+	var d2 := _sprite(_tex("dust.png"), 4, 9.0, false, feet + Vector2(0, -40), PX * 3.0)
+	d2.animation_finished.connect(d2.queue_free)
+	_burst(feet + Vector2(0, -30), 40, 800.0, 1500.0)
+	if await _wait(0.9):
+		return true
+	dust.emitting = false
+	return await _end_boss()
+
+# ----------------------------------------------------------------- La Archivista: Biblioteca en llamas
+func _biblioteca() -> bool:
+	var center: Vector2 = battle._player_center()
+	var feet: Vector2 = battle.player_marker.position
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(560, 380), 1.1, 0.5)
+	_overlay(Color(0.15, 0.04, 0.0), 0.6, Color(0.75, 0.45, 0.3), 0.5)
+	AudioManager.play_sfx("fire_cast")
+	var books: Array[AnimatedSprite2D] = []
+	var hub := center + Vector2(60, -190)
+	for i in 8:
+		var b := _sprite(_tex("book.png"), 2, 8.0, true, hub, PX * 1.5)
+		books.append(b)
+	var orbit := _tw()
+	orbit.tween_method(func(a: float) -> void:
+		for i in books.size():
+			if is_instance_valid(books[i]) and books[i].get_meta("free", true):
+				var ang := a + TAU * i / books.size()
+				books[i].position = hub + Vector2(cos(ang) * 230, sin(ang) * 80), 0.0, TAU * 1.5, 2.6)
+	for i in 3:
+		AudioManager.play_sfx("swing", -8.0, 0.2)
+		if await _wait(0.35):
+			return true
+	# se tiran encima, uno por uno
+	for i in books.size():
+		var b := books[i]
+		b.set_meta("free", false)
+		var target := center + Vector2(randf_range(-50, 50), randf_range(-60, 30))
+		var tt := _tw()
+		tt.tween_property(b, "position", target, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tt.tween_callback(func() -> void:
+			var f := _sprite(_tex("starburst_fuego.png"), 5, 14.0, false, target, PX * 1.6)
+			f.animation_finished.connect(f.queue_free)
+			AudioManager.play_sfx("fire_hit", -4.0, 0.2)
+			battle.fx.shake(8.0, 0.1)
+			battle._flash_sprite(battle.player_sprite, Color(2, 0.9, 0.5))
+			b.queue_free())
+		if await _wait(0.12):
+			return true
+	if await _wait(0.3):
+		return true
+	# todo arde
+	orbit.kill()
+	var col := Sprite2D.new()
+	col.texture = _tex("pillar_fuego.png")
+	col.position = Vector2(feet.x, feet.y - 128 * PX * 0.75)
+	col.scale = Vector2(0, PX * 1.5)
+	_world.add_child(col)
+	t = _tw()
+	t.tween_property(col, "scale:x", PX * 2.4, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_interval(0.5)
+	t.tween_property(col, "scale:x", 0.0, 0.3)
+	AudioManager.play_sfx("explosion_big")
+	_hit_hero(30.0, 0.6, Color(1.0, 0.7, 0.4))
+	var boom := _sprite(_tex("explosion.png"), 6, 9.0, false, center, PX * 2.4)
+	boom.animation_finished.connect(boom.queue_free)
+	if await _wait(1.0):
+		return true
+	return await _end_boss()
+
+# ----------------------------------------------------------------- Capitana Selene: Cacería en la niebla
+func _caceria() -> bool:
+	var center: Vector2 = battle._player_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(120, -40), 1.2, 0.5)
+	t.tween_property(battle.cinema_overlay, "color", Color(0.72, 0.75, 0.8, 0.82), 0.6)
+	t.tween_property(battle.enemy_sprite, "modulate:a", 0.0, 0.5)
+	AudioManager.play_sfx("map_enter")
+	var fog := _particles(Vector2(640, 520), 40, 2.5)
+	fog.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	fog.emission_rect_extents = Vector2(700, 120)
+	fog.direction = Vector2(-1, 0)
+	fog.initial_velocity_min = 30.0
+	fog.initial_velocity_max = 70.0
+	fog.scale_amount_min = PX * 6
+	fog.scale_amount_max = PX * 10
+	fog.color_ramp = null
+	fog.color = Color(0.9, 0.92, 0.95, 0.35)
+	if await _wait(0.7):
+		return true
+	# ojos rojos en la niebla
+	for spot in [Vector2(-260, -60), Vector2(300, -20), Vector2(60, -260)]:
+		for k in [-12, 12]:
+			var e := _plain(_tex("ember.png"), center + spot + Vector2(k, 0), PX * 1.2)
+			e.modulate = Color(2.0, 0.2, 0.2)
+			var tt := _tw()
+			tt.tween_interval(0.4)
+			tt.tween_property(e, "modulate:a", 0.0, 0.15)
+			tt.tween_callback(e.queue_free)
+		AudioManager.play_sfx("ui_move", -6.0)
+		if await _wait(0.3):
+			return true
+	# tres cortes desde la niebla
+	for i in 3:
+		var sl := _sprite(_tex("slash_line.png"), 4, 16.0, false, center + Vector2(0, -10 + i * 10), PX * 2.0)
+		sl.rotation = [-0.5, 0.6, -0.05][i]
+		sl.modulate = Color(1.4, 0.7, 0.7)
+		sl.animation_finished.connect(sl.queue_free)
+		AudioManager.play_sfx("blade_cut")
+		AudioManager.play_sfx("hit", -4.0)
+		battle._flash_sprite(battle.player_sprite, Color(2, 0.6, 0.6))
+		battle.fx.shake(12.0, 0.12)
+		if await _wait(0.25):
+			return true
+	AudioManager.play_sfx("hit_crit")
+	_hit_hero(26.0, 0.6, Color(1.0, 0.4, 0.4))
+	if await _wait(0.7):
+		return true
+	fog.emitting = false
+	t = _tw()
+	t.tween_property(battle.enemy_sprite, "modulate:a", 1.0, 0.4)
+	return await _end_boss()
+
+# ----------------------------------------------------------------- Coloso Ferrastral: Estallido de Ferrastral
+func _estallido() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(620, 400), 1.05, 0.5)
+	_overlay(Color(0.08, 0.02, 0.14), 0.6, Color(0.6, 0.45, 0.75), 0.5)
+	AudioManager.play_sfx("ulti_charge")
+	battle.fx.shake(4.0, 1.4)
+	var crystals: Array[Sprite2D] = []
+	for i in 9:
+		var x := lerpf(feet_e.x - 120, feet.x - 40, i / 8.0)
+		var c := Sprite2D.new()
+		c.texture = _tex("crystal.png")
+		c.offset = Vector2(0, -16)
+		c.position = Vector2(x, feet.y + randf_range(-6, 10))
+		c.scale = Vector2(PX * 1.4, 0)
+		c.rotation = randf_range(-0.3, 0.3)
+		_world.add_child(c)
+		var tt := _tw()
+		tt.tween_property(c, "scale:y", PX * randf_range(1.4, 2.4), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		crystals.append(c)
+		AudioManager.play_sfx("shield", -8.0, 0.2)
+		if await _wait(0.12):
+			return true
+	# los que rodean al héroe
+	for k in 5:
+		var c := Sprite2D.new()
+		c.texture = _tex("crystal.png")
+		c.offset = Vector2(0, -16)
+		c.position = feet + Vector2(-140 + k * 70, 0)
+		c.scale = Vector2(PX * 1.6, 0)
+		c.rotation = (k - 2) * -0.25
+		_world.add_child(c)
+		var tt := _tw()
+		tt.tween_property(c, "scale:y", PX * 2.6, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		crystals.append(c)
+	if await _wait(0.6):
+		return true
+	# estallan en cadena
+	for c in crystals:
+		var b := _sprite(_tex("starburst_sombra.png"), 5, 14.0, false, c.position + Vector2(0, -50), PX * 2.0)
+		b.modulate = Color(1.4, 1.1, 1.8)
+		b.animation_finished.connect(b.queue_free)
+		c.queue_free()
+		AudioManager.play_sfx("fire_hit", -6.0, 0.2)
+		battle.fx.shake(10.0, 0.08)
+		if await _wait(0.05):
+			return true
+	AudioManager.play_sfx("explosion_big")
+	_hit_hero(34.0, 0.8, Color(0.85, 0.7, 1.0))
+	_burst(feet + Vector2(0, -40), 40, 800.0, 900.0, _tex("shard.png"))
+	if await _wait(0.9):
+		return true
+	return await _end_boss()
+
+# ----------------------------------------------------------------- La Centinela: Última lección
+func _leccion() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var feet_e: Vector2 = battle.enemy_marker.position
+	var center: Vector2 = battle._player_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, Vector2(700, 380), 1.1, 0.5)
+	_overlay(Color(0.08, 0.1, 0.16), 0.5, Color(0.75, 0.82, 0.95), 0.5)
+	# clava el escudo en la nieve
+	var sh := _plain(_tex("tower_shield.png"), feet_e + Vector2(-110, -700), PX * 1.6)
+	sh.modulate = Color(1.2, 1.0, 0.75)
+	t = _tw()
+	t.tween_property(sh, "position", feet_e + Vector2(-110, -90), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if await _wait(0.3):
+		return true
+	AudioManager.play_sfx("anvil_slam")
+	battle.fx.shake(22.0, 0.4)
+	_flash_screen(0.5, 0.3)
+	var d := _sprite(_tex("dust.png"), 4, 10.0, false, feet_e + Vector2(-110, -30), PX * 2.4)
+	d.modulate = Color(2.2, 2.3, 2.5)
+	d.animation_finished.connect(d.queue_free)
+	_shockwave(feet_e + Vector2(-110, 0), 9.0, 0.28, 0.7)
+	if await _wait(0.5):
+		return true
+	# la montaña responde: avalancha
+	AudioManager.play_sfx("meteor_fall")
+	t = _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(80, -60), 1.15, 0.6)
+	var snow := _particles(Vector2(1300, 380), 160, 1.4)
+	snow.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	snow.emission_rect_extents = Vector2(20, 320)
+	snow.direction = Vector2(-1, 0.15)
+	snow.spread = 12.0
+	snow.initial_velocity_min = 700.0
+	snow.initial_velocity_max = 1100.0
+	snow.scale_amount_min = PX * 1.0
+	snow.scale_amount_max = PX * 2.5
+	snow.color_ramp = null
+	snow.color = Color(0.95, 0.97, 1.0)
+	t.tween_property(battle.cinema_overlay, "color", Color(0.85, 0.9, 0.97, 0.45), 0.8)
+	if await _wait(0.5):
+		return true
+	for i in 4:
+		var target := center + Vector2(randf_range(-80, 80), randf_range(-60, 40))
+		var m := _sprite(_tex("meteor_hielo.png"), 4, 12.0, true, target + Vector2(-320, -420), PX * 1.0)
+		m.offset = Vector2(-8, -8)
+		var tt := _tw()
+		tt.tween_property(m, "position", target, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tt.tween_callback(func() -> void:
+			m.queue_free()
+			AudioManager.play_sfx("hit", -4.0, 0.2)
+			battle.fx.shake(10.0, 0.1)
+			battle._flash_sprite(battle.player_sprite, Color(1.4, 1.6, 2.2)))
+		if await _wait(0.2):
+			return true
+	if await _wait(0.2):
+		return true
+	AudioManager.play_sfx("explosion_big", -3.0)
+	_hit_hero(30.0, 0.9, Color(0.9, 0.95, 1.0))
+	if await _wait(0.6):
+		return true
+	snow.emitting = false
+	t = _tw()
+	t.tween_property(sh, "modulate:a", 0.0, 0.4)
+	if await _wait(0.4):
+		return true
+	return await _end_boss()
+
+# ----------------------------------------------------------------- Duque Varek: Cáliz Roto
+## La ulti del jefe final: el cielo se vuelve sangre, aparece el Cáliz roto gigante detrás del
+## Duque, se parte, columnas rojas atrapan al héroe y un tajo enorme baja sobre él. ~6.5 s
+func _caliz() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	var enemy_c: Vector2 = battle._enemy_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, enemy_c + Vector2(-40, -120), 1.15, 0.6)
+	var dom := _domain("fuego", 1.0, 0.8)
+	dom.self_modulate = Color(0.75, 0.25, 0.3)
+	_overlay(Color(0.1, 0.0, 0.0), 0.35, Color(0.5, 0.2, 0.2), 0.6)
+	AudioManager.play_sfx("curse")
+	AudioManager.play_sfx("excalibur_charge", -4.0)
+	var ch := Sprite2D.new()
+	ch.texture = _tex("chalice.png")
+	ch.position = enemy_c + Vector2(0, -170)
+	ch.scale = Vector2(PX * 1.2, PX * 1.2)
+	ch.modulate = Color(1, 1, 1, 0)
+	_put_behind(ch, true)
+	t = _tw().set_parallel(true)
+	t.tween_property(ch, "modulate", Color(1.3, 1.0, 1.0, 1), 0.6)
+	t.tween_property(ch, "scale", Vector2(PX * 3.2, PX * 3.2), 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var ray := _plain(_tex("rays_fuego.png"), ch.position, PX * 2.0)
+	ray.modulate = Color(1.2, 0.3, 0.3, 0.0)
+	_world.move_child(ray, 0)
+	t.tween_property(ray, "modulate:a", 0.8, 0.6)
+	t.tween_property(ray, "rotation", 1.2, 3.0)
+	battle.fx.shake(5.0, 1.4)
+	if await _wait(1.4):
+		return true
+	# el Cáliz se parte
+	AudioManager.play_sfx("hit_crit")
+	AudioManager.play_sfx("time_stop", -4.0)
+	_flash.color = Color(1.0, 0.1, 0.1, 0.0)
+	_flash_screen(0.6, 0.4)
+	battle.fx.shake(18.0, 0.4)
+	var shards := _burst(ch.position, 40, 900.0, 600.0, _tex("shard.png"))
+	shards.color = Color(1.3, 0.9, 0.5)
+	t = _tw().set_parallel(true)
+	t.tween_property(ch, "modulate", Color(2.0, 0.4, 0.4, 0.0), 0.5)
+	t.tween_property(ray, "modulate:a", 0.0, 0.5)
+	if await _wait(0.5):
+		return true
+	# columnas de sangre atrapan al héroe
+	t = _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(60, -90), 1.2, 0.5)
+	AudioManager.play_sfx("drain")
+	var cols: Array[Sprite2D] = []
+	for i in 3:
+		var p := Sprite2D.new()
+		p.texture = _tex("pillar_fuego.png")
+		p.position = Vector2(feet.x - 130 + i * 130, feet.y - 128 * PX * 0.75)
+		p.scale = Vector2(0, PX * 1.5)
+		p.modulate = Color(1.4, 0.3, 0.35)
+		_world.add_child(p)
+		var tt := _tw()
+		tt.tween_property(p, "scale:x", PX * 1.3, 0.2).set_delay(0.12 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		cols.append(p)
+	for i in 3:
+		AudioManager.play_sfx("fire_hit", -6.0, 0.2)
+		battle.fx.shake(8.0, 0.1)
+		if await _wait(0.15):
+			return true
+	if await _wait(0.4):
+		return true
+	# el tajo
+	var sl := _sprite(_tex("slash_line.png"), 4, 12.0, false, center, PX * 3.6)
+	sl.rotation = 1.15
+	sl.modulate = Color(1.6, 0.25, 0.3)
+	sl.animation_finished.connect(sl.queue_free)
+	AudioManager.play_sfx("excalibur_slash")
+	AudioManager.play_sfx("explosion_big", -4.0)
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 0.9, 0.03)
+	f.tween_interval(0.1)
+	f.tween_property(_flash, "color:a", 0.0, 0.6)
+	battle.fx.shake(40.0, 0.7)
+	battle._flash_sprite(battle.player_sprite, Color(2.0, 0.4, 0.4))
+	battle._play_player("hurt")
+	_shockwave(center, 9.0, 1.0, 0.6)
+	if await _wait(0.9):
+		return true
+	t = _tw().set_parallel(true)
+	for p in cols:
+		t.tween_property(p, "scale:x", 0.0, 0.3)
+	_domain_out(dom, 0.5)
+	return await _end_boss(0.6)
+
+# ================================================================= HISTORIA
+func _run_climax() -> void:
+	if _climax.is_valid():
+		var c := _climax
+		_climax = Callable()
+		c.call()
+
+# ----------------------------------------------------------------- Varek: el golpe que derriba al Marginado
+## El Duque se carga de rojo, el tiempo se frena, desaparece, aparece frente al héroe y lo
+## corta con un solo tajo. Recién después de un silencio llega el golpe. ~6 s
+func _golpe_unico() -> bool:
+	var center: Vector2 = battle._player_center()
+	var enemy_c: Vector2 = battle._enemy_center()
+	var t := _tw().set_parallel(true)
+	_cam_to(t, enemy_c + Vector2(-20, -40), 1.35, 0.6)
+	var dom := _domain("fuego", 0.9, 0.7)
+	dom.self_modulate = Color(0.6, 0.15, 0.2)
+	_overlay(Color(0.1, 0.0, 0.0), 0.4, Color(0.45, 0.2, 0.2), 0.6)
+	AudioManager.play_sfx("ulti_charge")
+	var g := _gather(enemy_c, 200.0)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 0.6, 0.6))
+	gr.set_color(1, Color(0.6, 0.0, 0.05, 0))
+	g.color_ramp = gr
+	t = _tw()
+	t.tween_property(battle.enemy_sprite, "modulate", Color(1.8, 0.6, 0.6), 1.0)
+	battle.fx.shake(4.0, 1.0)
+	if await _wait(1.1):
+		return true
+	# el tiempo se frena
+	g.emitting = false
+	AudioManager.play_sfx("time_stop")
+	_overlay(Color(0.05, 0.05, 0.06), 0.6, Color(0.35, 0.35, 0.38), 0.25)
+	_shockwave(enemy_c, 14.0, 1.0, 0.8)
+	t = _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(60, -30), 1.4, 0.5)
+	if await _wait(0.6):
+		return true
+	# desaparece... y está enfrente
+	AudioManager.play_sfx("dodge")
+	battle.enemy_sprite.visible = false
+	if await _wait(0.45):
+		return true
+	battle.enemy_marker.position = battle.player_marker.position + Vector2(170, 0)
+	battle.enemy_sprite.visible = true
+	battle.enemy_sprite.modulate = Color(0.25, 0.05, 0.08)
+	battle.fx.shake(8.0, 0.15)
+	AudioManager.play_sfx("swing")
+	if await _wait(0.35):
+		return true
+	# el tajo
+	var sl := _sprite(_tex("slash_line.png"), 4, 10.0, false, center, PX * 3.8)
+	sl.rotation = -0.9
+	sl.modulate = Color(1.6, 0.2, 0.25)
+	sl.animation_finished.connect(sl.queue_free)
+	AudioManager.play_sfx("blade_cut")
+	if await _wait(0.7):
+		return true
+	# ... y llega
+	AudioManager.play_sfx("hit_crit")
+	AudioManager.play_sfx("excalibur_slash")
+	_flash.color = Color(0.95, 0.1, 0.1, 0.0)
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 0.9, 0.03)
+	f.tween_interval(0.12)
+	f.tween_property(_flash, "color:a", 0.0, 0.7)
+	battle.fx.shake(44.0, 0.8)
+	battle._play_player("hurt")
+	battle._flash_sprite(battle.player_sprite, Color(2.0, 0.4, 0.4))
+	_shockwave(center, 10.0, 1.0, 0.6)
+	_sprite(_tex("crack.png"), 3, 12.0, false, battle.player_marker.position + Vector2(0, 8), PX * 2.4)
+	var sh := _burst(center, 30, 700.0, 900.0, _tex("shard.png"))
+	sh.color = Color(1.0, 0.5, 0.5)
+	if await _wait(1.0):
+		return true
+	# vuelve a su lugar
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.enemy_marker, "position", _enemy_pos, 0.35)
+	t.tween_property(battle.enemy_sprite, "modulate", Color.WHITE, 0.35)
+	_domain_out(dom, 0.5)
+	_cam_to(t, _cam_pos, 1.0, 0.6)
+	if await _wait(0.6):
+		return true
+	return false
+
+# ----------------------------------------------------------------- El despertar del Héroe
+## Moco se vuelve una estrella, sube al cielo y vuelve como columna de luz sobre el héroe caído,
+## que se levanta con armadura blanca. ~7 s
+func _despertar() -> bool:
+	var feet: Vector2 = battle.player_marker.position
+	var center: Vector2 = battle._player_center()
+	var moco: AnimatedSprite2D = battle.moco_sprite
+	var t := _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(20, -120), 1.25, 0.6)
+	var dom := _domain("luz", 0.9, 0.8)
+	AudioManager.play_sfx("awakening")
+	# Moco brilla y sube
+	t = _tw().set_parallel(true)
+	t.tween_property(moco, "modulate", Color(2.5, 2.4, 1.6, 1), 0.8)
+	t.tween_property(moco, "scale", Vector2(3, 3), 0.8)
+	var g := _gather(moco.position, 150.0)
+	if await _wait(0.9):
+		return true
+	g.emitting = false
+	var star := _sprite(_tex("starburst_luz.png"), 5, 10.0, false, moco.position, PX * 2.0)
+	star.animation_finished.connect(star.queue_free)
+	moco.visible = false
+	var orb := _plain(_frame(_tex("starburst_luz.png"), 5, 2), center + Vector2(-40, -130), PX * 1.4)
+	AudioManager.play_sfx("magic_cast")
+	t = _tw().set_parallel(true)
+	t.tween_property(orb, "position", Vector2(center.x, -80), 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_cam_to(t, center + Vector2(20, -200), 1.15, 0.6)
+	if await _wait(0.8):
+		return true
+	orb.queue_free()
+	# vuelve como columna de luz
+	AudioManager.play_sfx("divine")
+	var circle := _circle(feet + Vector2(0, -4), "luz", 2.0)
+	var pillar := Sprite2D.new()
+	pillar.texture = _tex("pillar_luz.png")
+	pillar.position = Vector2(feet.x, feet.y - 128 * PX * 0.75)
+	pillar.scale = Vector2(0, PX * 1.5)
+	_world.add_child(pillar)
+	t = _tw()
+	t.tween_property(pillar, "scale:x", PX * 2.6, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_flash_screen(0.7, 0.4)
+	battle.fx.shake(14.0, 0.5)
+	var motes := _particles(feet + Vector2(0, -10), 70, 1.3)
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(130, 10)
+	motes.direction = Vector2(0, -1)
+	motes.spread = 6.0
+	motes.initial_velocity_min = 140.0
+	motes.initial_velocity_max = 300.0
+	t = _tw().set_parallel(true)
+	_cam_to(t, center + Vector2(0, -60), 1.35, 1.2)
+	if await _wait(0.6):
+		return true
+	# se levanta
+	AudioManager.play_sfx("excalibur_charge")
+	t = _tw().set_parallel(true)
+	t.tween_property(battle.player_sprite, "rotation", 0.0, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	t.tween_property(battle.player_sprite, "modulate", Color(2.2, 2.1, 1.6), 1.0)
+	if await _wait(1.1):
+		return true
+	# ¡el linaje despierta!
+	var f := _tw()
+	f.tween_property(_flash, "color:a", 1.0, 0.04)
+	f.tween_interval(0.3)
+	f.tween_property(_flash, "color:a", 0.0, 1.0)
+	if await _wait(0.1):
+		return true
+	_run_climax()
+	AudioManager.play_sfx("explosion_big", -6.0)
+	battle.fx.shake(24.0, 0.6)
+	var ray := _plain(_tex("rays_luz.png"), center, PX * 3.6)
+	ray.modulate.a = 0.0
+	_world.move_child(ray, 0)
+	t = _tw().set_parallel(true)
+	t.tween_property(ray, "modulate:a", 0.9, 0.4)
+	t.tween_property(ray, "rotation", 1.5, 2.5)
+	t.tween_property(battle.player_sprite, "modulate", Color.WHITE, 1.2)
+	t.tween_property(pillar, "scale:x", 0.0, 0.8).set_delay(0.3)
+	for i in 3:
+		_shockwave(center, 8.0 + i * 4.0, 1.0, 0.6 + i * 0.2)
+	for off in [Vector2(-100, -40), Vector2(100, -60), Vector2(0, -150), Vector2(-60, 40), Vector2(70, 30)]:
+		var b := _sprite(_tex("starburst_luz.png"), 5, 12.0, false, center + off, PX * 1.6)
+		b.animation_finished.connect(b.queue_free)
+	if await _wait(1.6):
+		return true
+	motes.emitting = false
+	t = _tw().set_parallel(true)
+	t.tween_property(ray, "modulate:a", 0.0, 0.5)
+	t.tween_property(circle, "modulate:a", 0.0, 0.5)
+	_domain_out(dom, 0.6)
+	_cam_to(t, _cam_pos, 1.0, 0.7)
+	if await _wait(0.7):
 		return true
 	return false
