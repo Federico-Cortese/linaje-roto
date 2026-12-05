@@ -28,6 +28,8 @@ const DEFS: Dictionary = {
 	"arena5": ["Gladiador", "Superá 5 oleadas en la Arena.", 200],
 	"arena10": ["Campeón de la Arena", "Superá 10 oleadas en la Arena.", 400],
 	"ngplus": ["Otra vez, más fuerte", "Empezá una Nueva partida+.", 300],
+	"revancha1": ["Sin rencores", "Ganá una revancha de jefe en la Arena.", 200],
+	"revancha8": ["Ajuste de cuentas", "Ganá la revancha contra los 8 jefes.", 800],
 }
 
 func unlocked_list() -> Array:
@@ -61,6 +63,8 @@ func _done(id: String) -> bool:
 		"arena5": return Arena.record() >= 5
 		"arena10": return Arena.record() >= 10
 		"ngplus": return int(cs.get_flag("ng_plus", 0)) >= 1
+		"revancha1": return Arena.rematches_won() >= 1
+		"revancha8": return Arena.rematches_won() >= Arena.REMATCH_BOSSES.size()
 	return false
 
 func _tier() -> int:

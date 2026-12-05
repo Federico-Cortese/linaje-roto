@@ -48,6 +48,8 @@ func start_battle(enemy_id: String) -> void:
 
 ## Nueva partida+ (todo más fuerte y da más) y oleadas de la Arena.
 func _apply_difficulty(e: EnemyData) -> void:
+	if Arena.rematch != "" and e.id == Arena.rematch:
+		Arena.apply_rematch(e)
 	var ng := int(CharacterStats.get_flag("ng_plus", 0))
 	var hp_k := 1.0 + 0.5 * ng
 	var atk_k := 1.0 + 0.45 * ng

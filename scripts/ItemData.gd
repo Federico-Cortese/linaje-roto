@@ -172,7 +172,8 @@ func is_equippable() -> bool:
 # Únicos (una vez por partida), no se venden: armas del Cáliz, armadura de Ferrastral, sellos de la Centinela
 func is_unique() -> bool:
 	return id.begins_with("caliz_") or id.ends_with("_ferrastral_caballero") or id.ends_with("_ferrastral_mago") \
-		or id.ends_with("_ferrastral_asesino") or id.begins_with("sello_centinela_") or id == "emblema_linaje"
+		or id.ends_with("_ferrastral_asesino") or id.begins_with("sello_centinela_") or id == "emblema_linaje" \
+		or id.begins_with("trofeo_")
 
 func is_weapon() -> bool:
 	return equip_slot == "weapon"

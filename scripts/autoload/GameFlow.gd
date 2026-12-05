@@ -303,11 +303,13 @@ func start_battle(enemy_id: String, player_position: Vector2) -> void:
 	EncounterManager.start_battle(enemy_id)
 
 func queue_boss_comment(enemy_id: String) -> void:
+	if Arena.rematch != "":
+		return
 	if BOSS_AFTER_LINES.has(enemy_id):
 		pending_message = BOSS_AFTER_LINES[enemy_id].duplicate()
 
 func return_from_battle() -> void:
-	if Arena.active:
+	if Arena.in_progress():
 		Arena.on_battle_won()
 	var pos: Vector2 = EncounterManager.last_player_position
 	EncounterManager.last_player_position = Vector2.ZERO
@@ -325,7 +327,7 @@ func final_victory() -> void:
 
 func after_defeat() -> void:
 	# En la Arena no se pierde oro: volvés a la arena con la mitad de la vida
-	if Arena.active:
+	if Arena.in_progress():
 		Arena.on_battle_lost()
 		var pos: Vector2 = EncounterManager.last_player_position
 		EncounterManager.last_player_position = Vector2.ZERO
@@ -343,7 +345,7 @@ func after_defeat() -> void:
 # --- Nueva partida+ ---
 ## Lo que se conserva al empezar de nuevo (además de nivel, clase, atributos, habilidades, oro,
 ## equipo, mochila y bestiario): los logros, el contador y las recompensas únicas ya elegidas.
-const NG_KEEP_FLAGS: Array[String] = ["puntos_4_por_nivel", "logros", "ng_plus", "arena_record", "arma_caliz",
+const NG_KEEP_FLAGS: Array[String] = ["puntos_4_por_nivel", "logros", "ng_plus", "arena_record", "revanchas", "arma_caliz",
 	"armadura_ferrastral", "sello_centinela", "emblema_linaje"]
 const NG_REWARD_ITEM := "emblema_linaje"
 
