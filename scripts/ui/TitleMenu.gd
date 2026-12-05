@@ -48,6 +48,38 @@ func _ready() -> void:
 func _on_saves_listed(saves: Array) -> void:
 	GameFlow.save_slots = saves
 	_refresh_slots()
+	_offer_wipe_for_new_version()
+
+# --- Versión 1.6: cambiaron las clases, los espacios de habilidad y el árbol ---
+const WIPE_KEY := "wipe_1_6"
+const WIPE_LINES: Array = [
+	["Linaje Roto", "¡Versión nueva! Cambiaron las evoluciones de clase, los espacios de habilidad, el árbol de habilidades y las tiendas."],
+	["Linaje Roto", "Tus partidas siguen andando, pero se armaron con las reglas viejas. Te recomendamos borrarlas y empezar de cero."],
+]
+
+## Una sola vez por teléfono, y solo si tiene partidas guardadas.
+func _offer_wipe_for_new_version() -> void:
+	if Settings.seen(WIPE_KEY) or _used_slots().is_empty() or Dialog.is_open():
+		return
+	Settings.mark_seen(WIPE_KEY)
+	await Dialog.say_lines(WIPE_LINES)
+	var pick: int = await Dialog.ask("Linaje Roto", "¿Querés borrar tus partidas guardadas?", ["Borrar mis partidas (recomendado)", "Conservarlas"])
+	if pick != 0:
+		return
+	var sure: int = await Dialog.ask("Linaje Roto", "Se van a borrar las %d partidas para siempre. ¿Seguro?" % _used_slots().size(), ["Sí, borrar todo", "No, conservarlas"])
+	if sure != 0:
+		return
+	_set_buttons_disabled(true)
+	save_info.text = "Borrando partidas..."
+	var failed := false
+	for slot in _used_slots():
+		APIService.delete_save(slot)
+		if not await APIService.save_deleted:
+			failed = true
+	_set_buttons_disabled(false)
+	if failed:
+		save_info.text = "No se pudieron borrar todas. Podés borrarlas empezando una partida nueva en ese lugar."
+	APIService.fetch_saves()
 
 func _used_slots() -> Array[int]:
 	var used: Array[int] = []
