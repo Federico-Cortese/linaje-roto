@@ -389,6 +389,199 @@ def song_heroe():
     s.add("drums", ev, vol=0.85, echo=0.2)
     return s, bars(2)
 
+# ================================================================== temas propios de cada jefe
+# Todos: 2 compases de intro + A B A B (8 compases cada parte) y vuelven al compás 2.
+def _check(*mels):
+    for m in mels:
+        tot = sum(float(t.split(":")[1]) for t in m.split())
+        assert abs(tot - 32) < 1e-6, (tot, m[:40])
+
+def _boss_frame(s, form, pat, fill, intro_hits, crash=0.6, vel=0.8):
+    ev = list(intro_hits)
+    for b in range(2, 34):
+        ev += drums(fill if b % 8 == 1 else pat, 1, start=bars(b), vel=vel)
+    ev += [(bars(b), 1, "c", crash) for b in (2, 10, 18, 26)]
+    return ev
+
+def song_jefe_rey_gelatino():
+    # Do menor saltarín: marimba, cuadrada y woodblocks. Gracioso pero con peligro.
+    s = Song(156, bars(34), swing=0.06)
+    A = ["Cm", "Ab", "Bb", "G", "Cm", "Ab", "Fm", "G"]
+    B = ["Ab", "Bb", "Gm", "Cm", "Ab", "Bb", "G", "G7"]
+    form = ["Cm", "G"] + A + B + A + B
+    melA = ("C5:.5 Eb5:.5 G5:.5 Eb5:.5 C6:1 G5:1  Ab5:.5 G5:.5 Eb5:.5 C5:.5 Ab4:1 r:1  "
+            "Bb4:.5 D5:.5 F5:.5 Bb5:.5 Ab5:.5 G5:.5 F5:1  G5:1.5 D5:.5 B4:1 G4:1  "
+            "C5:.5 C5:.5 Eb5:.5 G5:.5 C6:.5 Bb5:.5 G5:1  Ab5:1 C6:.5 Ab5:.5 Eb5:1 C5:1  "
+            "F5:.5 Ab5:.5 C6:.5 Ab5:.5 F5:.5 Eb5:.5 C5:1  D5:.5 F5:.5 G5:.5 B5:.5 D6:2")
+    melB = ("Eb6:1.5 C6:.5 Ab5:2  D6:1.5 Bb5:.5 F5:2  G5:.5 Bb5:.5 D6:.5 G6:.5 F6:1 D6:1  Eb6:3 r:1  "
+            "C6:.5 Eb6:.5 Ab6:1 G6:.5 F6:.5 Eb6:1  D6:.5 F6:.5 Bb6:1 Ab6:.5 G6:.5 F6:1  "
+            "G6:1 F6:.5 Eb6:.5 D6:1 B5:1  G5:1 B5:1 D6:1 F6:1")
+    _check(melA, melB)
+    s.add("marimba", mel(melA, 2, vel=0.85) + mel(melA, 18, vel=0.85), vol=1.0, pan=-0.15, echo=0.25)
+    s.add("pulse", mel(melA, 18, vel=0.35, transpose=12), vol=0.45, pan=0.35, echo=0.2)
+    s.add("square", mel(melB, 10, vel=0.55, transpose=-12) + mel(melB, 26, vel=0.55, transpose=-12), vol=0.8, pan=0.15, echo=0.3)
+    s.add("pizz", stabs(form, [0.5, 1.5, 2.5, 3.5], vel=0.5, dur=0.2), vol=0.8, pan=0.4, echo=0.15)
+    s.add("pad", pad(B, start=bars(10), vel=0.3) + pad(B, start=bars(26), vel=0.3), vol=0.6, pan=-0.3, echo=0.4)
+    s.add("synbass", bass_line(form, [(i * 0.5, 0.35, "R" if i % 2 == 0 else "8") for i in range(8)], vel=0.8), vol=0.9)
+    pat = {"k": "x.....x...x.....", "s": "....x.......x...", "h": "x.x.x.x.x.x.x.x.", "w": "..x...x...x..x.x"}
+    fill = {"k": "x.....x...x.....", "s": "....x.....x.xxxx", "w": "x.x.x.x.x.x....."}
+    intro = drums({"w": "x.x.x.x.xxx.x.x.", "T": "x.......x.x.x..."}, 2, vel=0.7)
+    s.add("drums", _boss_frame(s, form, pat, fill, intro), vol=0.85, echo=0.15)
+    return s, bars(2)
+
+def song_jefe_bruja_cenagosa():
+    # Re menor armónico, turbio: clarinete y oboe, arpa que burbujea, coro grave y maracas.
+    s = Song(132, bars(34))
+    A = ["Dm", "Bb", "Gm", "A7", "Dm", "Bb", "Gm6", "A"]
+    B = ["Gm", "Dm", "Bb", "A", "Gm", "Dm", "E7", "A7"]
+    form = ["Dm", "A7"] + A + B + A + B
+    melA = ("D5:1 F5:.5 E5:.5 D5:1 A4:1  Bb4:1.5 C5:.5 D5:1 F5:1  G5:1 Bb5:.5 A5:.5 G5:1 D5:1  C#5:1.5 E5:.5 A5:2  "
+            "A5:.5 G5:.5 F5:.5 E5:.5 D5:1 F5:1  Bb5:1 A5:.5 G5:.5 F5:1 D5:1  E5:1 G5:.5 Bb5:.5 E6:1 D6:1  C#6:2 A5:1 E5:1")
+    melB = ("G5:.5 A5:.5 Bb5:1 D6:1.5 C6:.5  A5:2 F5:1 D5:1  F5:.5 G5:.5 A5:.5 Bb5:.5 D6:1 F6:1  E6:3 C#6:1  "
+            "D6:1 Bb5:.5 G5:.5 D6:1 G6:1  F6:1.5 E6:.5 D6:1 A5:1  G#5:1 B5:.5 D6:.5 E6:1 D6:1  C#6:1 E6:1 G6:1 A6:1")
+    _check(melA, melB)
+    s.add("clarinet", mel(melA, 2, vel=0.8) + mel(melA, 18, vel=0.8), vol=1.0, pan=-0.1, echo=0.4)
+    s.add("oboe", mel(melB, 10, vel=0.75, transpose=-12) + mel(melB, 26, vel=0.75, transpose=-12), vol=1.0, pan=0.15, echo=0.4)
+    s.add("flute", mel(melA, 18, vel=0.35, transpose=12), vol=0.5, pan=0.3, echo=0.45)
+    s.add("harp", arp(form, [0, 1, 2, 1, 3, 2, 1, 2], step=0.5, vel=0.4, octave=0), vol=0.8, pan=0.35, echo=0.35)
+    s.add("choir", pad(form, vel=0.35, octave=0), vol=0.7, pan=-0.25, echo=0.5)
+    s.add("bell", [(bars(b) + 3.5, 1.5, n, 0.3) for b, n in zip(range(2, 34, 4), [74, 73, 70, 69, 74, 73, 70, 76])], vol=0.5, pan=-0.4, echo=0.6)
+    s.add("synbass", bass_line(form, [(0, 1.4, "R"), (1.5, 0.45, "5"), (2, 1.4, "R"), (3.5, 0.45, "8")], vel=0.8), vol=0.85)
+    pat = {"k": "x.......x..x....", "s": "....x.......x...", "x": "xxxxxxxxxxxxxxxx", "t": "..........x....x"}
+    fill = {"k": "x.......x.......", "s": "....x.......x.x.", "x": "xxxxxxxxxxxxxxxx", "T": "........x.x.xx.."}
+    intro = [(i * 1.0, 1, "m", 0.55) for i in range(0, 8, 2)] + drums({"x": "x.x.x.x.x.x.x.x."}, 2, vel=0.6)
+    s.add("drums", _boss_frame(s, form, pat, fill, intro, vel=0.7), vol=0.8, echo=0.2)
+    return s, bars(2)
+
+def song_jefe_capataz_brunn():
+    # Sol menor de fábrica: metales graves, yunques marcando el ritmo y bajo que no para.
+    s = Song(140, bars(34))
+    A = ["Gm", "Gm", "Eb", "F", "Gm", "Gm", "Eb", "D"]
+    B = ["Cm", "Gm", "Eb", "F", "Cm", "Gm", "Ab", "D7"]
+    form = ["Gm", "D"] + A + B + A + B
+    melA = ("G4:.5 G4:.5 Bb4:.5 G4:.5 C5:.5 Bb4:.5 G4:1  D5:1 C5:.5 Bb4:.5 A4:.5 Bb4:.5 G4:1  Eb5:1 D5:.5 C5:.5 Bb4:1 G4:1  "
+            "F4:.5 A4:.5 C5:.5 F5:.5 Eb5:1 C5:1  G5:1.5 F5:.5 D5:1 Bb4:1  C5:.5 D5:.5 Eb5:.5 D5:.5 C5:.5 Bb4:.5 G4:1  "
+            "Bb4:1 Eb5:1 G5:1 Bb5:1  A5:1.5 F#5:.5 D5:2")
+    melB = ("G5:1.5 Eb5:.5 C5:1 G5:1  Bb5:1.5 A5:.5 G5:2  G5:.5 Ab5:.5 Bb5:1 Eb6:1 Bb5:1  C6:2 A5:1 F5:1  "
+            "Eb6:1 D6:.5 C6:.5 G5:1 Eb5:1  D6:1 Bb5:.5 A5:.5 G5:2  C6:1 Eb6:1 Ab6:1 G6:.5 F6:.5  F#6:2 D6:1 A5:1")
+    _check(melA, melB)
+    s.add("brass", mel(melA, 2, vel=0.85) + mel(melA, 18, vel=0.85), vol=1.0, pan=0.1, echo=0.25)
+    s.add("organ", mel(melA, 18, vel=0.45, transpose=-12), vol=0.6, pan=-0.25, echo=0.25)
+    s.add("strings", mel(melB, 10, vel=0.75, transpose=-12) + mel(melB, 26, vel=0.75, transpose=-12), vol=1.0, pan=-0.1, echo=0.3)
+    s.add("brass", mel(melB, 26, vel=0.45, transpose=-24), vol=0.6, pan=0.3, echo=0.2)
+    s.add("guitar", stabs(form, [0, 0.75, 1.5, 2.5, 3.25], vel=0.45, dur=0.2, octave=0), vol=0.7, pan=0.4, echo=0.15)
+    s.add("synbass", bass_line(form, [(i * 0.5, 0.4, "R" if i not in (3, 6) else "8") for i in range(8)], vel=0.85), vol=1.0)
+    pat = {"k": "x...x...x...x...", "s": "....x.......x...", "a": "..x.....x.x...x.", "h": "x.x.x.x.x.x.x.x."}
+    fill = {"k": "x...x...x...x...", "s": "....x.....xxxxxx", "a": "x.x.x.x.x.x.x.x."}
+    intro = drums({"a": "x...x...x...x.x.", "k": "x...x...x...x..."}, 2, vel=0.75)
+    s.add("drums", _boss_frame(s, form, pat, fill, intro, vel=0.82), vol=0.9, echo=0.18)
+    return s, bars(2)
+
+def song_jefe_la_archivista():
+    # La menor barroco: órgano, arpegios que corren como páginas, campanas y coro.
+    s = Song(148, bars(34))
+    A = ["Am", "Dm", "G", "C", "F", "Dm", "E", "E7"]
+    B = ["F", "G", "Em", "Am", "Dm", "G", "C", "E"]
+    form = ["Am", "E"] + A + B + A + B
+    melA = ("A5:1 E5:.5 A5:.5 C6:1 B5:1  A5:.5 F5:.5 D5:.5 F5:.5 A5:1 D6:1  B5:1 G5:.5 D5:.5 G5:1 B5:1  C6:2 G5:1 E5:1  "
+            "F5:.5 A5:.5 C6:.5 A5:.5 F6:1 E6:1  D6:.5 C6:.5 B5:.5 A5:.5 F5:1 D5:1  E5:.5 G#5:.5 B5:.5 E6:.5 D6:1 B5:1  G#5:2 E5:2")
+    melB = ("C6:1.5 A5:.5 F5:1 A5:1  D6:1.5 B5:.5 G5:1 B5:1  E6:1 D6:.5 C6:.5 B5:1 G5:1  A5:3 r:1  "
+            "F6:1 E6:.5 D6:.5 A5:1 F5:1  G5:.5 A5:.5 B5:.5 D6:.5 G6:2  E6:1 G6:1 C6:1 E6:1  B5:2 G#5:1 E5:1")
+    _check(melA, melB)
+    s.add("organ", mel(melA, 2, vel=0.75, transpose=-12) + mel(melA, 18, vel=0.75, transpose=-12), vol=1.0, pan=-0.1, echo=0.35)
+    s.add("flute", mel(melB, 10, vel=0.8) + mel(melB, 26, vel=0.8), vol=0.9, pan=0.2, echo=0.4)
+    s.add("bell", mel(melB, 26, vel=0.4), vol=0.5, pan=-0.35, echo=0.5)
+    s.add("harp", arp(form, [0, 1, 2, 3, 4, 3, 2, 1], step=0.25, vel=0.35, octave=0, dur=0.3), vol=0.8, pan=0.35, echo=0.25)
+    s.add("choir", pad(B, start=bars(10), vel=0.4) + pad(B, start=bars(26), vel=0.4), vol=0.75, pan=0.0, echo=0.5)
+    s.add("bass", bass_line(form, [(0, 0.9, "R"), (1, 0.9, "5"), (2, 0.9, "8"), (3, 0.9, "5")], vel=0.8), vol=0.9)
+    pat = {"k": "x.......x.x.....", "s": "....x.......x...", "h": "x.x.x.x.x.x.x.x."}
+    fill = {"k": "x.......x.......", "s": "....x.......xxxx", "T": "........x.x....."}
+    intro = [(i * 1.0, 1, "M" if i % 2 else "m", 0.6) for i in range(8)]
+    s.add("drums", _boss_frame(s, form, pat, fill, intro, vel=0.7), vol=0.75, echo=0.2)
+    return s, bars(2)
+
+def song_jefe_la_centinela():
+    # Si bemol menor marcial: fanfarria de metales, redoblante de marcha y timbales enormes.
+    s = Song(136, bars(34))
+    A = ["Bbm", "Gb", "Db", "Ab", "Bbm", "Gb", "Ab", "F"]
+    B = ["Gb", "Ab", "Fm", "Bbm", "Gb", "Ab", "F", "F7"]
+    form = ["Bbm", "F"] + A + B + A + B
+    melA = ("F5:.5 F5:.5 Bb5:1 Db6:1 C6:1  Bb5:1.5 Gb5:.5 Db5:2  Db5:.5 F5:.5 Ab5:1 Db6:1 F6:1  Eb6:2 C6:1 Ab5:1  "
+            "Bb5:.5 C6:.5 Db6:1 F6:1 Eb6:.5 Db6:.5  Db6:1 Bb5:1 Gb5:1 Bb5:1  C6:1 Eb6:.5 C6:.5 Ab5:1 Eb5:1  F5:.5 A5:.5 C6:.5 Eb6:.5 F6:2")
+    melB = ("Bb5:2 Db6:1 Gb6:1  F6:2 Eb6:1 C6:1  Ab5:1 C6:1 F6:1.5 Eb6:.5  Db6:3 r:1  "
+            "Gb6:1 F6:.5 Eb6:.5 Db6:1 Bb5:1  Ab5:1 C6:.5 Eb6:.5 Ab6:2  A5:1 C6:1 F6:1 A6:1  G6:1 F6:1 Eb6:1 C6:1")
+    _check(melA, melB)
+    s.add("brass", mel(melA, 2, vel=0.85, transpose=-12) + mel(melA, 18, vel=0.9, transpose=-12), vol=1.0, pan=0.1, echo=0.3)
+    s.add("pulse", mel(melA, 18, vel=0.35, transpose=-12), vol=0.5, pan=-0.35, echo=0.25)
+    s.add("strings", mel(melB, 10, vel=0.75, transpose=-12) + mel(melB, 26, vel=0.75, transpose=-12), vol=1.0, pan=-0.1, echo=0.35)
+    s.add("brass", stabs(form, [0, 2.5, 3], vel=0.4, dur=0.3, octave=0), vol=0.55, pan=0.35, echo=0.2)
+    s.add("choir", pad(form, vel=0.35, octave=1), vol=0.65, pan=0.2, echo=0.5)
+    s.add("synbass", bass_line(form, [(0, 0.7, "R"), (1, 0.45, "R"), (1.5, 0.45, "5"), (2, 0.7, "R"), (3, 0.45, "8"), (3.5, 0.45, "5")], vel=0.8), vol=0.9)
+    pat = {"k": "x.......x.......", "s": "x.xxx.x.x.xxx.x.", "h": "x...x...x...x..."}
+    fill = {"k": "x.......x.......", "s": "xxxxxxxxxxxxxxxx", "T": "x...x...x.x.x.x."}
+    intro = [(i * 0.25, 0.1, "s", 0.3 + i * 0.02) for i in range(32)] + [(0, 1, "m", 0.7), (4, 1, "M", 0.75), (6, 1, "m", 0.8)]
+    ev = _boss_frame(s, form, pat, fill, intro, vel=0.72)
+    ev += [(bars(b), 1, "m", 0.65) for b in range(2, 34, 2)] + [(bars(b) + 2, 1, "M", 0.55) for b in range(2, 34, 2)]
+    s.add("drums", ev, vol=0.85, echo=0.15)
+    return s, bars(2)
+
+def song_jefe_capitana_selene():
+    # La frigio, a toda velocidad: cuerdas que esgrimen, guitarra rasgueada y castañuelas.
+    s = Song(176, bars(34))
+    A = ["Am", "G", "F", "E", "Am", "G", "F", "E"]
+    B = ["Dm", "Am", "Bb", "E", "Dm", "Am", "F", "E7"]
+    form = ["Am", "E"] + A + B + A + B
+    melA = ("E5:.5 F5:.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:1  B4:.5 C5:.5 D5:.5 G5:.5 F5:.5 E5:.5 D5:1  "
+            "C5:.5 D5:.5 F5:.5 A5:.5 G5:.5 F5:.5 E5:1  F5:1 E5:.5 D#5:.5 E5:2  "
+            "A5:.5 B5:.5 C6:.5 B5:.5 A5:.5 G5:.5 A5:1  G5:.5 A5:.5 B5:.5 A5:.5 G5:.5 F5:.5 G5:1  "
+            "F5:.5 G5:.5 A5:.5 G5:.5 F5:.5 E5:.5 F5:1  G#5:1 F5:1 E5:2")
+    melB = ("D6:1.5 A5:.5 F5:1 D5:1  E5:1 A5:1 C6:1.5 B5:.5  Bb5:1 D6:1 F6:1.5 D6:.5  E6:2 G#5:1 B5:1  "
+            "F6:1 E6:.5 D6:.5 A5:1 F5:1  E6:1 C6:.5 A5:.5 E5:2  F5:.5 A5:.5 C6:.5 F6:.5 E6:1 D6:1  E6:1 D6:.5 C6:.5 B5:1 G#5:1")
+    _check(melA, melB)
+    s.add("strings", mel(melA, 2, vel=0.8) + mel(melA, 18, vel=0.8), vol=1.0, pan=-0.15, echo=0.25)
+    s.add("oboe", mel(melA, 18, vel=0.35, transpose=12), vol=0.45, pan=0.3, echo=0.3)
+    s.add("brass", mel(melB, 10, vel=0.8, transpose=-12) + mel(melB, 26, vel=0.8, transpose=-12), vol=1.0, pan=0.15, echo=0.3)
+    s.add("guitar", stabs(form, [0, 0.5, 1.5, 2, 2.5, 3.5], vel=0.5, dur=0.18, octave=0), vol=0.85, pan=0.35, echo=0.15)
+    s.add("pizz", arp(form, [0, 2, 1, 2], step=0.5, vel=0.45, octave=1), vol=0.6, pan=-0.4, echo=0.2)
+    s.add("synbass", bass_line(form, [(0, 0.45, "R"), (0.75, 0.25, "R"), (1.5, 0.45, "5"), (2, 0.45, "R"), (3, 0.45, "8"), (3.5, 0.45, "5")], vel=0.8), vol=0.9)
+    pat = {"k": "x.....x...x.....", "s": "....x.......x...", "w": "x.xxx.x.x.xxx.x.", "h": "x.x.x.x.x.x.x.x."}
+    fill = {"k": "x.....x.........", "s": "....x.....x.xxxx", "w": "xxxxxxxxxxxxxxxx"}
+    intro = drums({"w": "x.xxx.x.x.xxx.x.", "s": "............x.x."}, 2, vel=0.7)
+    s.add("drums", _boss_frame(s, form, pat, fill, intro, vel=0.75), vol=0.85, echo=0.15)
+    return s, bars(2)
+
+def song_jefe_coloso_ferrastral():
+    # Re menor pesado y lento: coro grave, metales, golpes de metal y timbales que retumban.
+    s = Song(120, bars(34))
+    A = ["Dm", "Dm", "Bb", "C", "Dm", "Dm", "Bb", "A"]
+    B = ["Gm", "Dm", "Bb", "A", "Gm", "Dm", "E", "A7"]
+    form = ["Dm", "A"] + A + B + A + B
+    melA = ("D4:2 F4:1 A4:1  D5:1.5 C5:.5 A4:2  Bb4:2 D5:1 F5:1  E5:1.5 D5:.5 C5:2  "
+            "A4:1 D5:1 F5:1 A5:1  G5:1.5 F5:.5 E5:1 D5:1  F5:1 D5:1 Bb4:1 D5:1  C#5:2 E5:1 A5:1")
+    melB = ("Bb5:2 A5:1 G5:1  F5:3 D5:1  D5:1 F5:1 Bb5:1.5 A5:.5  A5:3 r:1  "
+            "G5:1 Bb5:1 D6:1.5 C6:.5  A5:2 F5:1 D5:1  G#5:1.5 B5:.5 D6:1 E6:1  C#6:1 E6:1 G6:1 A6:1")
+    _check(melA, melB)
+    s.add("brass", mel(melA, 2, vel=0.85) + mel(melA, 18, vel=0.9), vol=1.0, pan=0.1, echo=0.3)
+    s.add("choir", mel(melA, 18, vel=0.5, transpose=-12), vol=0.7, pan=-0.2, echo=0.45)
+    s.add("strings", mel(melB, 10, vel=0.8, transpose=-12) + mel(melB, 26, vel=0.8, transpose=-12), vol=1.0, pan=-0.1, echo=0.35)
+    s.add("organ", pad(form, vel=0.35, octave=0), vol=0.6, pan=0.25, echo=0.35)
+    s.add("choir", pad(B, start=bars(10), vel=0.45, octave=0) + pad(B, start=bars(26), vel=0.45, octave=0), vol=0.7, pan=0.0, echo=0.5)
+    s.add("synbass", bass_line(form, [(0, 1.8, "R"), (2, 0.45, "R"), (2.5, 0.45, "R"), (3, 0.9, "8")], vel=0.9), vol=1.0)
+    pat = {"k": "x.......x.x.....", "s": "........x.......", "a": "....x.........x.", "h": "x...x...x...x..."}
+    fill = {"k": "x.......x.x.....", "s": "........x...xxxx", "T": "x...x...x.x.x.x."}
+    intro = [(0, 1, "m", 0.8), (2, 1, "m", 0.7), (4, 1, "M", 0.8), (5, 1, "m", 0.7), (6, 1, "a", 0.8), (7, 1, "a", 0.9)]
+    ev = _boss_frame(s, form, pat, fill, intro, vel=0.85, crash=0.7)
+    ev += [(bars(b), 1, "m", 0.7) for b in range(2, 34)]
+    s.add("drums", ev, vol=0.9, echo=0.2)
+    return s, bars(2)
+
+JEFES = {
+    "jefe_rey_gelatino": (song_jefe_rey_gelatino, True), "jefe_bruja_cenagosa": (song_jefe_bruja_cenagosa, True),
+    "jefe_capataz_brunn": (song_jefe_capataz_brunn, True), "jefe_la_archivista": (song_jefe_la_archivista, True),
+    "jefe_la_centinela": (song_jefe_la_centinela, True), "jefe_capitana_selene": (song_jefe_capitana_selene, True),
+    "jefe_coloso_ferrastral": (song_jefe_coloso_ferrastral, True),
+}
+
 SONGS = {
     "title": (song_title, True), "intro": (song_intro, True), "raiz_baja": (song_town, True),
     "bosque_susurrante": (song_forest, True), "pantano_lodazal": (song_swamp, True),
@@ -399,6 +592,7 @@ SONGS = {
     "ciudadela_altalinaje": (song_ciudadela, True), "final_boss": (song_final_boss, True), "ending": (song_ending, True),
     "heroe": (song_heroe, True),
 }
+SONGS.update(JEFES)
 
 def build(names=None):
     os.makedirs(OUT, exist_ok=True)

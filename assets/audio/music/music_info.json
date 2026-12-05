@@ -54,6 +54,41 @@
   "loop": true,
   "loop_offset": 0.0
  },
+ "jefe_bruja_cenagosa": {
+  "length": 61.82,
+  "loop": true,
+  "loop_offset": 3.6364
+ },
+ "jefe_capataz_brunn": {
+  "length": 58.29,
+  "loop": true,
+  "loop_offset": 3.4286
+ },
+ "jefe_capitana_selene": {
+  "length": 46.36,
+  "loop": true,
+  "loop_offset": 2.7273
+ },
+ "jefe_coloso_ferrastral": {
+  "length": 68.0,
+  "loop": true,
+  "loop_offset": 4.0
+ },
+ "jefe_la_archivista": {
+  "length": 55.14,
+  "loop": true,
+  "loop_offset": 3.2432
+ },
+ "jefe_la_centinela": {
+  "length": 60.0,
+  "loop": true,
+  "loop_offset": 3.5294
+ },
+ "jefe_rey_gelatino": {
+  "length": 52.31,
+  "loop": true,
+  "loop_offset": 3.0769
+ },
  "minas_hierroviejo": {
   "length": 62.4,
   "loop": true,

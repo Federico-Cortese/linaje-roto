@@ -218,9 +218,20 @@ func _sheet_frames(texture: Texture2D, count: int) -> SpriteFrames:
 		frames.add_frame("idle", atlas)
 	return frames
 
+## Cada jefe tiene su tema (assets/audio/music/jefe_<id>.ogg); Varek, el suyo de siempre.
+func _battle_track(e: EnemyData) -> String:
+	if e == null:
+		return "battle"
+	if e.is_final_boss or e.id == "duque_varek":
+		return "final_boss"
+	if e.is_boss:
+		var own := "jefe_" + e.id
+		return own if ResourceLoader.exists("res://assets/audio/music/%s.ogg" % own) else "boss"
+	return "battle"
+
 func _setup_visuals() -> void:
 	var e: EnemyData = EncounterManager.current_enemy
-	AudioManager.play_music("final_boss" if e and e.is_final_boss else ("boss" if e and e.is_boss else "battle"), 0.3)
+	AudioManager.play_music(_battle_track(e), 0.3)
 	var weapon: ItemData = CharacterStats.get_equipped_item("main_hand")
 	var scaling := "fuerza"
 	if weapon and weapon.scaling_stat != "":
