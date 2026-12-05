@@ -54,7 +54,16 @@ SETS = {
 }
 
 
+def emblema():
+    """Emblema del Linaje Eterno (premio de la Nueva partida+): el Cáliz dorado con destellos."""
+    img = recolor(it.amulet("caliz"), hue=0.13, sat=1.2, val=1.25, mix=0.9)
+    for (x, y) in ((2, 2), (13, 3), (12, 13), (3, 12), (8, 1)):
+        px(img, x, y, P["white"])
+    return img
+
+
 def build():
+    save(emblema(), "items/emblema_linaje.png")
     for name, (fn, hue, sat, val, mix) in SETS.items():
         img = fn()
         if mix > 0:

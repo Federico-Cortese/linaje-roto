@@ -1170,6 +1170,7 @@ func _on_flee_pressed() -> void:
 	_log("Huiste del combate")
 	AudioManager.play_sfx("flee")
 	await get_tree().create_timer(0.5, false).timeout
+	Arena.fled = Arena.active
 	GameFlow.return_from_battle()
 
 func _enemy_turn() -> void:

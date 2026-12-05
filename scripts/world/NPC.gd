@@ -10,7 +10,7 @@ extends StaticBody2D
 
 @export var npc_name: String = "Aldeano"
 @export_multiline var lines: PackedStringArray = []
-@export_enum("talk", "shop", "rest", "battle") var action: String = "talk"
+@export_enum("talk", "shop", "rest", "battle", "arena") var action: String = "talk"
 @export var shop_id: String = ""
 @export var rest_cost: int = 15
 @export var enemy_id: String = ""
@@ -173,6 +173,8 @@ func interact(player: Node2D) -> void:
 					await Dialog.say(npc_name, "¡Como nuevo! Vida y maná al máximo. Y guardé tu partida, por las dudas.")
 				else:
 					await Dialog.say(npc_name, "No te alcanza, che. Volvé con %d de oro." % rest_cost)
+		"arena":
+			await Arena.talk(global_position, player.global_position + (player.global_position - global_position).normalized() * 8.0)
 		"battle":
 			if CharacterStats.fragments.size() < required_fragments:
 				if not locked_lines.is_empty():

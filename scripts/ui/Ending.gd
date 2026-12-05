@@ -73,7 +73,14 @@ func _finish() -> void:
 	if _done:
 		return
 	_done = true
-	GameFlow.go_to_title()
+	# Después del final: ¿Nueva partida+?
+	var ng := GameFlow.ng_plus_level() + 1
+	var pick: int = await Dialog.ask("Linaje Roto", "¿Querés seguir con una Nueva partida+ %d? Conservás nivel, clase, habilidades, equipo y oro, y los enemigos se vuelven más fuertes." % ng,
+		["Empezar Nueva partida+ %d" % ng, "Volver al menú"])
+	if pick == 0:
+		GameFlow.start_new_game_plus()
+	else:
+		GameFlow.go_to_title()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):

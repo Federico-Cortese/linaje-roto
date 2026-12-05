@@ -3,8 +3,8 @@ extends CanvasLayer
 ## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
 ##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones · Tutoriales · Viajes
 
-enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES, TUTORIALES, VIAJES }
-const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones", "Tutoriales", "Viajes"]
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES, TUTORIALES, VIAJES, LOGROS }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones", "Tutoriales", "Viajes", "Logros"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
@@ -37,6 +37,7 @@ const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 var selected_index: int = -1
 var _slots: Array = []
 var travel_list: VBoxContainer
+var logros_list: VBoxContainer
 
 func _ready() -> void:
 	add_to_group("inventory_ui")
@@ -44,6 +45,7 @@ func _ready() -> void:
 	btn_close.pressed.connect(_close)
 	btn_use.pressed.connect(_on_use_pressed)
 	_build_travel_tab()
+	logros_list = _build_list_tab("Logros")
 	for i in TAB_TITLES.size():
 		tabs.set_tab_title(i, TAB_TITLES[i])
 	evolution_panel.evolved.connect(func(_id): update_ui())
@@ -105,6 +107,7 @@ func update_ui() -> void:
 		return
 	_refresh_tutorials()
 	_refresh_travel()
+	_refresh_logros()
 	_refresh_character()
 	_refresh_items()
 	_refresh_details()
@@ -151,6 +154,50 @@ func _travel(map_id: String) -> void:
 	_close()
 	GameFlow.go_to_map(map_id, "start")
 
+func _build_list_tab(tab_name: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 6)
+	scroll.add_child(list)
+	return list
+
+# --- Logros ---
+func _refresh_logros() -> void:
+	for c in logros_list.get_children():
+		c.queue_free()
+	var done := Logros.unlocked_list()
+	var head := Label.new()
+	head.text = "Logros: %d de %d. Cada uno da oro la primera vez.%s" % [done.size(), Logros.DEFS.size(),
+		("   ·   Nueva partida+ %d" % GameFlow.ng_plus_level()) if GameFlow.ng_plus_level() > 0 else ""]
+	head.theme_type_variation = &"LabelGold"
+	logros_list.add_child(head)
+	for id in Logros.DEFS:
+		var d: Array = Logros.DEFS[id]
+		var got: bool = done.has(id)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		var mark := Label.new()
+		mark.text = "Hecho" if got else "-"
+		mark.custom_minimum_size = Vector2(70, 0)
+		mark.theme_type_variation = &"LabelGold" if got else &"LabelSoft"
+		row.add_child(mark)
+		var txt := Label.new()
+		txt.text = "%s  ·  %s" % [d[0], d[1]]
+		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if not got:
+			txt.theme_type_variation = &"LabelSoft"
+		row.add_child(txt)
+		var gold := Label.new()
+		gold.text = "%d oro" % int(d[2])
+		gold.theme_type_variation = &"LabelSoft"
+		row.add_child(gold)
+		logros_list.add_child(row)
+
 # --- Tutoriales: todos los textos para releer cuando quieras ---
 func _refresh_tutorials() -> void:
 	if tutorial_list.get_child_count() > 0:
@@ -174,7 +221,8 @@ func _refresh_tutorials() -> void:
 # --- Personaje ---
 func _refresh_character() -> void:
 	var cs := CharacterStats
-	level_label.text = "Nivel %d  ·  %s  ·  %d oro" % [cs.level, cs.get_class_name(), cs.gold]
+	level_label.text = "Nivel %d  ·  %s  ·  %d oro" % [cs.level, cs.get_class_name(), cs.gold] \
+		+ ("  ·  NP+%d" % GameFlow.ng_plus_level() if GameFlow.ng_plus_level() > 0 else "")
 	# Los puntos para repartir se ven arriba de los atributos (donde se usan); acá, la experiencia
 	points_label.text = "XP %d / %d" % [cs.current_xp, cs.xp_to_next_level]
 	if cs.stat_points > 0:

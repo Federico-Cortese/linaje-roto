@@ -27,6 +27,7 @@ func trigger_encounter() -> void:
 		current_enemy = _fallback_enemy()
 	else:
 		current_enemy = EnemyData.from_dict(pool.pick_random())
+	_apply_difficulty(current_enemy)
 	return_map = GameFlow.current_map
 	can_encounter = false
 	AudioManager.play_sfx("encounter")
@@ -37,12 +38,33 @@ func trigger_encounter() -> void:
 func start_battle(enemy_id: String) -> void:
 	var data: Dictionary = DataManager.get_enemy(enemy_id)
 	current_enemy = EnemyData.from_dict(data) if not data.is_empty() else _fallback_enemy()
+	_apply_difficulty(current_enemy)
 	if return_map == "":
 		return_map = GameFlow.current_map
 	can_encounter = false
 	AudioManager.play_sfx("encounter")
 	AudioManager.stop_music(0.4)
 	GameFlow.change_scene(GameFlow.BATTLE_SCENE)
+
+## Nueva partida+ (todo más fuerte y da más) y oleadas de la Arena.
+func _apply_difficulty(e: EnemyData) -> void:
+	var ng := int(CharacterStats.get_flag("ng_plus", 0))
+	var hp_k := 1.0 + 0.5 * ng
+	var atk_k := 1.0 + 0.45 * ng
+	var def_k := 1.0 + 0.25 * ng
+	var reward_k := 1.0 + 0.5 * ng
+	if Arena.active:
+		hp_k *= Arena.scale()
+		atk_k *= 1.0 + (Arena.scale() - 1.0) * 0.6
+		if Arena.is_champion():
+			e.name = "Campeón " + e.name
+	if hp_k == 1.0 and atk_k == 1.0:
+		return
+	e.max_hp = int(e.max_hp * hp_k)
+	e.attack = int(e.attack * atk_k)
+	e.defense = int(e.defense * def_k)
+	e.xp_reward = int(e.xp_reward * reward_k * (1.5 if Arena.is_champion() else 1.0))
+	e.gold_reward = int(e.gold_reward * reward_k)
 
 # Si el catálogo no llegó (servidor apagado), un slime para no romper el juego
 func _fallback_enemy() -> EnemyData:

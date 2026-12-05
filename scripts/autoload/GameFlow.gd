@@ -294,6 +294,7 @@ func get_map_name(map_id: String) -> String:
 func on_map_ready(map_id: String) -> void:
 	current_map = map_id
 	map_changed.emit(map_id)
+	Logros.check.call_deferred()
 
 # --- Combate ---
 func start_battle(enemy_id: String, player_position: Vector2) -> void:
@@ -306,6 +307,8 @@ func queue_boss_comment(enemy_id: String) -> void:
 		pending_message = BOSS_AFTER_LINES[enemy_id].duplicate()
 
 func return_from_battle() -> void:
+	if Arena.active:
+		Arena.on_battle_won()
 	var pos: Vector2 = EncounterManager.last_player_position
 	EncounterManager.last_player_position = Vector2.ZERO
 	go_to_map(EncounterManager.return_map if EncounterManager.return_map != "" else START_MAP, "", pos)
@@ -315,10 +318,19 @@ func final_victory() -> void:
 	ending_kind = "true" if CharacterStats.current_class_id == "heroe" else "normal"
 	CharacterStats.mark_defeated("duque_varek")
 	CharacterStats.set_flag("ending", ending_kind)
+	_give_ng_plus_reward()
+	Logros.check()
 	save_game(EncounterManager.last_player_position)
 	change_scene(ENDING_SCENE)
 
 func after_defeat() -> void:
+	# En la Arena no se pierde oro: volvés a la arena con la mitad de la vida
+	if Arena.active:
+		Arena.on_battle_lost()
+		var pos: Vector2 = EncounterManager.last_player_position
+		EncounterManager.last_player_position = Vector2.ZERO
+		go_to_map(EncounterManager.return_map if EncounterManager.return_map != "" else START_MAP, "", pos)
+		return
 	var lost := int(CharacterStats.gold * DEFEAT_GOLD_LOSS)
 	CharacterStats.add_gold(-lost)
 	CharacterStats.current_hp = maxi(1, CharacterStats.get_max_hp() / 2)
@@ -327,6 +339,47 @@ func after_defeat() -> void:
 	EncounterManager.last_player_position = Vector2.ZERO
 	pending_message = [["Bautista", "Te trajeron desmayado desde el bosque. Tranquilo, acá nadie pregunta." + (" (Perdiste %d de oro.)" % lost if lost > 0 else "")]]
 	go_to_map(START_MAP, "tavern")
+
+# --- Nueva partida+ ---
+## Lo que se conserva al empezar de nuevo (además de nivel, clase, atributos, habilidades, oro,
+## equipo, mochila y bestiario): los logros, el contador y las recompensas únicas ya elegidas.
+const NG_KEEP_FLAGS: Array[String] = ["puntos_4_por_nivel", "logros", "ng_plus", "arena_record", "arma_caliz",
+	"armadura_ferrastral", "sello_centinela", "emblema_linaje"]
+const NG_REWARD_ITEM := "emblema_linaje"
+
+func ng_plus_level() -> int:
+	return int(CharacterStats.get_flag("ng_plus", 0))
+
+## Vencer a Varek en una Nueva partida+ da el Emblema del Linaje Eterno (una sola vez).
+func _give_ng_plus_reward() -> void:
+	if ng_plus_level() < 1 or bool(CharacterStats.get_flag("emblema_linaje", false)):
+		return
+	if DataManager.get_item_by_id(NG_REWARD_ITEM).is_empty():
+		return
+	if InventoryManager.add_item_by_id(NG_REWARD_ITEM, 1):
+		CharacterStats.set_flag("emblema_linaje", true)
+
+func start_new_game_plus() -> void:
+	var cs := CharacterStats
+	var keep := {}
+	for k in NG_KEEP_FLAGS:
+		if cs.story_flags.has(k):
+			keep[k] = cs.story_flags[k]
+	keep["ng_plus"] = ng_plus_level() + 1
+	keep["intro_done"] = true
+	keep["map"] = START_MAP
+	cs.story_flags = keep
+	cs.fragments.clear()
+	cs.current_hp = cs.get_max_hp()
+	cs.current_mp = cs.get_max_mp()
+	cs.stats_changed.emit()
+	QuestManager.reset()
+	EncounterManager.last_player_position = Vector2.ZERO
+	Logros.check()
+	save_game(Vector2.ZERO)
+	pending_message = [["Moco", "¿Otra vez? ¿En serio? Bueno... ahora todo está más fuerte. Pero vos también."],
+		["Moco", "Nueva partida+ %d: los enemigos pegan más y dan más. Si le volvés a ganar a Varek, hay algo especial para vos." % ng_plus_level()]]
+	go_to_map(START_MAP, "start")
 
 # Descansar en la taberna: fundido a negro, vida y maná al máximo y guardar
 func rest() -> void:

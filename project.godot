@@ -31,6 +31,8 @@ Settings="*res://scripts/autoload/Settings.gd"
 TutorialManager="*res://scripts/autoload/TutorialManager.gd"
 Updates="*res://scripts/autoload/Updates.gd"
 TouchScroll="*res://scripts/autoload/TouchScroll.gd"
+Arena="*res://scripts/autoload/Arena.gd"
+Logros="*res://scripts/autoload/Logros.gd"
 
 [display]
 
