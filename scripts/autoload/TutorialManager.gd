@@ -29,7 +29,7 @@ const TUTORIALS: Dictionary = {
 	"clases": ["Elegir una clase",
 		"Empezás como Marginado: no tenés clase, pero podés usar habilidades de todas las ramas.\n\nCuando cumplas los requisitos de una clase (nivel de rama y atributos) vas a poder evolucionar desde la pestaña Evolución de tu menú. Cada clase tiene sus pasivas, sus habilidades y su ulti. ¡Ya podés elegir una!"],
 	"puntos": ["Subiste de nivel",
-		"Cada nivel te da 3 puntos para repartir entre Fuerza, Mente y Agilidad desde tu menú.\n\n• Fuerza: daño de golpes y vida.\n• Mente: daño de magias y maná.\n• Agilidad: evasión y críticos.\n\nAlgunas clases piden un mínimo de cada uno."],
+		"Cada nivel te da 4 puntos para repartir entre Fuerza, Mente y Agilidad desde tu menú.\n\n• Fuerza: daño de golpes y vida.\n• Mente: daño de magias y maná.\n• Agilidad: evasión y críticos.\n\nAlgunas clases piden un mínimo de cada uno."],
 	"debilidades": ["¡Debilidad!",
 		"Cada habilidad tiene un tipo de daño: contundente, cortante, perforante, fuego, hielo, rayo, sombra o luz (lo ves en el árbol de habilidades).\n\nSi el enemigo es débil a ese tipo, recibe +50% de daño. Las debilidades que descubrís quedan anotadas al lado de su nombre y en el Bestiario."],
 	"fragmentos": ["Fragmentos del Cáliz",

@@ -8,8 +8,8 @@ const TYPE_ORDER: Array[String] = ["basico", "tecnica", "magia"]
 const STAT_LABELS: Dictionary = {"fuerza": "Fuerza", "magia": "Mente", "mente": "Mente", "agilidad": "Agilidad"}
 const SLOT_LABELS: Dictionary = {
 	"basic": "Básico",
-	"technique_1": "Técnica 1", "technique_2": "Técnica 2", "technique_3": "Técnica 3", "technique_4": "Técnica 4",
-	"magic_1": "Magia 1", "magic_2": "Magia 2", "magic_3": "Magia 3", "magic_4": "Magia 4",
+	"technique_1": "Espacio 1", "magic_1": "Espacio 2", "technique_2": "Espacio 3",
+	"magic_2": "Espacio 4", "technique_3": "Espacio 5", "magic_3": "Espacio 6",
 }
 
 @onready var slots_box: HBoxContainer = %SlotsBox
@@ -19,7 +19,7 @@ const SLOT_LABELS: Dictionary = {
 @onready var detail_desc: Label = %DetailDesc
 @onready var detail_stats: Label = %DetailStats
 @onready var detail_lock: Label = %DetailLock
-@onready var detail_actions: HBoxContainer = %DetailActions
+@onready var detail_actions: HFlowContainer = %DetailActions
 
 const BRANCH_HELP := "¿Cómo suben las ramas? Usá en combate las habilidades de esa rama. Cada habilidad sube de nivel con usos (5 para el Nv 2 y 10 más para el Nv 3; las básicas, el doble), y cada vez que una sube, su rama gana 1 punto. Cuando la barra de la rama se llena (los números al lado del nombre), la rama sube y desbloquea habilidades nuevas y clases."
 
@@ -33,6 +33,11 @@ func _ready() -> void:
 		card.skill_pressed.connect(_select_skill)
 	for column in columns:
 		column.skill_pressed.connect(_select_skill)
+	# hasta 6 botones (uno por espacio, para cambiar cuando están todos ocupados)
+	while detail_actions.get_child_count() < CharacterStats.FREE_SLOTS.size():
+		var extra: Button = detail_actions.get_child(0).duplicate()
+		extra.name = "Action%d" % (detail_actions.get_child_count() + 1)
+		detail_actions.add_child(extra)
 	for i in detail_actions.get_child_count():
 		detail_actions.get_child(i).pressed.connect(_on_action_pressed.bind(i))
 
@@ -165,31 +170,40 @@ func _refresh_details() -> void:
 		detail_lock.visible = true
 		return
 
-	# Un botón por slot compatible (hasta 4)
-	var index := 0
-	for slot in SLOT_LABELS.keys():
-		if CharacterStats.SLOT_TYPES[slot] != skill_type or index >= detail_actions.get_child_count():
-			continue
-		var button: Button = detail_actions.get_child(index)
-		var here: bool = CharacterStats.equipped_skills[slot] == selected_skill_id
-		button.visible = true
-		button.disabled = false
-		if not CharacterStats.is_slot_unlocked(slot):
-			button.text = "%s (Nv %d)" % [SLOT_LABELS[slot], CharacterStats.get_slot_unlock_level(slot)]
-			button.disabled = true
-			button.theme_type_variation = &"BtnLocked"
-		elif here and not CharacterStats.is_required_slot(slot):
-			button.text = "Quitar de %s" % SLOT_LABELS[slot]
-			button.theme_type_variation = &"BtnFlee"
-		elif here:
-			button.text = "En %s" % SLOT_LABELS[slot]
-			button.disabled = true
-			button.theme_type_variation = &"BtnSave"
+	# El básico va en su lugar fijo; las técnicas y magias, en cualquiera de los 6 espacios
+	if skill_type == "basico":
+		var here_b: bool = CharacterStats.equipped_skills["basic"] == selected_skill_id
+		_add_action("basic", "En Básico" if here_b else "Equipar como básico", here_b, &"BtnSave")
+		return
+	var at := ""
+	for slot in CharacterStats.FREE_SLOTS:
+		if CharacterStats.equipped_skills[slot] == selected_skill_id:
+			at = slot
+	if at != "":
+		if CharacterStats.is_required_slot(at):
+			_add_action(at, "En %s" % SLOT_LABELS[at], true, &"BtnSave")
 		else:
-			button.text = "Equipar en %s" % SLOT_LABELS[slot]
-			button.theme_type_variation = &"BtnSave"
-		_action_slots.append(slot)
-		index += 1
+			_add_action(at, "Quitar de %s" % SLOT_LABELS[at], false, &"BtnFlee")
+		return
+	var empty := CharacterStats.first_empty_slot()
+	if empty != "":
+		_add_action(empty, "Equipar en %s" % SLOT_LABELS[empty], false, &"BtnSave")
+		return
+	# todos ocupados: elegí cuál reemplazar
+	for slot in CharacterStats.unlocked_free_slots():
+		var cur: Dictionary = DataManager.get_skill(CharacterStats.equipped_skills[slot])
+		_add_action(slot, "Cambiar por %s" % str(cur.get("name", SLOT_LABELS[slot])), false, &"BtnSave")
+
+func _add_action(slot: String, text: String, disabled: bool, variation: StringName) -> void:
+	var index := _action_slots.size()
+	if index >= detail_actions.get_child_count():
+		return
+	var button: Button = detail_actions.get_child(index)
+	button.visible = true
+	button.disabled = disabled
+	button.text = text
+	button.theme_type_variation = variation
+	_action_slots.append(slot)
 
 func _on_action_pressed(index: int) -> void:
 	if index >= _action_slots.size():

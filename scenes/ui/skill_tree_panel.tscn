@@ -32,37 +32,7 @@ theme_override_font_sizes/font_size = 12
 clip_text = true
 script = ExtResource("3_eun2n")
 slot = "technique_1"
-label_text = "Técnica 1"
-
-[node name="Slot_technique_2" type="Button" parent="SlotsBox" unique_id=357733398 instance=ExtResource("2_er433")]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-clip_text = true
-script = ExtResource("3_eun2n")
-slot = "technique_2"
-label_text = "Técnica 2"
-
-[node name="Slot_technique_3" type="Button" parent="SlotsBox" unique_id=927529582 instance=ExtResource("2_er433")]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-clip_text = true
-script = ExtResource("3_eun2n")
-slot = "technique_3"
-label_text = "Técnica 3"
-
-[node name="Slot_technique_4" type="Button" parent="SlotsBox" unique_id=1742991192 instance=ExtResource("2_er433")]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-clip_text = true
-script = ExtResource("3_eun2n")
-slot = "technique_4"
-label_text = "Técnica 4"
+label_text = "Espacio 1"
 
 [node name="Slot_magic_1" type="Button" parent="SlotsBox" unique_id=1964494005 instance=ExtResource("2_er433")]
 custom_minimum_size = Vector2(0, 54)
@@ -72,7 +42,17 @@ theme_override_font_sizes/font_size = 12
 clip_text = true
 script = ExtResource("3_eun2n")
 slot = "magic_1"
-label_text = "Magia 1"
+label_text = "Espacio 2"
+
+[node name="Slot_technique_2" type="Button" parent="SlotsBox" unique_id=357733398 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_2"
+label_text = "Espacio 3"
 
 [node name="Slot_magic_2" type="Button" parent="SlotsBox" unique_id=198253610 instance=ExtResource("2_er433")]
 custom_minimum_size = Vector2(0, 54)
@@ -82,7 +62,17 @@ theme_override_font_sizes/font_size = 12
 clip_text = true
 script = ExtResource("3_eun2n")
 slot = "magic_2"
-label_text = "Magia 2"
+label_text = "Espacio 4"
+
+[node name="Slot_technique_3" type="Button" parent="SlotsBox" unique_id=927529582 instance=ExtResource("2_er433")]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+clip_text = true
+script = ExtResource("3_eun2n")
+slot = "technique_3"
+label_text = "Espacio 5"
 
 [node name="Slot_magic_3" type="Button" parent="SlotsBox" unique_id=1580305894 instance=ExtResource("2_er433")]
 custom_minimum_size = Vector2(0, 54)
@@ -92,17 +82,7 @@ theme_override_font_sizes/font_size = 12
 clip_text = true
 script = ExtResource("3_eun2n")
 slot = "magic_3"
-label_text = "Magia 3"
-
-[node name="Slot_magic_4" type="Button" parent="SlotsBox" unique_id=1218998939 instance=ExtResource("2_er433")]
-custom_minimum_size = Vector2(0, 54)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-clip_text = true
-script = ExtResource("3_eun2n")
-slot = "magic_4"
-label_text = "Magia 4"
+label_text = "Espacio 6"
 
 [node name="Columns" type="HBoxContainer" parent="." unique_id=946161372]
 layout_mode = 2
@@ -175,10 +155,11 @@ layout_mode = 2
 theme_type_variation = &"LabelMissing"
 theme_override_font_sizes/font_size = 14
 
-[node name="DetailActions" type="HBoxContainer" parent="DetailsPanel/VBox" unique_id=453342688]
+[node name="DetailActions" type="HFlowContainer" parent="DetailsPanel/VBox" unique_id=453342688]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
 
 [node name="Action1" type="Button" parent="DetailsPanel/VBox/DetailActions" unique_id=1674577847]
 visible = false

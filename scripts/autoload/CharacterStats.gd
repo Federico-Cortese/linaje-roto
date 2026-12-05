@@ -85,9 +85,12 @@ var equipped_skills: Dictionary = {
 	"magic_4": "",
 }
 
-# Hasta 4 técnicas y 4 magias. Cada slot se abre con este nivel general.
-const SLOT_UNLOCK_LEVELS: Dictionary = {1: 1, 2: 5, 3: 15, 4: 30}
-const MAX_SLOTS_PER_TYPE: int = 4
+# 6 espacios libres: cada uno lleva una técnica o una magia, como quieras repartirlas.
+# Empezás con 3 y se abre uno más en cada nivel de evolución de clase (7, 17 y 27).
+# Las claves son las columnas de siempre en el server (technique_1, magic_1...), en este orden.
+const FREE_SLOTS: Array[String] = ["technique_1", "magic_1", "technique_2", "magic_2", "technique_3", "magic_3"]
+const FREE_SLOT_LEVELS: Array[int] = [1, 1, 1, 7, 17, 27]
+const STAT_POINTS_PER_LEVEL: int = 4
 const SLOT_TYPES: Dictionary = {
 	"basic": "basico",
 	"technique_1": "tecnica",
@@ -825,20 +828,57 @@ func get_highest_branch_level() -> int:
 		highest = maxi(highest, int(branches[branch]["level"]))
 	return highest
 
+## Acomoda lo equipado a los 6 espacios libres (las partidas viejas tenían 4 técnicas y 4 magias):
+## lo que estaba equipado se reparte en orden en los espacios abiertos; lo que no entra se saca.
+func _fit_equipped_to_free_slots() -> void:
+	var keep: Array[String] = []
+	for key in ["technique_1", "magic_1", "technique_2", "magic_2", "technique_3", "magic_3", "technique_4", "magic_4"]:
+		var id := str(equipped_skills.get(key, ""))
+		if id != "" and not keep.has(id):
+			keep.append(id)
+	for key in equipped_skills.keys():
+		if key != "basic":
+			equipped_skills[key] = ""
+	var open := unlocked_free_slots()
+	for i in mini(keep.size(), open.size()):
+		equipped_skills[open[i]] = keep[i]
+
+## Número del espacio (1..6); el básico es el 0.
 func get_slot_index(slot: String) -> int:
-	if slot == "basic":
-		return 1
-	return int(slot.get_slice("_", slot.get_slice_count("_") - 1))
+	return FREE_SLOTS.find(slot) + 1
 
 func get_slot_unlock_level(slot: String) -> int:
-	return int(SLOT_UNLOCK_LEVELS.get(get_slot_index(slot), 1))
+	var i := FREE_SLOTS.find(slot)
+	return FREE_SLOT_LEVELS[i] if i >= 0 else 1
 
 func is_slot_unlocked(slot: String) -> bool:
-	return SLOT_TYPES.has(slot) and level >= get_slot_unlock_level(slot)
+	if slot == "basic":
+		return true
+	return FREE_SLOTS.has(slot) and level >= get_slot_unlock_level(slot)
 
-# Slots obligatorios: básico, técnica 1 y magia 1 nunca quedan vacíos
+func unlocked_free_slots() -> Array[String]:
+	var out: Array[String] = []
+	for s in FREE_SLOTS:
+		if is_slot_unlocked(s):
+			out.append(s)
+	return out
+
+## Primer espacio abierto y vacío ("" si no hay).
+func first_empty_slot() -> String:
+	for s in unlocked_free_slots():
+		if equipped_skills.get(s, "") == "":
+			return s
+	return ""
+
+# El básico y el primer espacio nunca quedan vacíos
 func is_required_slot(slot: String) -> bool:
-	return get_slot_index(slot) == 1
+	return slot == "basic" or slot == FREE_SLOTS[0]
+
+## Tipo de lo que lleva un espacio: el básico siempre "basico"; los libres, técnica o magia.
+func slot_accepts(slot: String, skill_type: String) -> bool:
+	if slot == "basic":
+		return skill_type == "basico"
+	return FREE_SLOTS.has(slot) and skill_type in ["tecnica", "magia"]
 
 func is_skill_equipped(skill_id: String) -> bool:
 	return skill_id != "" and equipped_skills.values().has(skill_id)
@@ -849,11 +889,11 @@ func equip_skill(slot: String, skill_id: String) -> bool:
 	if not is_slot_unlocked(slot):
 		return false
 	var skill: Dictionary = DataManager.get_skill(skill_id)
-	if skill.is_empty() or skill.get("skill_type", "") != SLOT_TYPES[slot] or not can_use_skill(skill):
+	if skill.is_empty() or not slot_accepts(slot, str(skill.get("skill_type", ""))) or not can_use_skill(skill):
 		return false
 
 	var previous: String = equipped_skills[slot]
-	for other in SLOT_TYPES.keys():
+	for other in equipped_skills.keys():
 		if other != slot and equipped_skills[other] == skill_id:
 			# Un slot obligatorio (_1 / basic) nunca puede quedar vacío
 			if previous == "" and is_required_slot(other):
@@ -995,7 +1035,7 @@ func add_xp(amount: int) -> void:
 	while current_xp >= xp_to_next_level:
 		current_xp -= xp_to_next_level
 		level += 1
-		stat_points += 3
+		stat_points += STAT_POINTS_PER_LEVEL
 		xp_to_next_level = xp_for_level(level)
 		current_hp = get_max_hp()
 		current_mp = get_max_mp()
@@ -1047,6 +1087,8 @@ func load_from_dictionary(data: Dictionary) -> void:
 			elif not is_required_slot(slot):
 				equipped_skills[slot] = ""
 
+	_fit_equipped_to_free_slots()
+
 	# Niveles y usos de cada habilidad
 	var saved_progress = data.get("skill_progress", null)
 	if saved_progress is Array:
@@ -1068,6 +1110,10 @@ func load_from_dictionary(data: Dictionary) -> void:
 			bestiary[str(k)] = maxi(0, int(saved_bestiary[k]))
 	bestiary_changed.emit()
 	gold_changed.emit(gold)
+	# Antes se daban 3 puntos por nivel; ahora 4. Las partidas viejas reciben la diferencia una vez.
+	if not bool(story_flags.get("puntos_4_por_nivel", false)):
+		story_flags["puntos_4_por_nivel"] = true
+		stat_points += (STAT_POINTS_PER_LEVEL - 3) * maxi(0, level - 1)
 
 	# Equipo puesto (si el server no lo mandó, se deja como está)
 	var saved_equipment = data.get("equipment", null)
@@ -1147,7 +1193,7 @@ func reset_to_defaults() -> void:
 	_equip_cache_valid = false
 	current_tp = 0
 	gold = STARTING_GOLD
-	story_flags = {}
+	story_flags = {"puntos_4_por_nivel": true}  # las partidas nuevas ya nacen con 4 por nivel
 	bestiary.clear()
 	bestiary_changed.emit()
 	if not _default_equipped_skills.is_empty():

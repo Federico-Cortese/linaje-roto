@@ -220,7 +220,6 @@ theme_override_font_sizes/font_size = 22
 text = "Magias"
 script = ExtResource("7_expbtn")
 skill_type = "magia"
-slots = Array[String](["magic_1", "magic_2", "magic_3", "magic_4"])
 title = "Magias"
 
 [node name="BtnAttack" type="Button" parent="UILayer/ActionRing" unique_id=1311154735]

@@ -11,7 +11,8 @@ signal expanded
 signal collapsed
 
 @export_enum("tecnica", "magia") var skill_type: String = "tecnica"
-@export var slots: Array[String] = ["technique_1", "technique_2", "technique_3", "technique_4"]
+## Espacios donde buscar (se muestran solo las habilidades de este tipo: técnicas o magias)
+@export var slots: Array[String] = ["technique_1", "magic_1", "technique_2", "magic_2", "technique_3", "magic_3"]
 @export var title: String = "Técnicas"
 @export var expanded_width: float = 400.0
 @export var row_height: float = 50.0
@@ -217,7 +218,7 @@ func _get_equipped_skills() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for slot in slots:
 		var skill: Dictionary = DataManager.get_skill(CharacterStats.equipped_skills.get(slot, ""))
-		if not skill.is_empty():
+		if not skill.is_empty() and str(skill.get("skill_type", "")) == skill_type:
 			result.append(skill)
 	# La clase puede sumar una habilidad propia como quinta opción (el Héroe)
 	var extra: Dictionary = CharacterStats.get_class_extra_skill(skill_type)

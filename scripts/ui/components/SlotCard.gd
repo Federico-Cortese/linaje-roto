@@ -1,6 +1,6 @@
 extends Button
 
-## Casilla de un slot equipado (Básico, Técnica 1..4, Magia 1..4).
+## Casilla de un espacio equipado (Básico y Espacio 1..6: técnica o magia, a elección).
 
 signal skill_pressed(skill_id: String)
 
@@ -32,5 +32,5 @@ func refresh(selected_id: String) -> void:
 	else:
 		text = "%s\n%s" % [label_text, skill.get("name", skill_id)]
 		disabled = false
-		theme_type_variation = UIStyle.TYPE_BUTTON.get(CharacterStats.SLOT_TYPES[slot], &"BtnLocked")
+		theme_type_variation = UIStyle.TYPE_BUTTON.get(str(skill.get("skill_type", "")), &"BtnLocked")
 	selected_frame.visible = skill_id != "" and skill_id == selected_id
