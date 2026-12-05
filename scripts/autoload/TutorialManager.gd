@@ -7,7 +7,7 @@ extends CanvasLayer
 
 const TUTORIALS: Dictionary = {
 	"combate": ["Combate por turnos",
-		"Elegí una acción del anillo alrededor de tu personaje.\n\n• Ataque: no cuesta nada y te da PT (puntos de técnica).\n• Técnicas: gastan PT.  • Magias: gastan maná.\n• Objetos: pociones. Usarlas también gasta tu turno.\n• Huir: no funciona contra los jefes.\n\nLos enemigos ahora aguantan más: pensá en qué orden usar tus habilidades."],
+		"Elegí una acción del anillo alrededor de tu personaje.\n\n• Ataque: no cuesta nada y te da PT (puntos de técnica).\n• Técnicas: gastan PT.  • Magias: gastan maná.\n• Después de usar una técnica o magia, se recarga 1 o 2 turnos (el número al lado del nombre).\n• Objetos: pociones. Usarlas también gasta tu turno.\n• Huir: no funciona contra los jefes.\n\nLos enemigos ahora aguantan más: pensá en qué orden usar tus habilidades."],
 	"estados": ["Mejoras y males",
 		"Las mejoras (Fuerza, Guardia...) y los males (Veneno, Debilitado...) duran TODO el combate, hasta que alguien los limpie.\n\nEl aturdir es la excepción: el enemigo pierde un solo turno.\n\nLas pociones de vida también curan el veneno y la quemadura. El Tónico purificador y las habilidades que limpian te sacan todos los males; el Polvo disipador y las que disipan le sacan las mejoras al enemigo."],
 	"anulacion": ["Se anularon",

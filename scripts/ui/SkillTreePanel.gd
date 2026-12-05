@@ -161,6 +161,9 @@ func _refresh_details() -> void:
 		STAT_LABELS.get(skill.get("scaling_stat", ""), skill.get("scaling_stat", ""))]
 	if category == "ofensiva":
 		head += "  ·  Daño aprox. %d" % CharacterStats.get_skill_damage(skill)
+	var cd := CharacterStats.get_skill_cooldown(skill)
+	if cd > 0:
+		head += "  ·  Recarga %d turno%s" % [cd, "" if cd == 1 else "s"]
 	detail_stats.text = head + "\n" + CharacterStats.describe_skill_effect(skill)
 
 	var lock_reason := CharacterStats.get_skill_lock_reason(skill)

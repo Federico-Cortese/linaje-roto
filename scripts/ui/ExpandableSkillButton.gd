@@ -161,6 +161,9 @@ func _build_content(skills: Array[Dictionary]) -> void:
 	for skill in skills:
 		var btn := Button.new()
 		btn.text = _short_name(skill)
+		var wait_turns := CharacterStats.skill_turns_left(str(skill["id"]))
+		if wait_turns > 0:
+			btn.text += "  (%d)" % wait_turns
 		btn.custom_minimum_size = Vector2(0, row_height)
 		btn.clip_text = true
 		btn.theme_type_variation = UIStyle.TYPE_BUTTON_DARK.get(skill_type, &"BtnSkills")
@@ -186,7 +189,11 @@ func _build_content(skills: Array[Dictionary]) -> void:
 func _tap(skill: Dictionary) -> void:
 	var id := str(skill["id"])
 	if id == _selected_id:
-		if _can_afford(skill):
+		var wait := CharacterStats.skill_turns_left(id)
+		if wait > 0:
+			_info.text = "%s se está recargando: %d turno%s más." % [skill.get("name", id), wait, "" if wait == 1 else "s"]
+			AudioManager.play_sfx("ui_error")
+		elif _can_afford(skill):
 			_choose(skill)
 		else:
 			_info.text = "No te alcanzan los %s para usar %s." % ["PT" if skill_type == "tecnica" else "PM", skill.get("name", id)]
@@ -235,6 +242,9 @@ func _format_skill(skill: Dictionary) -> String:
 	var skill_id: String = skill["id"]
 	var cost := "%d PT" % int(skill.get("tp_cost", 0)) if skill_type == "tecnica" else "%d PM" % int(skill.get("mp_cost", 0))
 	var text := "%s  ·  %s  ·  Nv%d" % [skill.get("name", skill_id), cost, CharacterStats.get_skill_level(skill_id)]
+	var cd := CharacterStats.get_skill_cooldown(skill)
+	if cd > 0:
+		text += "  ·  Recarga %d" % cd
 	var element := CharacterStats.skill_element(skill)
 	if element != "" and not CharacterStats.is_support_skill(skill):
 		text += "  ·  " + CharacterStats.element_label(element)
@@ -245,6 +255,8 @@ func _format_skill(skill: Dictionary) -> String:
 	return text
 
 func _can_afford(skill: Dictionary) -> bool:
+	if CharacterStats.skill_turns_left(str(skill.get("id", ""))) > 0:
+		return false
 	if skill_type == "tecnica":
 		return CharacterStats.current_tp >= int(skill.get("tp_cost", 0))
 	return CharacterStats.current_mp >= int(skill.get("mp_cost", 0))

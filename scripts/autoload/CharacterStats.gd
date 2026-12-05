@@ -943,6 +943,41 @@ func unequip_slot(slot: String) -> void:
 		equipped_skills[slot] = ""
 		equipment_changed.emit()
 
+# --- RECARGA DE HABILIDADES (en combate) ---
+## Después de usar una técnica o magia hay que esperar unos turnos para repetirla:
+## 1 turno las de rama, 2 las de Nv 4 de rama y las exclusivas de clase. El básico y la ulti, nada.
+## Si el catálogo trae "cooldown", manda ese valor.
+var skill_cooldowns: Dictionary = {}
+
+func get_skill_cooldown(skill: Dictionary) -> int:
+	var t := str(skill.get("skill_type", ""))
+	if t == "basico" or t == "ulti" or str(skill.get("required_class_id", "")) == "heroe":
+		return 0
+	if skill.get("cooldown") != null and str(skill.get("cooldown")) != "":
+		return maxi(0, int(skill.get("cooldown")))
+	if str(skill.get("required_class_id", "")) != "" or int(skill.get("required_branch_level", 1)) >= 4:
+		return 2
+	return 1
+
+## Turnos que faltan para poder usarla de nuevo (0 = lista).
+func skill_turns_left(skill_id: String) -> int:
+	return maxi(0, int(skill_cooldowns.get(skill_id, 0)))
+
+func start_skill_cooldown(skill: Dictionary) -> void:
+	var cd := get_skill_cooldown(skill)
+	if cd > 0:
+		skill_cooldowns[str(skill.get("id", ""))] = cd + 1
+
+## Al empezar cada turno tuyo
+func tick_skill_cooldowns() -> void:
+	for id in skill_cooldowns.keys():
+		skill_cooldowns[id] = int(skill_cooldowns[id]) - 1
+		if int(skill_cooldowns[id]) <= 0:
+			skill_cooldowns.erase(id)
+
+func reset_skill_cooldowns() -> void:
+	skill_cooldowns.clear()
+
 # --- RAMAS ---
 const MAX_BRANCH_LEVEL: int = 4
 

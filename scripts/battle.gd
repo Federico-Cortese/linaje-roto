@@ -160,6 +160,7 @@ func _ready() -> void:
 
 	_layout_ring.call_deferred()
 	_setup_speed_button()
+	CharacterStats.reset_skill_cooldowns()
 	# Si llegás a Varek siendo Marginado, empieza la cinemática del Héroe
 	if current_enemy and current_enemy.is_final_boss and CharacterStats.can_awaken_hero():
 		_hero_intro.call_deferred()
@@ -602,6 +603,7 @@ func _use_skill(skill: Dictionary) -> void:
 		return
 
 	set_menu_enabled(false)
+	CharacterStats.start_skill_cooldown(skill)
 	_log(str(skill.get("name", "")) + ("  ·  x%.2f" % ulti_mult if is_ulti else ""))
 	var category := CharacterStats.get_skill_category(skill)
 	var is_magic: bool = skill.get("skill_type", "") == "magia" or str(skill.get("scaling_stat", "")) == "magia" and is_ulti
@@ -1218,6 +1220,7 @@ func _enemy_turn() -> void:
 	if CharacterStats.current_hp <= 0:
 		GameFlow.after_defeat()
 		return
+	CharacterStats.tick_skill_cooldowns()
 	set_menu_enabled(true)
 
 ## Un golpe del enemigo (power = multiplicador de su ataque). Devuelve si te pegó.
