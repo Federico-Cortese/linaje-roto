@@ -181,49 +181,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 
-[node name="RowPantallacompleta" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=254353232]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=985590179]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "Pantalla completa"
-
-[node name="Control" type="CheckButton" parent="Center/Holder/OptionsPanel/VBox/RowPantallacompleta" unique_id=417678108]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-disabled = true
-
-[node name="RowVelocidaddeltexto" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=1859537638]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Label" type="Label" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=351205952]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "Velocidad del texto"
-
-[node name="Control" type="OptionButton" parent="Center/Holder/OptionsPanel/VBox/RowVelocidaddeltexto" unique_id=2055822120]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-disabled = true
-selected = 0
-item_count = 1
-popup/item_0/text = "Normal"
-popup/item_0/id = 0
-
-[node name="Soon" type="Label" parent="Center/Holder/OptionsPanel/VBox" unique_id=563720265]
-layout_mode = 2
-theme_type_variation = &"LabelSoft"
-theme_override_font_sizes/font_size = 20
-text = "La pantalla completa y la velocidad del texto llegan pronto."
-autowrap_mode = 3
-
 [node name="RowButtons" type="HBoxContainer" parent="Center/Holder/OptionsPanel/VBox" unique_id=1774100303]
 layout_mode = 2
 theme_override_constants/separation = 10

@@ -330,6 +330,40 @@ func get_flag(key: String, default_value = null):
 func set_flag(key: String, value) -> void:
 	story_flags[key] = value
 
+# --- Lugares visitados (para el viaje rápido) ---
+func mark_visited(map_id: String) -> void:
+	var v = story_flags.get("visited", [])
+	if not v is Array:
+		v = []
+	if not v.has(map_id):
+		v.append(map_id)
+	story_flags["visited"] = v
+
+## Lugares a los que ya fuiste. Para las partidas de antes de la 1.6 se deduce de lo que hiciste.
+func get_visited() -> Array:
+	var out: Array = ["raiz_baja"]
+	var v = story_flags.get("visited", [])
+	if v is Array:
+		for m in v:
+			if not out.has(m):
+				out.append(m)
+	var cur := str(story_flags.get("map", ""))
+	if cur != "" and not out.has(cur):
+		out.append(cur)
+	var by_boss := {"rey_gelatino": ["bosque_susurrante"], "bruja_cenagosa": ["bosque_susurrante", "pantano_lodazal"],
+		"capataz_brunn": ["pantano_lodazal", "paso_del_cuervo", "minas_hierroviejo"],
+		"la_archivista": ["paso_del_cuervo", "archivo_astro"], "capitana_selene": ["archivo_astro", "barrios_niebla"],
+		"duque_varek": ["barrios_niebla", "ciudadela_altalinaje"], "coloso_ferrastral": ["minas_hierroviejo", "veta_profunda"],
+		"la_centinela": ["paso_del_cuervo", "cumbre_cuervo"]}
+	for boss in by_boss:
+		if has_defeated(boss):
+			for m in by_boss[boss]:
+				if not out.has(m):
+					out.append(m)
+	if str(story_flags.get("arma_caliz", "")) != "" and not out.has("santuario_caliz"):
+		out.append("santuario_caliz")
+	return out
+
 func has_defeated(enemy_id: String) -> bool:
 	var list = story_flags.get("defeated", [])
 	return list is Array and list.has(enemy_id)

@@ -159,6 +159,7 @@ func _ready() -> void:
 	btn_ulti.pressed.connect(_on_ulti_pressed)
 
 	_layout_ring.call_deferred()
+	_setup_speed_button()
 	# Si llegás a Varek siendo Marginado, empieza la cinemática del Héroe
 	if current_enemy and current_enemy.is_final_boss and CharacterStats.can_awaken_hero():
 		_hero_intro.call_deferred()
@@ -175,7 +176,30 @@ func _ready() -> void:
 	CharacterStats.branch_leveled_up.connect(_on_branch_leveled_up)
 	TutorialManager.trigger.call_deferred("combate")
 
+# --- Velocidad del combate (x1 / x2). Se recuerda en Settings; las cinemáticas van a x1. ---
+var btn_speed: Button
+
+func _setup_speed_button() -> void:
+	btn_speed = Button.new()
+	btn_speed.name = "BtnSpeed"
+	btn_speed.focus_mode = Control.FOCUS_NONE
+	btn_speed.add_theme_font_size_override("font_size", 26)
+	btn_speed.size = Vector2(104, 56)
+	btn_speed.position = Vector2(1280 - 104 - 16, 16)
+	btn_speed.pressed.connect(func():
+		Settings.set_battle_speed(1 if Settings.battle_speed == 2 else 2)
+		AudioManager.play_sfx("ui_confirm")
+		_apply_speed())
+	$UILayer.add_child(btn_speed)
+	_apply_speed()
+
+func _apply_speed() -> void:
+	Engine.time_scale = float(Settings.battle_speed)
+	btn_speed.text = "x%d >>" % Settings.battle_speed if Settings.battle_speed == 2 else "x1 >"
+	btn_speed.theme_type_variation = &"BtnSave" if Settings.battle_speed == 2 else &"BtnFlee"
+
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	if CharacterStats.skill_leveled_up.is_connected(_on_skill_leveled_up):
 		CharacterStats.skill_leveled_up.disconnect(_on_skill_leveled_up)
 	if CharacterStats.branch_leveled_up.is_connected(_on_branch_leveled_up):

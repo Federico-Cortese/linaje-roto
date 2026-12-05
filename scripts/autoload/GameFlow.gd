@@ -137,6 +137,7 @@ func go_to_map(map_id: String, spawn: String = "", position = null) -> void:
 	pending_position = position
 	current_map = map_id
 	CharacterStats.set_flag("map", map_id)
+	CharacterStats.mark_visited(map_id)
 	EncounterManager.exit_zone(EncounterManager.current_zone_id)
 	change_scene(MAPS[map_id]["scene"])
 

@@ -26,6 +26,10 @@ func _ready() -> void:
 	sfx_slider.value = AudioManager.sfx_volume * 100.0
 	touch_toggle.button_pressed = Settings.touch_controls
 	touch_toggle.toggled.connect(func(on): Settings.set_touch_controls(on))
+	_add_option_toggle("Saltar las cinemáticas que ya viste", Settings.skip_seen_cinematics,
+		func(on): Settings.set_skip_seen_cinematics(on))
+	_add_option_toggle("Combate rápido (x2)", Settings.battle_speed == 2,
+		func(on): Settings.set_battle_speed(2 if on else 1))
 	music_slider.value_changed.connect(func(v): AudioManager.set_music_volume(v / 100.0))
 	sfx_slider.value_changed.connect(func(v):
 		AudioManager.set_sfx_volume(v / 100.0)
@@ -44,6 +48,26 @@ func _ready() -> void:
 	if not APIService.saves_listed.is_connected(_on_saves_listed):
 		APIService.saves_listed.connect(_on_saves_listed)
 	APIService.fetch_saves()
+
+## Otra opción con el mismo estilo que "Botones en pantalla" (una fila con texto y llave), justo debajo.
+func _add_option_toggle(text: String, on: bool, cb: Callable) -> void:
+	var row_src: Control = touch_toggle.get_parent()
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	for child in row_src.get_children():
+		if child is Label:
+			var l: Label = child.duplicate()
+			l.text = text
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_child(l)
+	var t := CheckButton.new()
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.button_pressed = on
+	t.toggled.connect(cb)
+	row.add_child(t)
+	row_src.get_parent().add_child(row)
+	row_src.get_parent().move_child(row, row_src.get_index() + 1)
 
 func _on_saves_listed(saves: Array) -> void:
 	GameFlow.save_slots = saves
@@ -176,6 +200,11 @@ func _set_buttons_disabled(disabled: bool) -> void:
 func _show_options(show: bool) -> void:
 	options_panel.visible = show
 	main_box.visible = not show
+	# las opciones son largas: sin el título queda lugar en pantallas chicas
+	for n in ["Center/Title", "Center/Subtitle", "Center/Gap"]:
+		var node := get_node_or_null(n)
+		if node:
+			node.visible = not show
 
 # --- Eliminar la cuenta (Opciones) ---
 func _on_delete_account() -> void:

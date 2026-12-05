@@ -1,10 +1,10 @@
 extends CanvasLayer
 
 ## Menú único del personaje. El layout vive en inventory_ui.tscn; este script carga los datos.
-##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones · Tutoriales
+##   Pestañas: Personaje (stats + mochila) · Equipo · Habilidades · Evolución · Bestiario · Misiones · Tutoriales · Viajes
 
-enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES, TUTORIALES }
-const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones", "Tutoriales"]
+enum Tab { PERSONAJE, EQUIPO, HABILIDADES, EVOLUCION, BESTIARIO, MISIONES, TUTORIALES, VIAJES }
+const TAB_TITLES: Array[String] = ["Personaje", "Equipo", "Habilidades", "Evolución", "Bestiario", "Misiones", "Tutoriales", "Viajes"]
 
 const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
@@ -36,12 +36,14 @@ const ITEM_SLOT := preload("res://scenes/ui/components/item_slot.tscn")
 
 var selected_index: int = -1
 var _slots: Array = []
+var travel_list: VBoxContainer
 
 func _ready() -> void:
 	add_to_group("inventory_ui")
 	root.visible = false
 	btn_close.pressed.connect(_close)
 	btn_use.pressed.connect(_on_use_pressed)
+	_build_travel_tab()
 	for i in TAB_TITLES.size():
 		tabs.set_tab_title(i, TAB_TITLES[i])
 	evolution_panel.evolved.connect(func(_id): update_ui())
@@ -102,9 +104,52 @@ func update_ui() -> void:
 	if not is_node_ready():
 		return
 	_refresh_tutorials()
+	_refresh_travel()
 	_refresh_character()
 	_refresh_items()
 	_refresh_details()
+
+# --- Viajes: volver a cualquier lugar donde ya estuviste ---
+func _build_travel_tab() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "Viajes"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	travel_list = VBoxContainer.new()
+	travel_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_list.add_theme_constant_override("separation", 10)
+	scroll.add_child(travel_list)
+
+func _refresh_travel() -> void:
+	for c in travel_list.get_children():
+		c.queue_free()
+	var intro := Label.new()
+	intro.text = "Viajá al instante a cualquier lugar donde ya estuviste. Aparecés en la entrada."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.theme_type_variation = &"LabelSoft"
+	travel_list.add_child(intro)
+	var visited := CharacterStats.get_visited()
+	for map_id in GameFlow.MAPS:
+		if not visited.has(map_id):
+			continue
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(0, 64)
+		b.add_theme_font_size_override("font_size", 24)
+		var here: bool = map_id == GameFlow.current_map
+		b.text = str(GameFlow.MAPS[map_id]["name"]) + ("   (estás acá)" if here else "")
+		b.disabled = here
+		b.theme_type_variation = &"BtnSave"
+		b.pressed.connect(_travel.bind(map_id))
+		travel_list.add_child(b)
+	var hint := Label.new()
+	hint.text = "Los lugares nuevos aparecen acá apenas entrás."
+	hint.theme_type_variation = &"LabelSoft"
+	travel_list.add_child(hint)
+
+func _travel(map_id: String) -> void:
+	AudioManager.play_sfx("map_enter")
+	_close()
+	GameFlow.go_to_map(map_id, "start")
 
 # --- Tutoriales: todos los textos para releer cuando quieras ---
 func _refresh_tutorials() -> void:

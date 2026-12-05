@@ -85,6 +85,8 @@ const BOSS_STYLES: Dictionary = {
 
 var boss := false
 var _climax := Callable()
+var _key := ""          # para recordar que ya la viste (Settings)
+var _time_scale := 1.0  # la velocidad del combate; durante la cinemática va a 1
 var _enemy_pos: Vector2
 
 static func has_cinematic(skill_id: String) -> bool:
@@ -93,7 +95,13 @@ static func has_cinematic(skill_id: String) -> bool:
 ## Cinemáticas de historia (el golpe de Varek y el despertar del Héroe).
 ## on_climax se llama en el momento justo (también si la salteás).
 static func play_story(b: Node, style: String, title: Dictionary, as_boss: bool, color: Color, element := "luz", on_climax := Callable()) -> void:
+	var key := "historia:" + style
+	if Settings.should_skip_cinematic(key):
+		if on_climax.is_valid():
+			on_climax.call()
+		return
 	var c := UltiCinematic.new()
+	c._key = key
 	c.battle = b
 	c.skill = title
 	c.boss = as_boss
@@ -108,7 +116,11 @@ static func has_boss_cinematic(enemy_id: String) -> bool:
 
 ## La ulti de un jefe contra el héroe. `move` es el movimiento (name, text...).
 static func play_boss(b: Node, move: Dictionary) -> void:
+	var key := "jefe:" + str(b.current_enemy.id)
+	if Settings.should_skip_cinematic(key):
+		return
 	var c := UltiCinematic.new()
+	c._key = key
 	c.battle = b
 	c.skill = move
 	c.boss = true
@@ -119,7 +131,11 @@ static func play_boss(b: Node, move: Dictionary) -> void:
 
 ## Corre la cinemática y espera a que termine (o a que la salteen).
 static func play(b: Node, s: Dictionary) -> void:
+	var key := "ulti:" + str(s.get("id", "")) + (":final" if bool(s.get("_full", false)) else "")
+	if Settings.should_skip_cinematic(key):
+		return
 	var c := UltiCinematic.new()
+	c._key = key
 	c.battle = b
 	c.skill = s
 	c.cfg = STYLES.get(str(s.get("id", "")), {})
@@ -129,6 +145,8 @@ static func play(b: Node, s: Dictionary) -> void:
 
 # ----------------------------------------------------------------- armado
 func _start() -> void:
+	_time_scale = Engine.time_scale
+	Engine.time_scale = 1.0
 	_cam = battle.get_node("Camera2D")
 	_cam_pos = _cam.position
 	_cam_zoom = _cam.zoom
@@ -483,6 +501,9 @@ func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
+	Engine.time_scale = _time_scale
+	if _key != "":
+		Settings.mark_cinematic_seen(_key)
 	for t in _tweens:
 		if t and t.is_valid():
 			t.kill()
