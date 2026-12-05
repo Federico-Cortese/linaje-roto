@@ -14,6 +14,7 @@ const INTERACT_DISTANCE: float = 26.0
 @onready var hud: CanvasLayer = $PlayerHUD
 @onready var btn_open_inventory: Button = %BtnOpenInventory
 @onready var btn_save_game: Button = %BtnSaveGame
+@onready var btn_options: Button = %BtnOptions
 @onready var btn_interact: Button = %BtnInteract
 @onready var btn_quest: Button = %BtnQuest
 @onready var touch_controls: Control = %TouchControls
@@ -34,6 +35,7 @@ func _ready() -> void:
 	last_position = global_position
 	btn_open_inventory.pressed.connect(_on_inventory_button_pressed)
 	btn_save_game.pressed.connect(_on_save_button_pressed)
+	btn_options.pressed.connect(func(): OptionsPanel.open(get_tree()))
 	btn_interact.pressed.connect(interact)
 	btn_quest.pressed.connect(quest_interact)
 	btn_interact.visible = false

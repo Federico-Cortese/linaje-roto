@@ -129,6 +129,14 @@ theme_type_variation = &"BtnSave"
 theme_override_font_sizes/font_size = 18
 text = "Guardar"
 
+[node name="BtnOptions" type="Button" parent="PlayerHUD/ActionButtons" unique_id=503274599]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 64)
+layout_mode = 2
+theme_type_variation = &"BtnSkills"
+theme_override_font_sizes/font_size = 18
+text = "Opciones"
+
 [node name="BtnQuest" type="Button" parent="PlayerHUD" unique_id=1841721967]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(230, 72)
