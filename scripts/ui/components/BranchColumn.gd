@@ -65,7 +65,10 @@ func rebuild(skills: Array[Dictionary], selected_id: String) -> void:
 		flow.add_theme_constant_override("v_separation", 6)
 		tree.add_child(flow)
 		for skill in by_class:
-			flow.add_child(_make_node(skill, selected_id))
+			var n := _make_node(skill, selected_id)
+			# Más anchas y altas: el nombre de la clase entra entero sin cortarse
+			n.custom_minimum_size = Vector2(150, 78)
+			flow.add_child(n)
 
 	if not tree.draw.is_connected(_draw_links):
 		tree.draw.connect(_draw_links)
