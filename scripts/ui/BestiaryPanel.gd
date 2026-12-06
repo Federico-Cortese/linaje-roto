@@ -68,7 +68,7 @@ func refresh() -> void:
 	title_label.text = "Bestiario  ·  %d/%d registrados" % [known, enemies.size()]
 	if enemies.is_empty():
 		var empty := Label.new()
-		empty.text = "No se cargó el catálogo de enemigos. ¿Está corriendo el servidor?"
+		empty.text = "No se cargó el catálogo de enemigos (falta data/enemies.json)."
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.theme_type_variation = &"LabelSoft"
 		list.add_child(empty)

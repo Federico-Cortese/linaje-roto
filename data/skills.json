@@ -1,0 +1,2935 @@
+[
+ {
+  "id": "rogue_basic",
+  "hits": 1,
+  "icon": "",
+  "name": "Puñalada",
+  "power": 8,
+  "effects": [],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "basico",
+  "description": "Una puñalada rápida. Es el básico que más PT genera.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 25,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "rogue_magic_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Bomba de Humo",
+  "power": 25,
+  "effects": [
+   {
+    "type": "evasion",
+    "turns": 2,
+    "value": 25
+   }
+  ],
+  "element": "",
+  "mp_cost": 20,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Una nube de humo: te vuelve difícil de golpear por unos turnos.",
+  "effect_type": "evasion",
+  "effect_turns": 2,
+  "effect_value": 25,
+  "scaling_stat": "agilidad",
+  "tp_generated": 15,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "rogue_tech_1",
+  "hits": 2,
+  "icon": "",
+  "name": "Corte Rápido",
+  "power": 9,
+  "effects": [
+   {
+    "type": "sangrado",
+    "turns": 2,
+    "value": 3
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 25,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Dos cortes que dejan al enemigo sangrando.",
+  "effect_type": "sangrado",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_asesino",
+  "hits": 1,
+  "icon": "",
+  "name": "Sentencia",
+  "power": 150,
+  "effects": [
+   {
+    "type": "ejecucion",
+    "turns": 0,
+    "value": 100
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Un golpe al punto débil. Contra un enemigo herido, es mortal.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "asesino",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_cazarrecompensas",
+  "hits": 1,
+  "icon": "",
+  "name": "Cobro Final",
+  "power": 200,
+  "effects": [
+   {
+    "type": "marcado",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "botin",
+    "turns": 0,
+    "value": 200
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Marca a la presa y cobra con intereses.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "cazarrecompensas",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_espejos",
+  "hits": 1,
+  "icon": "",
+  "name": "Reflejo Infinito",
+  "power": 100,
+  "effects": [
+   {
+    "type": "espinas",
+    "turns": 3,
+    "value": 100
+   },
+   {
+    "type": "contraataque",
+    "turns": 3,
+    "value": 100
+   },
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 30
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Cada golpe que te dan vuelve multiplicado.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "maestro_espejos",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_ilusionista",
+  "hits": 1,
+  "icon": "",
+  "name": "Mil Espejos",
+  "power": 45,
+  "effects": [
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 45
+   },
+   {
+    "type": "contraataque",
+    "turns": 3,
+    "value": 80
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Te llenás de reflejos: esquivás casi todo y cada esquive devuelve el golpe.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "ilusionista",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_mercenario",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe a Sueldo",
+  "power": 150,
+  "effects": [
+   {
+    "type": "critico_seguro",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "botin",
+    "turns": 0,
+    "value": 100
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "El golpe que cobra el doble. Siempre crítico y deja más oro.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "mercenario",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_ratero",
+  "hits": 5,
+  "icon": "",
+  "name": "Mil Cortes",
+  "power": 22,
+  "effects": [
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Cinco cortes tan rápidos que no se ven. El último siempre es crítico.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "ratero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_sombra",
+  "hits": 1,
+  "icon": "",
+  "name": "Muerte Silenciosa",
+  "power": 250,
+  "effects": [
+   {
+    "type": "ejecucion",
+    "turns": 0,
+    "value": 150
+   },
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "sombra",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Nadie la vio venir. Contra un enemigo herido, termina todo.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "sombra_silente",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "rogue_magic_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Paso Sombrío",
+  "power": 30,
+  "effects": [
+   {
+    "type": "critico",
+    "turns": 3,
+    "value": 30
+   }
+  ],
+  "element": "",
+  "mp_cost": 25,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Te movés entre sombras buscando el punto débil: más probabilidad de crítico.",
+  "effect_type": "critico",
+  "effect_turns": 3,
+  "effect_value": 30,
+  "scaling_stat": "agilidad",
+  "tp_generated": 20,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "rogue_magic_3",
+  "hits": 1,
+  "icon": "",
+  "name": "Velo de Sombras",
+  "power": 25,
+  "effects": [
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 25
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 30,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada de la Bomba de Humo: más tiempo difícil de golpear y los males se te caen de encima.",
+  "effect_type": "evasion",
+  "effect_turns": 3,
+  "effect_value": 20,
+  "scaling_stat": "agilidad",
+  "tp_generated": 15,
+  "required_class_id": "",
+  "required_skill_id": "rogue_magic_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "rogue_rat_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Bajo",
+  "power": 18,
+  "effects": [
+   {
+    "type": "cegado",
+    "turns": 2,
+    "value": 35
+   },
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 30
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 35,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Un golpe sucio con tierra a los ojos: lo ciega y a veces lo deja aturdido.",
+  "effect_type": "cegado",
+  "effect_turns": 1,
+  "effect_value": 35,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "ratero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "rogue_tech_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Daga Envenenada",
+  "power": 9,
+  "effects": [
+   {
+    "type": "veneno",
+    "turns": 3,
+    "value": 9
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 35,
+  "category": "estado",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Envenena al enemigo: pierde vida cada turno.",
+  "effect_type": "veneno",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "rogue_tech_3",
+  "hits": 3,
+  "icon": "",
+  "name": "Corte Desgarrador",
+  "power": 10,
+  "effects": [
+   {
+    "type": "sangrado",
+    "turns": 3,
+    "value": 4
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 40,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "La versión mejorada del Corte Rápido: tres cortes que lo dejan sangrando más.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "rogue_tech_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "rogue_ilu_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Ilusión Aturdidora",
+  "power": 80,
+  "effects": [
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 80
+   },
+   {
+    "type": "cegado",
+    "turns": 3,
+    "value": 35
+   }
+  ],
+  "element": "",
+  "mp_cost": 45,
+  "tp_cost": 0,
+  "category": "estado",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Una ilusión que casi siempre aturde al enemigo y lo deja cegado.",
+  "effect_type": "aturdir",
+  "effect_turns": 1,
+  "effect_value": 50,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "ilusionista",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "rogue_magic_5",
+  "hits": 1,
+  "icon": "",
+  "name": "Ojo del Asesino",
+  "power": 45,
+  "effects": [
+   {
+    "type": "critico",
+    "turns": 3,
+    "value": 45
+   },
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 10
+   }
+  ],
+  "element": "",
+  "mp_cost": 40,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada del Paso Sombrío: muchísimo crítico y algo de evasión.",
+  "effect_type": "critico",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 15,
+  "required_class_id": "",
+  "required_skill_id": "rogue_magic_2",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "rogue_ase_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Ejecución",
+  "power": 44,
+  "effects": [
+   {
+    "type": "ejecucion",
+    "turns": 0,
+    "value": 70
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 65,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Un golpe enorme que pega muchísimo más si el enemigo está malherido.",
+  "effect_type": "ejecucion",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 5,
+  "required_class_id": "asesino",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "rogue_mer_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Mercenario",
+  "power": 38,
+  "effects": [
+   {
+    "type": "critico_seguro",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "botin",
+    "turns": 0,
+    "value": 100
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 55,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "El golpe que cobra el doble: siempre es crítico y, si lo matás, te llevás el doble de oro.",
+  "effect_type": "botin",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "mercenario",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "rogue_tech_5",
+  "hits": 4,
+  "icon": "",
+  "name": "Danza de Cuchillas",
+  "power": 9,
+  "effects": [
+   {
+    "type": "sangrado",
+    "turns": 3,
+    "value": 5
+   },
+   {
+    "type": "disipar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 55,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "tecnica",
+  "description": "Cuatro cortes que sangran y le arrancan las mejoras al enemigo.",
+  "effect_type": "sangrado",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "rogue_tech_3",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "rogue_esp_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Prisma de Espejos",
+  "power": 60,
+  "effects": [
+   {
+    "type": "espinas",
+    "turns": 3,
+    "value": 60
+   },
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 20
+   }
+  ],
+  "element": "",
+  "mp_cost": 50,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "Tus reflejos devuelven más de la mitad del daño y te hacen esquivar más.",
+  "effect_type": "espinas",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 20,
+  "required_class_id": "maestro_espejos",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "rogue_magic_4",
+  "hits": 1,
+  "icon": "",
+  "name": "Danza de la Niebla",
+  "power": 30,
+  "effects": [
+   {
+    "type": "evasion",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "contraataque",
+    "turns": 3,
+    "value": 60
+   }
+  ],
+  "element": "",
+  "mp_cost": 50,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "Más evasión, y cada vez que esquivás, contraatacás.",
+  "effect_type": "evasion",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 20,
+  "required_class_id": "",
+  "required_skill_id": "rogue_magic_3",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "rogue_caz_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Marca del Cazador",
+  "power": 25,
+  "effects": [
+   {
+    "type": "marcado",
+    "turns": 4,
+    "value": 40
+   },
+   {
+    "type": "quebrado",
+    "turns": 4,
+    "value": 25
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 50,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Un disparo que marca a tu presa: recibe mucho más daño y pierde defensa.",
+  "effect_type": "marcado",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 15,
+  "required_class_id": "cazarrecompensas",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "rogue_som_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Muerte Silenciosa",
+  "power": 65,
+  "effects": [
+   {
+    "type": "perforante",
+    "turns": 0,
+    "value": 100
+   },
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "ejecucion",
+    "turns": 0,
+    "value": 50
+   }
+  ],
+  "element": "sombra",
+  "mp_cost": 0,
+  "tp_cost": 110,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Ignora toda la armadura, no puede fallar y remata a los enemigos heridos.",
+  "effect_type": "perforante",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "sombra_silente",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "rogue_tech_4",
+  "hits": 5,
+  "icon": "",
+  "name": "Mil Cortes",
+  "power": 8,
+  "effects": [
+   {
+    "type": "robo_vida",
+    "turns": 0,
+    "value": 15
+   },
+   {
+    "type": "sangrado",
+    "turns": 3,
+    "value": 5
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 70,
+  "category": "ofensiva",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Cinco cortes seguidos: cada uno te cura un poco y lo dejan sangrando.",
+  "effect_type": "robo_vida",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 0,
+  "required_class_id": "",
+  "required_skill_id": "rogue_tech_5",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "rogue_tech_4b",
+  "hits": 1,
+  "icon": "",
+  "name": "Toxina Paralizante",
+  "power": 9,
+  "effects": [
+   {
+    "type": "veneno",
+    "turns": 4,
+    "value": 9
+   },
+   {
+    "type": "ralentizado",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 55,
+  "category": "estado",
+  "class_type": "asesino",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "La versión mejorada de la Daga Envenenada: veneno que dura más y deja al enemigo lento.",
+  "effect_type": "veneno",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "rogue_tech_2",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_basic",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Pesado",
+  "power": 10,
+  "effects": [],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-22T20:28:35.258962-03:00",
+  "skill_type": "basico",
+  "description": "Un golpe con todo el peso del cuerpo. Genera bastantes PT.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 20,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "warrior_magic_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Grito de Guerra",
+  "power": 20,
+  "effects": [
+   {
+    "type": "fuerza",
+    "turns": 3,
+    "value": 20
+   }
+  ],
+  "element": "",
+  "mp_cost": 25,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-22T20:34:40.059136-03:00",
+  "skill_type": "magia",
+  "description": "Un grito del Linaje del Yunque: tus golpes físicos hacen más daño.",
+  "effect_type": "fuerza",
+  "effect_turns": 4,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 30,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "warrior_tech_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Rompe Armaduras",
+  "power": 6,
+  "effects": [
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 30,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-22T20:30:48.058258-03:00",
+  "skill_type": "tecnica",
+  "description": "Pega poco, pero abolla la armadura: el enemigo pierde defensa por unos turnos.",
+  "effect_type": "quebrado",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_caballero",
+  "hits": 1,
+  "icon": "",
+  "name": "Juicio del Baluarte",
+  "power": 150,
+  "effects": [
+   {
+    "type": "debilitado",
+    "turns": 2,
+    "value": 30
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Un golpe con todo el peso de la armadura. Deja al enemigo debilitado.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "caballero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_duelista",
+  "hits": 4,
+  "icon": "",
+  "name": "Danza de Acero",
+  "power": 40,
+  "effects": [
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "cortante",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Cuatro estocadas que no fallan.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "duelista",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_escudero",
+  "hits": 1,
+  "icon": "",
+  "name": "Muralla del Yunque",
+  "power": 70,
+  "effects": [
+   {
+    "type": "escudo",
+    "turns": 3,
+    "value": 70
+   },
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 30
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Levantás un escudo enorme y te plantás: absorbe muchísimo daño y recibís menos.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "escudero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_esgrima",
+  "hits": 1,
+  "icon": "",
+  "name": "Estocada Perfecta",
+  "power": 240,
+  "effects": [
+   {
+    "type": "critico_seguro",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "perforante",
+    "turns": 0,
+    "value": 60
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "La estocada de la que hablan en todo Valdoria: crítica y atraviesa la armadura.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "maestro_esgrima",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_espadachin",
+  "hits": 1,
+  "icon": "",
+  "name": "Runa Final",
+  "power": 200,
+  "effects": [
+   {
+    "type": "hibrido",
+    "turns": 0,
+    "value": 120
+   },
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Graba la última runa en la espada: acero y magia juntos, y fuego.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "espadachin_arcano",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_mago_batalla",
+  "hits": 1,
+  "icon": "",
+  "name": "Filo Astral",
+  "power": 140,
+  "effects": [
+   {
+    "type": "hibrido",
+    "turns": 0,
+    "value": 100
+   }
+  ],
+  "element": "rayo",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "La espada se llena de magia: pega con fuerza y con mente a la vez.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "mago_de_batalla",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_paladin",
+  "hits": 1,
+  "icon": "",
+  "name": "Martillo del Yunque Eterno",
+  "power": 230,
+  "effects": [
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 70
+   }
+  ],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Un golpe que hace temblar el suelo. Suele dejar al enemigo aturdido.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "paladin_yunque",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "warrior_magic_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Piel de Hierro",
+  "power": 25,
+  "effects": [
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 25
+   },
+   {
+    "type": "espinas",
+    "turns": 3,
+    "value": 20
+   }
+  ],
+  "element": "",
+  "mp_cost": 25,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Tu piel se endurece: recibís menos daño y le devolvés parte al que te pega.",
+  "effect_type": "guardia",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 15,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "warrior_magic_3",
+  "hits": 1,
+  "icon": "",
+  "name": "Furia Ancestral",
+  "power": 25,
+  "effects": [
+   {
+    "type": "fuerza",
+    "turns": 3,
+    "value": 25
+   },
+   {
+    "type": "furia",
+    "turns": 3,
+    "value": 30
+   }
+  ],
+  "element": "",
+  "mp_cost": 35,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada del Grito de Guerra: más fuerza y furia, aunque te descuidás un poco.",
+  "effect_type": "furia",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 20,
+  "required_class_id": "",
+  "required_skill_id": "warrior_magic_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "warrior_esc_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Muro de Escudos",
+  "power": 40,
+  "effects": [
+   {
+    "type": "escudo",
+    "turns": 3,
+    "value": 40
+   },
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 15
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 40,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Levantás el escudo: absorbe mucho daño, recibís menos y te sacudís los males.",
+  "effect_type": "escudo",
+  "effect_turns": 2,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 20,
+  "required_class_id": "escudero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "warrior_tech_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Quiebra Corazas",
+  "power": 12,
+  "effects": [
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "disipar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 40,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "La versión mejorada de Rompe Armaduras: parte la coraza y le saca todas las mejoras al enemigo.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "warrior_tech_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "warrior_tech_4b",
+  "hits": 1,
+  "icon": "",
+  "name": "Voluntad de Hierro",
+  "power": 20,
+  "effects": [
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 20
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 35,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Apretás los dientes y te sacudís todos los males. Además recibís menos daño.",
+  "effect_type": "guardia",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "warrior_magic_5",
+  "hits": 1,
+  "icon": "",
+  "name": "Piel de Acero",
+  "power": 35,
+  "effects": [
+   {
+    "type": "guardia",
+    "turns": 4,
+    "value": 35
+   },
+   {
+    "type": "espinas",
+    "turns": 4,
+    "value": 35
+   }
+  ],
+  "element": "",
+  "mp_cost": 40,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada de Piel de Hierro: más guardia y devolvés más daño, por más tiempo.",
+  "effect_type": "guardia",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 15,
+  "required_class_id": "",
+  "required_skill_id": "warrior_magic_2",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "warrior_mdb_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Filo Arcano",
+  "power": 30,
+  "effects": [
+   {
+    "type": "fuerza",
+    "turns": 3,
+    "value": 25
+   },
+   {
+    "type": "poder_arcano",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "rayo",
+  "mp_cost": 40,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Un tajo cargado de magia que además encanta tus golpes y tus hechizos.",
+  "effect_type": "fuerza",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "mago_de_batalla",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "warrior_cab_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Carga del Caballero",
+  "power": 34,
+  "effects": [
+   {
+    "type": "debilitado",
+    "turns": 2,
+    "value": 30
+   },
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 60,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Una embestida con todo el peso de la armadura: lo debilita y le rompe la defensa.",
+  "effect_type": "debilitado",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "caballero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "warrior_due_1",
+  "hits": 3,
+  "icon": "",
+  "name": "Estocada Triple",
+  "power": 14,
+  "effects": [
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "sangrado",
+    "turns": 3,
+    "value": 4
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 55,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Tres estocadas precisas que no pueden fallar y lo dejan sangrando.",
+  "effect_type": "certero",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "duelista",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "warrior_tech_3",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Sísmico",
+  "power": 22,
+  "effects": [
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 30
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 55,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Quiebra la defensa como Quiebra Corazas y además puede dejar aturdido al enemigo.",
+  "effect_type": "aturdir",
+  "effect_turns": 1,
+  "effect_value": 30,
+  "scaling_stat": "fuerza",
+  "tp_generated": 5,
+  "required_class_id": "",
+  "required_skill_id": "warrior_tech_2",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "warrior_esp_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Hoja Rúnica",
+  "power": 36,
+  "effects": [
+   {
+    "type": "hibrido",
+    "turns": 0,
+    "value": 100
+   },
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 8
+   }
+  ],
+  "element": "rayo",
+  "mp_cost": 50,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "Acero, magia y fuego: suma tu Mente a tu Fuerza y deja al enemigo quemándose.",
+  "effect_type": "hibrido",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "espadachin_arcano",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_magic_4",
+  "hits": 1,
+  "icon": "",
+  "name": "Grito del Linaje",
+  "power": 30,
+  "effects": [
+   {
+    "type": "fuerza",
+    "turns": 4,
+    "value": 30
+   },
+   {
+    "type": "guardia",
+    "turns": 4,
+    "value": 15
+   },
+   {
+    "type": "regeneracion",
+    "turns": 4,
+    "value": 5
+   }
+  ],
+  "element": "",
+  "mp_cost": 55,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "El grito completo: más fuerza, te protege y te cura un poco cada turno.",
+  "effect_type": "fuerza",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 25,
+  "required_class_id": "",
+  "required_skill_id": "warrior_magic_3",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_mae_1",
+  "hits": 2,
+  "icon": "",
+  "name": "Estocada Mortal",
+  "power": 22,
+  "effects": [
+   {
+    "type": "critico_seguro",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "perforante",
+    "turns": 0,
+    "value": 40
+   }
+  ],
+  "element": "perforante",
+  "mp_cost": 0,
+  "tp_cost": 70,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Dos estocadas que siempre son críticas y atraviesan la armadura.",
+  "effect_type": "critico_seguro",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "agilidad",
+  "tp_generated": 10,
+  "required_class_id": "maestro_esgrima",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_pal_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Martillo Sagrado",
+  "power": 42,
+  "effects": [
+   {
+    "type": "robo_vida",
+    "turns": 0,
+    "value": 40
+   },
+   {
+    "type": "guardia",
+    "turns": 2,
+    "value": 25
+   }
+  ],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 65,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Un martillazo sagrado que te cura buena parte del daño y te deja en guardia.",
+  "effect_type": "robo_vida",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "paladin_yunque",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_tech_4",
+  "hits": 1,
+  "icon": "",
+  "name": "Ira del Yunque",
+  "power": 36,
+  "effects": [
+   {
+    "type": "perforante",
+    "turns": 0,
+    "value": 50
+   },
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 35
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 70,
+  "category": "ofensiva",
+  "class_type": "guerrero",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "El golpe definitivo de la línea: atraviesa la mitad de la armadura y la deja rota.",
+  "effect_type": "perforante",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 0,
+  "required_class_id": "",
+  "required_skill_id": "warrior_tech_3",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "warrior_tech_5",
+  "hits": 1,
+  "icon": "",
+  "name": "Voluntad Inquebrantable",
+  "power": 35,
+  "effects": [
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 35
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "regeneracion",
+    "turns": 3,
+    "value": 5
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 45,
+  "category": "potenciacion",
+  "class_type": "guerrero",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "tecnica",
+  "description": "La versión mejorada de Voluntad de Hierro: más guardia, limpia los males y regenerás vida.",
+  "effect_type": "guardia",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "fuerza",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "warrior_tech_4b",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "heroe_basic",
+  "hits": 1,
+  "icon": "",
+  "name": "Corte del Linaje",
+  "power": 25,
+  "effects": [],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "heroe",
+  "created_at": "2026-11-02T17:25:21.47843-03:00",
+  "skill_type": "basico",
+  "description": "El básico del Héroe. Escala con todas tus estadísticas y llena mucho la barra de PT.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "todas",
+  "tp_generated": 45,
+  "required_class_id": "heroe",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "heroe_magic",
+  "hits": 1,
+  "icon": "",
+  "name": "Gracia de Moco",
+  "power": 35,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 35
+   },
+   {
+    "type": "escudo",
+    "turns": 2,
+    "value": 80
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 30,
+  "tp_cost": 0,
+  "category": "recuperacion",
+  "class_type": "heroe",
+  "created_at": "2026-11-02T17:25:21.47843-03:00",
+  "skill_type": "magia",
+  "description": "Moco te cubre desde adentro: te cura, te protege y te limpia de males. También genera PT.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "todas",
+  "tp_generated": 50,
+  "required_class_id": "heroe",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "heroe_tech",
+  "hits": 2,
+  "icon": "",
+  "name": "Luz del Marginado",
+  "power": 55,
+  "effects": [],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "heroe",
+  "created_at": "2026-11-02T17:25:21.47843-03:00",
+  "skill_type": "tecnica",
+  "description": "Dos cortes de luz. Escala con todas tus estadísticas y genera muchos PT.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "todas",
+  "tp_generated": 60,
+  "required_class_id": "heroe",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_excalibur",
+  "hits": 1,
+  "icon": "",
+  "name": "Excalibur",
+  "power": 400,
+  "effects": [],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "heroe",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "La espada del linaje roto se vuelve de luz y crece hasta el cielo. Con 200 PT, nada la detiene.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "todas",
+  "tp_generated": 0,
+  "required_class_id": "heroe",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_basic",
+  "hits": 1,
+  "icon": "",
+  "name": "Chispa",
+  "power": 9,
+  "effects": [],
+  "element": "rayo",
+  "mp_cost": 0,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "basico",
+  "description": "Una chispa de magia. Genera bastantes PT.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 20,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_magic_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Bola de Fuego",
+  "power": 14,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 2,
+    "value": 5
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 20,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Daño mágico que deja al enemigo quemándose (y así no puede regenerarse).",
+  "effect_type": "quemadura",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_magic_3",
+  "hits": 1,
+  "icon": "",
+  "name": "Curación Menor",
+  "power": 25,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 25
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 25,
+  "tp_cost": 0,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Recuperás parte de tu vida máxima y te limpiás de todos los males.",
+  "effect_type": "curar",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_tech_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Canalizador",
+  "power": 8,
+  "effects": [
+   {
+    "type": "robo_mana",
+    "turns": 0,
+    "value": 60
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 25,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "Un bastonazo que absorbe energía: recuperás maná según el daño.",
+  "effect_type": "robo_mana",
+  "effect_turns": 0,
+  "effect_value": 60,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_tech_med",
+  "hits": 1,
+  "icon": "",
+  "name": "Meditación",
+  "power": 30,
+  "effects": [
+   {
+    "type": "restaurar_mp",
+    "turns": 0,
+    "value": 30
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 20,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T16:14:35.028232-03:00",
+  "skill_type": "tecnica",
+  "description": "Respirás hondo: recuperás parte de tu maná máximo.",
+  "effect_type": "restaurar_mp",
+  "effect_turns": 0,
+  "effect_value": 30,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_aprendiz",
+  "hits": 3,
+  "icon": "",
+  "name": "Lluvia de Astros",
+  "power": 60,
+  "effects": [],
+  "element": "luz",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Tres estrellas caen del cielo sobre el enemigo.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "aprendiz",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_archimago",
+  "hits": 1,
+  "icon": "",
+  "name": "Supernova",
+  "power": 260,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 30
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Una estrella que explota frente al enemigo.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "archimago",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_brujo",
+  "hits": 1,
+  "icon": "",
+  "name": "Pacto Sombrío",
+  "power": 140,
+  "effects": [
+   {
+    "type": "robo_vida",
+    "turns": 0,
+    "value": 40
+   },
+   {
+    "type": "vampirico",
+    "turns": 3,
+    "value": 20
+   }
+  ],
+  "element": "sombra",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Una maldición que le roba la vida al enemigo y te la da a vos.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "brujo_sombrio",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_cruzado",
+  "hits": 1,
+  "icon": "",
+  "name": "Estrella Guardiana",
+  "power": 100,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 100
+   },
+   {
+    "type": "regeneracion",
+    "turns": 3,
+    "value": 10
+   },
+   {
+    "type": "escudo",
+    "turns": 3,
+    "value": 80
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "La luz del Astro te cura por completo y te sigue curando.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "cruzado_astro",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_hechicero",
+  "hits": 1,
+  "icon": "",
+  "name": "Meteoro Arcano",
+  "power": 170,
+  "effects": [
+   {
+    "type": "ralentizado",
+    "turns": 3,
+    "value": 25
+   },
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 25
+   }
+  ],
+  "element": "hielo",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Un cometa de hielo arcano cae sobre el enemigo: lo ralentiza y a veces lo deja congelado un turno.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "hechicero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_nigromante",
+  "hits": 3,
+  "icon": "",
+  "name": "Legión de la Quiebra",
+  "power": 80,
+  "effects": [
+   {
+    "type": "robo_vida",
+    "turns": 0,
+    "value": 30
+   },
+   {
+    "type": "robo_mana",
+    "turns": 0,
+    "value": 30
+   }
+  ],
+  "element": "sombra",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Tres sombras de la Quiebra atacan y te devuelven lo que roban.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "nigromante",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "ulti_templario",
+  "hits": 1,
+  "icon": "",
+  "name": "Sello Sagrado",
+  "power": 60,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 60
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "escudo",
+    "turns": 3,
+    "value": 60
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 100,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-11-02T17:25:21.425155-03:00",
+  "skill_type": "ulti",
+  "description": "Un sello de luz que te cura, te limpia de males y te protege.",
+  "effect_type": "none",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "templario",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 1
+ },
+ {
+  "id": "mage_apr_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Escudo Arcano",
+  "power": 35,
+  "effects": [
+   {
+    "type": "escudo",
+    "turns": 3,
+    "value": 35
+   },
+   {
+    "type": "flujo_mana",
+    "turns": 3,
+    "value": 10
+   }
+  ],
+  "element": "",
+  "mp_cost": 35,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Un escudo de energía que absorbe daño y te devuelve maná cada turno.",
+  "effect_type": "escudo",
+  "effect_turns": 3,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 15,
+  "required_class_id": "aprendiz",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_magic_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Gran Bola de Fuego",
+  "power": 22,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 7
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 30,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada de la Bola de Fuego: más grande, pega más y quema más tiempo.",
+  "effect_type": "ralentizado",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_magic_7",
+  "hits": 1,
+  "icon": "",
+  "name": "Esquirla de Hielo",
+  "power": 16,
+  "effects": [
+   {
+    "type": "ralentizado",
+    "turns": 2,
+    "value": 20
+   }
+  ],
+  "element": "hielo",
+  "mp_cost": 25,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "magia",
+  "description": "Una esquirla de hielo que daña y deja al enemigo lento.",
+  "effect_type": "ralentizado",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_magic_8",
+  "hits": 1,
+  "icon": "",
+  "name": "Curación",
+  "power": 35,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 35
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "",
+  "mp_cost": 35,
+  "tp_cost": 0,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada de Curación Menor: curás más y te limpiás de males.",
+  "effect_type": "curar",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_3",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_tech_2",
+  "hits": 1,
+  "icon": "",
+  "name": "Golpe Disipador",
+  "power": 16,
+  "effects": [
+   {
+    "type": "disipar",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "robo_mana",
+    "turns": 0,
+    "value": 30
+   }
+  ],
+  "element": "contundente",
+  "mp_cost": 0,
+  "tp_cost": 40,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "tecnica",
+  "description": "La versión mejorada del Golpe Canalizador: deshace las mejoras del enemigo y te devuelve maná.",
+  "effect_type": "robo_mana",
+  "effect_turns": 0,
+  "effect_value": 100,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_tech_1",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_tech_conc",
+  "hits": 1,
+  "icon": "",
+  "name": "Concentración Arcana",
+  "power": 35,
+  "effects": [
+   {
+    "type": "poder_arcano",
+    "turns": 3,
+    "value": 35
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 35,
+  "category": "potenciacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T16:14:35.028232-03:00",
+  "skill_type": "tecnica",
+  "description": "Enfocás tu linaje roto: tus magias hacen más daño por unos turnos.",
+  "effect_type": "poder_arcano",
+  "effect_turns": 3,
+  "effect_value": 35,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "",
+  "required_skill_id": "mage_tech_med",
+  "required_skill_level": 2,
+  "required_branch_level": 2
+ },
+ {
+  "id": "mage_bru_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Maldición Sombría",
+  "power": 10,
+  "effects": [
+   {
+    "type": "veneno",
+    "turns": 4,
+    "value": 10
+   },
+   {
+    "type": "debilitado",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "quebrado",
+    "turns": 3,
+    "value": 20
+   }
+  ],
+  "element": "",
+  "mp_cost": 40,
+  "tp_cost": 0,
+  "category": "estado",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Una maldición que envenena, debilita y le rompe la defensa al enemigo.",
+  "effect_type": "veneno",
+  "effect_turns": 4,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 15,
+  "required_class_id": "brujo_sombrio",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "mage_hec_1",
+  "hits": 3,
+  "icon": "",
+  "name": "Tormenta Arcana",
+  "power": 16,
+  "effects": [
+   {
+    "type": "ralentizado",
+    "turns": 2,
+    "value": 25
+   },
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 30
+   }
+  ],
+  "element": "hielo",
+  "mp_cost": 65,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Tres rayos de hielo seguidos: lo frenan y pueden dejarlo congelado.",
+  "effect_type": "aturdir",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "hechicero",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "mage_magic_4",
+  "hits": 1,
+  "icon": "",
+  "name": "Meteoro",
+  "power": 32,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 8
+   },
+   {
+    "type": "certero",
+    "turns": 0,
+    "value": 0
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 45,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Una bola de fuego que cae del cielo: pega fuerte, quema y no se puede esquivar.",
+  "effect_type": "certero",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_2",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "mage_magic_6",
+  "hits": 1,
+  "icon": "",
+  "name": "Nova de Escarcha",
+  "power": 24,
+  "effects": [
+   {
+    "type": "ralentizado",
+    "turns": 2,
+    "value": 25
+   },
+   {
+    "type": "aturdir",
+    "turns": 1,
+    "value": 30
+   }
+  ],
+  "element": "hielo",
+  "mp_cost": 45,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "La versión mejorada de la Esquirla: una explosión de escarcha que frena y a veces congela.",
+  "effect_type": "aturdir",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_7",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "mage_tem_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Luz Sagrada",
+  "power": 45,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 45
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "regeneracion",
+    "turns": 3,
+    "value": 5
+   }
+  ],
+  "element": "",
+  "mp_cost": 45,
+  "tp_cost": 0,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T15:12:32.962715-03:00",
+  "skill_type": "magia",
+  "description": "Luz que te cura mucho, te limpia de males y te sigue curando unos turnos.",
+  "effect_type": "curar",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "templario",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 3
+ },
+ {
+  "id": "mage_arc_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Cataclismo",
+  "power": 60,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 3,
+    "value": 12
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 90,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "Fuego que arrasa todo: el golpe mágico más fuerte, y deja al enemigo ardiendo.",
+  "effect_type": "consumir_pt",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "archimago",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "mage_cru_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Juramento del Astro",
+  "power": 35,
+  "effects": [
+   {
+    "type": "poder_arcano",
+    "turns": 3,
+    "value": 35
+   },
+   {
+    "type": "guardia",
+    "turns": 3,
+    "value": 30
+   },
+   {
+    "type": "regeneracion",
+    "turns": 3,
+    "value": 5
+   }
+  ],
+  "element": "",
+  "mp_cost": 55,
+  "tp_cost": 0,
+  "category": "potenciacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "La luz del Astro te potencia, te protege y te cura cada turno.",
+  "effect_type": "poder_arcano",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 20,
+  "required_class_id": "cruzado_astro",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "mage_magic_5",
+  "hits": 2,
+  "icon": "",
+  "name": "Infierno",
+  "power": 20,
+  "effects": [
+   {
+    "type": "quemadura",
+    "turns": 4,
+    "value": 10
+   },
+   {
+    "type": "quebrado",
+    "turns": 2,
+    "value": 20
+   }
+  ],
+  "element": "fuego",
+  "mp_cost": 60,
+  "tp_cost": 0,
+  "category": "ofensiva",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "El fuego definitivo: dos explosiones que queman mucho tiempo y rompen la armadura.",
+  "effect_type": "quemadura",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_4",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "mage_magic_9",
+  "hits": 1,
+  "icon": "",
+  "name": "Curación Mayor",
+  "power": 50,
+  "effects": [
+   {
+    "type": "curar",
+    "turns": 0,
+    "value": 50
+   },
+   {
+    "type": "purificar",
+    "turns": 0,
+    "value": 0
+   },
+   {
+    "type": "regeneracion",
+    "turns": 3,
+    "value": 5
+   }
+  ],
+  "element": "",
+  "mp_cost": 50,
+  "tp_cost": 0,
+  "category": "recuperacion",
+  "class_type": "mago",
+  "created_at": "2026-12-05T15:11:02.285987-03:00",
+  "skill_type": "magia",
+  "description": "La curación más fuerte: mitad de tu vida, te limpia y te sigue curando.",
+  "effect_type": "curar",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 10,
+  "required_class_id": "",
+  "required_skill_id": "mage_magic_8",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "mage_nig_1",
+  "hits": 1,
+  "icon": "",
+  "name": "Pacto de Sangre",
+  "power": 10,
+  "effects": [
+   {
+    "type": "vampirico",
+    "turns": 4,
+    "value": 10
+   },
+   {
+    "type": "debilitado",
+    "turns": 3,
+    "value": 25
+   }
+  ],
+  "element": "",
+  "mp_cost": 50,
+  "tp_cost": 0,
+  "category": "estado",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "magia",
+  "description": "Le sacás vida cada turno y te la pasás a vos; además lo debilita.",
+  "effect_type": "vampirico",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 15,
+  "required_class_id": "nigromante",
+  "required_skill_id": "",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ },
+ {
+  "id": "mage_tech_4",
+  "hits": 1,
+  "icon": "",
+  "name": "Pozo de Maná",
+  "power": 8,
+  "effects": [
+   {
+    "type": "flujo_mana",
+    "turns": 4,
+    "value": 8
+   },
+   {
+    "type": "poder_arcano",
+    "turns": 4,
+    "value": 15
+   }
+  ],
+  "element": "",
+  "mp_cost": 0,
+  "tp_cost": 45,
+  "category": "potenciacion",
+  "class_type": "mago",
+  "created_at": "2026-10-27T19:01:03.013453-03:00",
+  "skill_type": "tecnica",
+  "description": "Por varios turnos recuperás maná solo y tus magias pegan un poco más.",
+  "effect_type": "flujo_mana",
+  "effect_turns": 0,
+  "effect_value": 0,
+  "scaling_stat": "magia",
+  "tp_generated": 0,
+  "required_class_id": "",
+  "required_skill_id": "mage_tech_conc",
+  "required_skill_level": 2,
+  "required_branch_level": 4
+ }
+]

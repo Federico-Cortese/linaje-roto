@@ -35,7 +35,7 @@ func _interact() -> void:
 	for w in WEAPONS:
 		var item := InventoryManager.make_item(str(w[0]))
 		if item == null:
-			await Dialog.say("", "El altar brilla apenas y se apaga. (No se cargó el catálogo de objetos: ¿está prendido el servidor?)")
+			await Dialog.say("", "El altar brilla apenas y se apaga. (No se cargó el catálogo de objetos: falta data/items.json)")
 			return
 		items.append(item)
 	if not bool(CharacterStats.get_flag("altar_visto", false)):

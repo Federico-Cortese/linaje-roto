@@ -14,6 +14,10 @@ config/name="Linaje Roto"
 run/main_scene="uid://b0l46ye01hiw3"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.png"
+config/version="1.6.0-offline"
+; Las partidas y opciones van a una carpeta propia (en Windows: %APPDATA%\\LinajeRotoOffline)
+config/use_custom_user_dir=true
+config/custom_user_dir_name="LinajeRotoOffline"
 
 [autoload]
 
@@ -29,7 +33,6 @@ QuestManager="*res://scripts/autoload/QuestManager.gd"
 AudioManager="*res://scripts/autoload/AudioManager.gd"
 Settings="*res://scripts/autoload/Settings.gd"
 TutorialManager="*res://scripts/autoload/TutorialManager.gd"
-Updates="*res://scripts/autoload/Updates.gd"
 TouchScroll="*res://scripts/autoload/TouchScroll.gd"
 Arena="*res://scripts/autoload/Arena.gd"
 Logros="*res://scripts/autoload/Logros.gd"
@@ -39,10 +42,6 @@ Logros="*res://scripts/autoload/Logros.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
-
-[editor_plugins]
-
-enabled=PackedStringArray("res://addons/google_sign_in/plugin.cfg")
 
 [gui]
 

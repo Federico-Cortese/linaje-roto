@@ -49,7 +49,7 @@ func _refresh_evolution() -> void:
 	if DataManager.classes.is_empty():
 		cur_name.text = "Sin datos de clases"
 		cur_tier.text = ""
-		cur_desc.text = "No se cargó el catálogo de clases. ¿Está corriendo el servidor?"
+		cur_desc.text = "No se cargó el catálogo de clases (falta data/classes.json)."
 		cur_path.text = ""
 		cur_passives_title.visible = false
 		evo_hint.visible = false

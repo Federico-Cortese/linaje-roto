@@ -135,4 +135,4 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_type_variation = &"LabelSoft"
 theme_override_font_sizes/font_size = 13
-text = "v0.1 · Wasabi"
+text = "v1.6.0 sin conexión · Wasabi"

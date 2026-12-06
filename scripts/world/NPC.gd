@@ -158,7 +158,7 @@ func interact(player: Node2D) -> void:
 			elif not lines.is_empty():
 				await Dialog.say_lines(_as_pairs(lines))
 			if shop.is_empty():
-				await Dialog.say(npc_name, "Hoy no tengo nada para vender. (No se cargaron las tiendas: ¿está prendido el servidor?)")
+				await Dialog.say(npc_name, "Hoy no tengo nada para vender. (No se cargaron las tiendas: falta data/shops.json)")
 			else:
 				await Shop.open(shop_id)
 		"rest":

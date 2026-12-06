@@ -1,0 +1,494 @@
+[
+ {
+  "id": "almacen_mirta",
+  "name": "Almacén de Doña Mirta",
+  "items": [
+   {
+    "price": 20,
+    "item_id": "pocion_vida"
+   },
+   {
+    "price": 25,
+    "item_id": "pocion_mana"
+   },
+   {
+    "price": 90,
+    "item_id": "elixir"
+   },
+   {
+    "price": 10,
+    "item_id": "botas_gastadas"
+   },
+   {
+    "price": 15,
+    "item_id": "pantalon_cuero"
+   },
+   {
+    "price": 90,
+    "item_id": "anillo_vigor"
+   },
+   {
+    "price": 45,
+    "item_id": "tonico_purificador"
+   },
+   {
+    "price": 70,
+    "item_id": "polvo_disipador"
+   }
+  ],
+  "keeper": "Doña Mirta",
+  "greeting": "¡Pasá, pasá! Pociones frescas, de las que no explotan. Casi nunca.",
+  "class_focus": ""
+ },
+ {
+  "id": "forja_orvan",
+  "name": "Forja de Maese Orvan",
+  "items": [
+   {
+    "price": 60,
+    "item_id": "hacha_lenador"
+   },
+   {
+    "price": 150,
+    "item_id": "espada_hierro"
+   },
+   {
+    "price": 400,
+    "item_id": "mandoble_yunque"
+   },
+   {
+    "price": 120,
+    "item_id": "casco_hierro"
+   },
+   {
+    "price": 200,
+    "item_id": "cota_malla"
+   },
+   {
+    "price": 150,
+    "item_id": "grebas_hierro"
+   },
+   {
+    "price": 130,
+    "item_id": "botas_hierro"
+   },
+   {
+    "price": 20,
+    "item_id": "escudo_madera"
+   },
+   {
+    "price": 180,
+    "item_id": "escudo_hierro"
+   },
+   {
+    "price": 120,
+    "item_id": "amuleto_colmillo"
+   }
+  ],
+  "keeper": "Maese Orvan",
+  "greeting": "¡¿QUÉ NECESITÁS?! Perdón, es el martillo. Acá hay acero para el Linaje del Yunque.",
+  "class_focus": "guerrero"
+ },
+ {
+  "id": "torre_fen",
+  "name": "Rincón Arcano de Fen",
+  "items": [
+   {
+    "price": 10,
+    "item_id": "baston_aprendiz"
+   },
+   {
+    "price": 120,
+    "item_id": "vara_cristal"
+   },
+   {
+    "price": 380,
+    "item_id": "baston_astral"
+   },
+   {
+    "price": 130,
+    "item_id": "capucha_arcana"
+   },
+   {
+    "price": 200,
+    "item_id": "tunica_arcana"
+   },
+   {
+    "price": 120,
+    "item_id": "calzas_arcanas"
+   },
+   {
+    "price": 100,
+    "item_id": "sandalias_aprendiz"
+   },
+   {
+    "price": 90,
+    "item_id": "anillo_mente"
+   },
+   {
+    "price": 600,
+    "item_id": "anillo_caliz"
+   },
+   {
+    "price": 25,
+    "item_id": "pocion_mana"
+   }
+  ],
+  "keeper": "Fen",
+  "greeting": "Me echaron del Archivo, pero me llevé las mejores varas. Shh.",
+  "class_focus": "mago"
+ },
+ {
+  "id": "callejon_nilo",
+  "name": "El Callejón de Nilo",
+  "items": [
+   {
+    "price": 10,
+    "item_id": "daga_gastada"
+   },
+   {
+    "price": 110,
+    "item_id": "dagas_gemelas"
+   },
+   {
+    "price": 320,
+    "item_id": "arco_niebla"
+   },
+   {
+    "price": 15,
+    "item_id": "capucha_cuero"
+   },
+   {
+    "price": 180,
+    "item_id": "jubon_cuero"
+   },
+   {
+    "price": 130,
+    "item_id": "calzas_ladron"
+   },
+   {
+    "price": 220,
+    "item_id": "botas_viento"
+   },
+   {
+    "price": 120,
+    "item_id": "colgante_pluma"
+   }
+  ],
+  "keeper": "Nilo",
+  "greeting": "No me viste. No te vendí nada. Ahora, ¿qué vas a llevar?",
+  "class_focus": "asesino"
+ },
+ {
+  "id": "fragua_brida",
+  "name": "Fragua de Brida",
+  "items": [
+   {
+    "price": 420,
+    "item_id": "espada_acero"
+   },
+   {
+    "price": 300,
+    "item_id": "yelmo_acero"
+   },
+   {
+    "price": 380,
+    "item_id": "coraza_acero"
+   },
+   {
+    "price": 300,
+    "item_id": "grebas_acero"
+   },
+   {
+    "price": 280,
+    "item_id": "botas_acero"
+   },
+   {
+    "price": 360,
+    "item_id": "escudo_acero"
+   },
+   {
+    "price": 440,
+    "item_id": "baston_runico"
+   },
+   {
+    "price": 300,
+    "item_id": "capucha_runica"
+   },
+   {
+    "price": 360,
+    "item_id": "tunica_runica"
+   },
+   {
+    "price": 280,
+    "item_id": "calzas_runicas"
+   },
+   {
+    "price": 260,
+    "item_id": "zapatos_runicos"
+   },
+   {
+    "price": 430,
+    "item_id": "dagas_cuervo"
+   },
+   {
+    "price": 300,
+    "item_id": "capucha_cuervo"
+   },
+   {
+    "price": 360,
+    "item_id": "capa_cuervo"
+   },
+   {
+    "price": 280,
+    "item_id": "calzas_cuervo"
+   },
+   {
+    "price": 260,
+    "item_id": "botas_cuervo"
+   }
+  ],
+  "keeper": "Brida",
+  "greeting": "Acero de la montaña para las tres ramas. Elegí rápido, que se me enfría el horno.",
+  "class_focus": ""
+ },
+ {
+  "id": "buhonero_gaspar",
+  "name": "Puesto de Gaspar",
+  "items": [
+   {
+    "price": 20,
+    "item_id": "pocion_vida"
+   },
+   {
+    "price": 60,
+    "item_id": "pocion_grande"
+   },
+   {
+    "price": 25,
+    "item_id": "pocion_mana"
+   },
+   {
+    "price": 70,
+    "item_id": "eter"
+   },
+   {
+    "price": 90,
+    "item_id": "elixir"
+   },
+   {
+    "price": 240,
+    "item_id": "botas_montana"
+   },
+   {
+    "price": 280,
+    "item_id": "amuleto_carbon"
+   },
+   {
+    "price": 280,
+    "item_id": "anillo_cuarzo"
+   },
+   {
+    "price": 280,
+    "item_id": "colgante_cuervo"
+   },
+   {
+    "price": 45,
+    "item_id": "tonico_purificador"
+   },
+   {
+    "price": 70,
+    "item_id": "polvo_disipador"
+   }
+  ],
+  "keeper": "Gaspar",
+  "greeting": "Gaspar, buhonero. Vendo de todo y no pregunto nada. Bueno, a veces pregunto el precio.",
+  "class_focus": ""
+ },
+ {
+  "id": "campamento_fen",
+  "name": "Campamento de Fen",
+  "items": [
+   {
+    "price": 700,
+    "item_id": "espada_runica"
+   },
+   {
+    "price": 520,
+    "item_id": "yelmo_runico"
+   },
+   {
+    "price": 640,
+    "item_id": "armadura_runica"
+   },
+   {
+    "price": 520,
+    "item_id": "grebas_runicas"
+   },
+   {
+    "price": 480,
+    "item_id": "sabatones_runicos"
+   },
+   {
+    "price": 720,
+    "item_id": "baston_estelar"
+   },
+   {
+    "price": 520,
+    "item_id": "corona_saber"
+   },
+   {
+    "price": 620,
+    "item_id": "tunica_estelar"
+   },
+   {
+    "price": 500,
+    "item_id": "calzas_estelares"
+   },
+   {
+    "price": 460,
+    "item_id": "sandalias_estelares"
+   },
+   {
+    "price": 710,
+    "item_id": "dagas_espectrales"
+   },
+   {
+    "price": 500,
+    "item_id": "mascara_sombra"
+   },
+   {
+    "price": 620,
+    "item_id": "capa_sombra"
+   },
+   {
+    "price": 480,
+    "item_id": "calzas_sombra"
+   },
+   {
+    "price": 480,
+    "item_id": "botas_sombra"
+   },
+   {
+    "price": 480,
+    "item_id": "anillo_estelar"
+   },
+   {
+    "price": 60,
+    "item_id": "pocion_grande"
+   },
+   {
+    "price": 70,
+    "item_id": "eter"
+   },
+   {
+    "price": 90,
+    "item_id": "elixir"
+   },
+   {
+    "price": 45,
+    "item_id": "tonico_purificador"
+   },
+   {
+    "price": 70,
+    "item_id": "polvo_disipador"
+   }
+  ],
+  "keeper": "Fen",
+  "greeting": "Me traje todo lo que pude del Archivo. Bueno, todo lo que entraba en la mochila. Y en otra mochila.",
+  "class_focus": ""
+ },
+ {
+  "id": "mercado_mora",
+  "name": "Mercado de Mora",
+  "items": [
+   {
+    "price": 1100,
+    "item_id": "hoja_bruma"
+   },
+   {
+    "price": 760,
+    "item_id": "yelmo_plata"
+   },
+   {
+    "price": 980,
+    "item_id": "coraza_plata"
+   },
+   {
+    "price": 760,
+    "item_id": "grebas_plata"
+   },
+   {
+    "price": 740,
+    "item_id": "sabatones_plata"
+   },
+   {
+    "price": 900,
+    "item_id": "escudo_plata"
+   },
+   {
+    "price": 1120,
+    "item_id": "vara_lunar"
+   },
+   {
+    "price": 780,
+    "item_id": "diadema_lunar"
+   },
+   {
+    "price": 950,
+    "item_id": "toga_lunar"
+   },
+   {
+    "price": 760,
+    "item_id": "calzas_lunares"
+   },
+   {
+    "price": 700,
+    "item_id": "zapatillas_lunares"
+   },
+   {
+    "price": 1110,
+    "item_id": "estiletes_niebla"
+   },
+   {
+    "price": 760,
+    "item_id": "capucha_niebla"
+   },
+   {
+    "price": 950,
+    "item_id": "manto_niebla"
+   },
+   {
+    "price": 740,
+    "item_id": "calzas_niebla"
+   },
+   {
+    "price": 640,
+    "item_id": "botas_sigilo"
+   },
+   {
+    "price": 140,
+    "item_id": "pocion_suprema"
+   },
+   {
+    "price": 160,
+    "item_id": "eter_grande"
+   },
+   {
+    "price": 300,
+    "item_id": "elixir_mayor"
+   },
+   {
+    "price": 45,
+    "item_id": "tonico_purificador"
+   },
+   {
+    "price": 70,
+    "item_id": "polvo_disipador"
+   }
+  ],
+  "keeper": "Mora",
+  "greeting": "En los Barrios no se regala nada. Salvo a los Marginados. A vos te hago precio.",
+  "class_focus": ""
+ }
+]

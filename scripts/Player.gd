@@ -170,14 +170,14 @@ func show_toast(text: String) -> void:
 
 func _on_game_saved(ok: bool) -> void:
 	AudioManager.play_sfx("save" if ok else "ui_error")
-	show_toast("Partida guardada" if ok else "No se pudo guardar (¿está el servidor?)")
+	show_toast("Partida guardada" if ok else "No se pudo guardar la partida en el dispositivo")
 
 func _on_inventory_button_pressed() -> void:
 	var inventory = get_tree().get_first_node_in_group("inventory_ui")
 	if inventory and inventory.has_method("toggle_menu"):
 		inventory.toggle_menu()
 
-# Guarda la partida en el servidor (lo usan también los menús, ej. al evolucionar)
+# Guarda la partida en el dispositivo (lo usan también los menús, ej. al evolucionar)
 func save_to_server() -> void:
 	GameFlow.save_game(global_position)
 

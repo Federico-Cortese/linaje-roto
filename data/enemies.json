@@ -1,0 +1,2844 @@
+[
+ {
+  "id": "libro_volador",
+  "name": "Grimorio volador",
+  "drops": [
+   {
+    "chance": 12,
+    "item_id": "eter",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "pagina_astral",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 16,
+  "moves": [
+   {
+    "id": "paginas_cortantes",
+    "hits": 3,
+    "name": "Páginas cortantes",
+    "text": "",
+    "phase": 0,
+    "power": 0.6,
+    "chance": 10,
+    "effects": [],
+    "ultimate": false
+   },
+   {
+    "id": "borrar_hechizos",
+    "hits": 1,
+    "name": "Borrar hechizos",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "tp_steal",
+  "attack": 118,
+  "family": "magico",
+  "max_hp": 600,
+  "sprite": "",
+  "defense": 24,
+  "evasion": 20,
+  "is_boss": false,
+  "zone_id": "archivo_astro",
+  "xp_reward": 360,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 6,
+  "description": "Un libro de hechizos que se escapó del estante. Se come tus PT como si fueran palabras.",
+  "gold_reward": 55,
+  "trait_value": 20,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "armadura_vacia",
+  "name": "Armadura vacía",
+  "drops": [
+   {
+    "chance": 12,
+    "item_id": "pocion_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 60,
+    "item_id": "placa_armadura",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 18,
+  "moves": [
+   {
+    "id": "tajo_runico",
+    "hits": 1,
+    "name": "Tajo rúnico",
+    "text": "",
+    "phase": 0,
+    "power": 1.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "runas_protectoras",
+    "hits": 1,
+    "name": "Runas protectoras",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "magic_resist",
+  "attack": 128,
+  "family": "constructo",
+  "max_hp": 840,
+  "sprite": "",
+  "defense": 70,
+  "evasion": 0,
+  "is_boss": false,
+  "zone_id": "archivo_astro",
+  "xp_reward": 400,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "contundente"
+  ],
+  "crit_chance": 4,
+  "description": "Vigila el Archivo desde hace siglos. Las runas la protegen de la magia: mejor golpes.",
+  "gold_reward": 62,
+  "trait_value": 40,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "espectro_erudito",
+  "name": "Espectro erudito",
+  "drops": [
+   {
+    "chance": 12,
+    "item_id": "eter",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 60,
+    "item_id": "ectoplasma",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 19,
+  "moves": [
+   {
+    "id": "leccion_olvidada",
+    "hits": 1,
+    "name": "Lección olvidada",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "toque_helado",
+    "hits": 1,
+    "name": "Toque helado",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "curse",
+  "attack": 136,
+  "family": "magico",
+  "max_hp": 690,
+  "sprite": "",
+  "defense": 32,
+  "evasion": 30,
+  "is_boss": false,
+  "zone_id": "archivo_astro",
+  "xp_reward": 440,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "luz"
+  ],
+  "crit_chance": 8,
+  "description": "Un estudiante que se quedó a estudiar para siempre. Su toque te maldice.",
+  "gold_reward": 68,
+  "trait_value": 15,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "la_archivista",
+  "name": "La Archivista",
+  "drops": [
+   {
+    "chance": 100,
+    "item_id": "tomo_archivista",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 100,
+    "item_id": "elixir_mayor",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 20,
+  "moves": [
+   {
+    "id": "indice_prohibido",
+    "hits": 1,
+    "name": "Índice prohibido",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "tinta_corrosiva",
+    "hits": 1,
+    "name": "Tinta corrosiva",
+    "text": "",
+    "phase": 0,
+    "power": 0.9,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "envenenado",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "glosa_protectora",
+    "hits": 1,
+    "name": "Glosa protectora",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 25
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "rayo_del_astro",
+    "hits": 1,
+    "name": "Rayo del Astro",
+    "text": "",
+    "phase": 2,
+    "power": 1.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "biblioteca_en_llamas",
+    "hits": 1,
+    "name": "Biblioteca en llamas",
+    "text": "Si no puedo tenerlos, que ardan",
+    "phase": 0,
+    "power": 2.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "quemado",
+      "value": 30
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "tp_steal",
+  "attack": 146,
+  "family": "humano",
+  "max_hp": 4150,
+  "sprite": "",
+  "defense": 48,
+  "evasion": 8,
+  "is_boss": true,
+  "zone_id": "archivo_astro",
+  "xp_reward": 2000,
+  "immunities": [],
+  "weaknesses": [
+   "perforante"
+  ],
+  "crit_chance": 8,
+  "description": "La maestra de Fen. Estudia los fragmentos para Varek. Te roba los PT para alimentar sus hechizos.",
+  "gold_reward": 600,
+  "trait_value": 25,
+  "is_final_boss": false,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": true
+ },
+ {
+  "id": "ladron_niebla",
+  "name": "Ladrón de la Niebla",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_suprema",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "bolsa_robada",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 21,
+  "moves": [
+   {
+    "id": "punalada_artera",
+    "hits": 1,
+    "name": "Puñalada artera",
+    "text": "",
+    "phase": 0,
+    "power": 1.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "manos_rapidas",
+    "hits": 1,
+    "name": "Manos rápidas",
+    "text": "Te roba hasta las mejoras",
+    "phase": 0,
+    "power": 0.5,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "none",
+  "attack": 150,
+  "family": "humano",
+  "max_hp": 780,
+  "sprite": "",
+  "defense": 35,
+  "evasion": 30,
+  "is_boss": false,
+  "zone_id": "barrios_niebla",
+  "xp_reward": 585,
+  "immunities": [],
+  "weaknesses": [
+   "contundente"
+  ],
+  "crit_chance": 15,
+  "description": "Rápido y escurridizo. Le roba a quien sea, incluso a los que no tienen nada.",
+  "gold_reward": 80,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "perro_guerra",
+  "name": "Perro de guerra",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_suprema",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 60,
+    "item_id": "collar_puas",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 22,
+  "moves": [
+   {
+    "id": "mordida_desgarradora",
+    "hits": 1,
+    "name": "Mordida desgarradora",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "ladrido_de_caza",
+    "hits": 1,
+    "name": "Ladrido de caza",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 84,
+  "family": "bestia",
+  "max_hp": 900,
+  "sprite": "",
+  "defense": 38,
+  "evasion": 10,
+  "is_boss": false,
+  "zone_id": "barrios_niebla",
+  "xp_reward": 650,
+  "immunities": [],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 8,
+  "description": "Lo entrenó la Casa Pura para cazar Marginados. Muerde dos veces.",
+  "gold_reward": 86,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "alquimista_pura",
+  "name": "Alquimista de la Casa Pura",
+  "drops": [
+   {
+    "chance": 12,
+    "item_id": "eter_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "frasco_alquimia",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 24,
+  "moves": [
+   {
+    "id": "frasco_acido",
+    "hits": 1,
+    "name": "Frasco ácido",
+    "text": "",
+    "phase": 0,
+    "power": 0.8,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "elixir_purificador",
+    "hits": 1,
+    "name": "Elixir purificador",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 12
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "poison_attack",
+  "attack": 165,
+  "family": "humano",
+  "max_hp": 960,
+  "sprite": "",
+  "defense": 42,
+  "evasion": 8,
+  "is_boss": false,
+  "zone_id": "barrios_niebla",
+  "xp_reward": 715,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "hielo"
+  ],
+  "crit_chance": 8,
+  "description": "Fabrica los venenos que usa la guardia. Sus frascos envenenan.",
+  "gold_reward": 94,
+  "trait_value": 30,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "capitana_selene",
+  "name": "Capitana Selene",
+  "drops": [
+   {
+    "chance": 100,
+    "item_id": "estoque_selene",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 100,
+    "item_id": "elixir_mayor",
+    "max_qty": 2,
+    "min_qty": 2
+   }
+  ],
+  "level": 25,
+  "moves": [
+   {
+    "id": "estocada_doble",
+    "hits": 2,
+    "name": "Estocada doble",
+    "text": "",
+    "phase": 0,
+    "power": 0.9,
+    "chance": 10,
+    "effects": [],
+    "ultimate": false
+   },
+   {
+    "id": "niebla_cegadora",
+    "hits": 1,
+    "name": "Niebla cegadora",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "grito_de_caza",
+    "hits": 1,
+    "name": "Grito de caza",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "purga_de_la_casa_pura",
+    "hits": 1,
+    "name": "Purga de la Casa Pura",
+    "text": "",
+    "phase": 2,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "limpiar",
+      "value": 0
+     },
+     {
+      "type": "curarse",
+      "value": 8
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "caceria_en_la_niebla",
+    "hits": 3,
+    "name": "Cacería en la niebla",
+    "text": "Ningún Marginado se me escapa",
+    "phase": 0,
+    "power": 1.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 107,
+  "family": "humano",
+  "max_hp": 4250,
+  "sprite": "",
+  "defense": 56,
+  "evasion": 20,
+  "is_boss": true,
+  "zone_id": "barrios_niebla",
+  "xp_reward": 4000,
+  "immunities": [],
+  "weaknesses": [
+   "rayo"
+  ],
+  "crit_chance": 12,
+  "description": "La cazadora de Marginados de Varek. Rápida como la niebla: ataca dos veces.",
+  "gold_reward": 900,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": true
+ },
+ {
+  "id": "slime",
+  "name": "Slime",
+  "drops": [
+   {
+    "chance": 8,
+    "item_id": "pocion_vida",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 75,
+    "item_id": "gel_slime",
+    "max_qty": 2,
+    "min_qty": 1
+   }
+  ],
+  "level": 1,
+  "moves": [
+   {
+    "id": "salpicon_pegajoso",
+    "hits": 1,
+    "name": "Salpicón pegajoso",
+    "text": "",
+    "phase": 0,
+    "power": 0.8,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "endurecerse",
+    "hits": 1,
+    "name": "Endurecerse",
+    "text": "La gelatina se pone dura",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "none",
+  "attack": 22,
+  "family": "slime",
+  "max_hp": 102,
+  "sprite": "",
+  "defense": 2,
+  "evasion": 3,
+  "is_boss": false,
+  "zone_id": "bosque_susurrante",
+  "xp_reward": 28,
+  "immunities": [],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 2,
+  "description": "Gelatina verde y lenta. El enemigo de todo principiante.",
+  "gold_reward": 6,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "hongo_saltarin",
+  "name": "Hongo saltarín",
+  "drops": [
+   {
+    "chance": 8,
+    "item_id": "pocion_mana",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "espora_hongo",
+    "max_qty": 2,
+    "min_qty": 1
+   }
+  ],
+  "level": 2,
+  "moves": [
+   {
+    "id": "esporas_somniferas",
+    "hits": 1,
+    "name": "Esporas somníferas",
+    "text": "",
+    "phase": 0,
+    "power": 0.6,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "cabezazo_saltarin",
+    "hits": 1,
+    "name": "Cabezazo saltarín",
+    "text": "",
+    "phase": 0,
+    "power": 1.4,
+    "chance": 10,
+    "effects": [],
+    "ultimate": false
+   }
+  ],
+  "trait": "none",
+  "attack": 24,
+  "family": "planta",
+  "max_hp": 90,
+  "sprite": "",
+  "defense": 4,
+  "evasion": 28,
+  "is_boss": false,
+  "zone_id": "bosque_susurrante",
+  "xp_reward": 40,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "fuego",
+   "cortante"
+  ],
+  "crit_chance": 5,
+  "description": "Salta todo el tiempo: es difícil de pegarle.",
+  "gold_reward": 9,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "lobo_sarnoso",
+  "name": "Lobo sarnoso",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_vida",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 75,
+    "item_id": "colmillo_lobo",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 3,
+  "moves": [
+   {
+    "id": "aullido",
+    "hits": 1,
+    "name": "Aullido",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "mordida_infectada",
+    "hits": 1,
+    "name": "Mordida infectada",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "envenenado",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 19,
+  "family": "bestia",
+  "max_hp": 138,
+  "sprite": "",
+  "defense": 5,
+  "evasion": 8,
+  "is_boss": false,
+  "zone_id": "bosque_susurrante",
+  "xp_reward": 55,
+  "immunities": [],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 8,
+  "description": "Flaco y rabioso. Muerde dos veces seguidas.",
+  "gold_reward": 12,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "rey_gelatino",
+  "name": "Rey Gelatino",
+  "drops": [
+   {
+    "chance": 50,
+    "item_id": "anillo_vigor",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 100,
+    "item_id": "corona_gelatina",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 5,
+  "moves": [
+   {
+    "id": "golpe_de_gelatina",
+    "hits": 1,
+    "name": "Golpe de gelatina",
+    "text": "",
+    "phase": 0,
+    "power": 1.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "corona_pegajosa",
+    "hits": 1,
+    "name": "Corona pegajosa",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "absorber",
+    "hits": 1,
+    "name": "Absorber",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "escupitajo_acido",
+    "hits": 1,
+    "name": "Escupitajo ácido",
+    "text": "",
+    "phase": 2,
+    "power": 0.9,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "diluvio_real_de_gelatina",
+    "hits": 1,
+    "name": "Diluvio real de gelatina",
+    "text": "¡Moco, perdoname!",
+    "phase": 0,
+    "power": 2.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     },
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "regen",
+  "attack": 33,
+  "family": "slime",
+  "max_hp": 850,
+  "sprite": "",
+  "defense": 10,
+  "evasion": 3,
+  "is_boss": true,
+  "zone_id": "bosque_susurrante",
+  "xp_reward": 320,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "fuego",
+   "hielo"
+  ],
+  "crit_chance": 6,
+  "description": "El ex rey de Moco. Se regenera cada turno.",
+  "gold_reward": 80,
+  "trait_value": 2,
+  "is_final_boss": false,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": true
+ },
+ {
+  "id": "caballero_puro",
+  "name": "Caballero de la Casa Pura",
+  "drops": [
+   {
+    "chance": 20,
+    "item_id": "pocion_suprema",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 26,
+  "moves": [
+   {
+    "id": "juicio_del_linaje",
+    "hits": 1,
+    "name": "Juicio del linaje",
+    "text": "",
+    "phase": 0,
+    "power": 1.5,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "muralla_de_acero",
+    "hits": 1,
+    "name": "Muralla de acero",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "physical_resist",
+  "attack": 205,
+  "family": "humano",
+  "max_hp": 990,
+  "sprite": "",
+  "defense": 77,
+  "evasion": 5,
+  "is_boss": false,
+  "zone_id": "ciudadela_altalinaje",
+  "xp_reward": 990,
+  "immunities": [],
+  "weaknesses": [
+   "rayo"
+  ],
+  "crit_chance": 8,
+  "description": "La élite de Varek. Su armadura resiste los golpes.",
+  "gold_reward": 110,
+  "trait_value": 30,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "mago_puro",
+  "name": "Mago de la Casa Pura",
+  "drops": [
+   {
+    "chance": 20,
+    "item_id": "eter_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 27,
+  "moves": [
+   {
+    "id": "bola_de_fuego",
+    "hits": 1,
+    "name": "Bola de fuego",
+    "text": "",
+    "phase": 0,
+    "power": 1.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "quemado",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "contrahechizo",
+    "hits": 1,
+    "name": "Contrahechizo",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "magic_resist",
+  "attack": 215,
+  "family": "humano",
+  "max_hp": 900,
+  "sprite": "",
+  "defense": 52,
+  "evasion": 10,
+  "is_boss": false,
+  "zone_id": "ciudadela_altalinaje",
+  "xp_reward": 1100,
+  "immunities": [],
+  "weaknesses": [
+   "cortante"
+  ],
+  "crit_chance": 10,
+  "description": "Un noble del Astro que juró por Varek. Su escudo de runas frena la magia.",
+  "gold_reward": 118,
+  "trait_value": 40,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "quimera_caliz",
+  "name": "Quimera del Cáliz",
+  "drops": [
+   {
+    "chance": 60,
+    "item_id": "colmillo_quimera",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 10,
+    "item_id": "elixir_mayor",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 29,
+  "moves": [
+   {
+    "id": "aliento_triple",
+    "hits": 3,
+    "name": "Aliento triple",
+    "text": "",
+    "phase": 0,
+    "power": 0.7,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "quemado",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "rugido_de_las_tres_cabezas",
+    "hits": 1,
+    "name": "Rugido de las tres cabezas",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 130,
+  "family": "dragon",
+  "max_hp": 1140,
+  "sprite": "",
+  "defense": 52,
+  "evasion": 10,
+  "is_boss": false,
+  "zone_id": "ciudadela_altalinaje",
+  "xp_reward": 1210,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "hielo",
+   "perforante"
+  ],
+  "crit_chance": 10,
+  "description": "Varek la creó con un pedazo del Cáliz. Tres cabezas, dos mordidas por turno.",
+  "gold_reward": 130,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "duque_varek",
+  "name": "Duque Varek Altalinaje",
+  "drops": [],
+  "level": 30,
+  "moves": [
+   {
+    "id": "decreto_del_linaje",
+    "hits": 1,
+    "name": "Decreto del linaje",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     },
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "sangre_noble",
+    "hits": 1,
+    "name": "Sangre noble",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 10
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "corazon_del_caliz",
+    "hits": 1,
+    "name": "Corazón del Cáliz",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 30
+     },
+     {
+      "type": "coraza",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "toque_del_caliz_roto",
+    "hits": 1,
+    "name": "Toque del Cáliz roto",
+    "text": "",
+    "phase": 2,
+    "power": 1.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "caliz_roto",
+    "hits": 1,
+    "name": "Cáliz Roto",
+    "text": "Todo linaje termina conmigo",
+    "phase": 0,
+    "power": 2.5,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 25
+     },
+     {
+      "type": "maldito",
+      "value": 20
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "curse",
+  "attack": 242,
+  "family": "humano",
+  "max_hp": 5750,
+  "sprite": "",
+  "defense": 68,
+  "evasion": 10,
+  "is_boss": true,
+  "zone_id": "ciudadela_altalinaje",
+  "xp_reward": 5000,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "luz"
+  ],
+  "crit_chance": 10,
+  "description": "Bebió del Cáliz y lo rompió. Ahora lleva el corazón del Cáliz en el pecho. Su toque maldice.",
+  "gold_reward": 0,
+  "trait_value": 25,
+  "is_final_boss": true,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": false
+ },
+ {
+  "id": "lobo_nieve",
+  "name": "Lobo de las nieves",
+  "drops": [
+   {
+    "chance": 15,
+    "item_id": "pocion_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 19,
+  "moves": [
+   {
+    "id": "aullido_helado",
+    "hits": 1,
+    "name": "Aullido helado",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "mordida_helada",
+    "hits": 1,
+    "name": "Mordida helada",
+    "text": "",
+    "phase": 0,
+    "power": 1.1,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 140,
+  "family": "bestia",
+  "max_hp": 720,
+  "sprite": "",
+  "defense": 30,
+  "evasion": 15,
+  "is_boss": false,
+  "zone_id": "cumbre_cuervo",
+  "xp_reward": 500,
+  "immunities": [],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 8,
+  "description": "Blanco como la cumbre: lo ves cuando ya te mordió. Muerde dos veces.",
+  "gold_reward": 55,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "espiritu_ventisca",
+  "name": "Espíritu de la ventisca",
+  "drops": [
+   {
+    "chance": 15,
+    "item_id": "eter",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 20,
+  "moves": [
+   {
+    "id": "ventisca",
+    "hits": 1,
+    "name": "Ventisca",
+    "text": "",
+    "phase": 0,
+    "power": 0.8,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "aliento_gelido",
+    "hits": 1,
+    "name": "Aliento gélido",
+    "text": "",
+    "phase": 0,
+    "power": 1.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "tp_steal",
+  "attack": 150,
+  "family": "magico",
+  "max_hp": 640,
+  "sprite": "",
+  "defense": 22,
+  "evasion": 25,
+  "is_boss": false,
+  "zone_id": "cumbre_cuervo",
+  "xp_reward": 550,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "fuego",
+   "luz"
+  ],
+  "crit_chance": 6,
+  "description": "Un remolino de nieve con ganas de pelear. Se come tus PT.",
+  "gold_reward": 60,
+  "trait_value": 15,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "bandido_cumbre",
+  "name": "Bandido de la cumbre",
+  "drops": [
+   {
+    "chance": 20,
+    "item_id": "pocion_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 10,
+    "item_id": "polvo_disipador",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 21,
+  "moves": [
+   {
+    "id": "tajo_traicionero",
+    "hits": 1,
+    "name": "Tajo traicionero",
+    "text": "",
+    "phase": 0,
+    "power": 1.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "manos_largas",
+    "hits": 1,
+    "name": "Manos largas",
+    "text": "",
+    "phase": 0,
+    "power": 0.5,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "none",
+  "attack": 155,
+  "family": "humano",
+  "max_hp": 760,
+  "sprite": "",
+  "defense": 28,
+  "evasion": 25,
+  "is_boss": false,
+  "zone_id": "cumbre_cuervo",
+  "xp_reward": 600,
+  "immunities": [],
+  "weaknesses": [
+   "contundente"
+  ],
+  "crit_chance": 14,
+  "description": "Se escondió en la montaña para que no lo encuentren. Tampoco encuentra la salida.",
+  "gold_reward": 90,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "la_centinela",
+  "name": "La Centinela",
+  "drops": [],
+  "level": 22,
+  "moves": [
+   {
+    "id": "escudo_cumbre",
+    "hits": 1,
+    "name": "Escudo de la cumbre",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "golpe_escudo",
+    "hits": 1,
+    "name": "Golpe de escudo",
+    "text": "",
+    "phase": 0,
+    "power": 1.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "leccion_dura",
+    "hits": 1,
+    "name": "Lección dura",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     },
+     {
+      "type": "furia_enemigo",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "segundo_aliento",
+    "hits": 1,
+    "name": "Segundo aliento",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 6
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "juicio_montana",
+    "hits": 1,
+    "name": "Juicio de la montaña",
+    "text": "",
+    "phase": 2,
+    "power": 1.6,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "ultima_leccion",
+    "hits": 1,
+    "name": "Última lección",
+    "text": "La Centinela clava el escudo en la nieve y la montaña entera responde",
+    "phase": 0,
+    "power": 2.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "maldito",
+      "value": 15
+     },
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": true
+   }
+  ],
+  "trait": "none",
+  "attack": 155,
+  "family": "humano",
+  "max_hp": 4400,
+  "sprite": "",
+  "defense": 50,
+  "evasion": 15,
+  "is_boss": true,
+  "zone_id": "cumbre_cuervo",
+  "xp_reward": 3000,
+  "immunities": [],
+  "weaknesses": [
+   "rayo"
+  ],
+  "crit_chance": 12,
+  "description": "Cuida la escalera de la cumbre hace cuarenta años. Nadie le ganó. Todavía.",
+  "gold_reward": 600,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "murcielago_minero",
+  "name": "Murciélago minero",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "ala_murcielago",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 10,
+  "moves": [
+   {
+    "id": "chillido_ultrasonico",
+    "hits": 1,
+    "name": "Chillido ultrasónico",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "mordida_vampirica",
+    "hits": 1,
+    "name": "Mordida vampírica",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 40,
+  "family": "bestia",
+  "max_hp": 480,
+  "sprite": "",
+  "defense": 14,
+  "evasion": 25,
+  "is_boss": false,
+  "zone_id": "minas_hierroviejo",
+  "xp_reward": 260,
+  "immunities": [],
+  "weaknesses": [
+   "luz"
+  ],
+  "crit_chance": 6,
+  "description": "Se robó un casco de minero y ahora se cree jefe de turno. Ataca dos veces.",
+  "gold_reward": 30,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "golem_hierro",
+  "name": "Gólem de hierro",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "eter",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "nucleo_golem",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 12,
+  "moves": [
+   {
+    "id": "puno_de_chatarra",
+    "hits": 1,
+    "name": "Puño de chatarra",
+    "text": "",
+    "phase": 0,
+    "power": 1.5,
+    "chance": 10,
+    "effects": [],
+    "ultimate": false
+   },
+   {
+    "id": "reforzar_placas",
+    "hits": 1,
+    "name": "Reforzar placas",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "physical_resist",
+  "attack": 80,
+  "family": "constructo",
+  "max_hp": 690,
+  "sprite": "",
+  "defense": 46,
+  "evasion": 0,
+  "is_boss": false,
+  "zone_id": "minas_hierroviejo",
+  "xp_reward": 300,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "rayo",
+   "contundente"
+  ],
+  "crit_chance": 3,
+  "description": "Lo armaron con chatarra de la mina. Los golpes le rebotan; la magia, no.",
+  "gold_reward": 36,
+  "trait_value": 40,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "guardia_casa_pura",
+  "name": "Guardia de la Casa Pura",
+  "drops": [
+   {
+    "chance": 12,
+    "item_id": "pocion_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "insignia_casa_pura",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 13,
+  "moves": [
+   {
+    "id": "golpe_de_escudo",
+    "hits": 1,
+    "name": "Golpe de escudo",
+    "text": "",
+    "phase": 0,
+    "power": 1.1,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "orden_del_linaje",
+    "hits": 1,
+    "name": "Orden del linaje",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "none",
+  "attack": 86,
+  "family": "humano",
+  "max_hp": 660,
+  "sprite": "",
+  "defense": 28,
+  "evasion": 8,
+  "is_boss": false,
+  "zone_id": "minas_hierroviejo",
+  "xp_reward": 340,
+  "immunities": [],
+  "weaknesses": [
+   "perforante"
+  ],
+  "crit_chance": 12,
+  "description": "Soldado de Varek. Cree que el poder se hereda. Pega como si fuera cierto.",
+  "gold_reward": 42,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "capataz_brunn",
+  "name": "Capataz Brunn",
+  "drops": [
+   {
+    "chance": 100,
+    "item_id": "mazo_brunn",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 100,
+    "item_id": "pocion_grande",
+    "max_qty": 2,
+    "min_qty": 2
+   },
+   {
+    "chance": 100,
+    "item_id": "latigo_brunn",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 15,
+  "moves": [
+   {
+    "id": "latigo_de_cadenas",
+    "hits": 1,
+    "name": "Látigo de cadenas",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "grito_de_capataz",
+    "hits": 1,
+    "name": "Grito de capataz",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "casco_reforzado",
+    "hits": 1,
+    "name": "Casco reforzado",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "polvo_de_mina",
+    "hits": 1,
+    "name": "Polvo de mina",
+    "text": "",
+    "phase": 2,
+    "power": 0.8,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "derrumbe",
+    "hits": 1,
+    "name": "Derrumbe",
+    "text": "¡Que se venga abajo la mina!",
+    "phase": 0,
+    "power": 2.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 60,
+  "family": "humano",
+  "max_hp": 3600,
+  "sprite": "",
+  "defense": 40,
+  "evasion": 5,
+  "is_boss": true,
+  "zone_id": "minas_hierroviejo",
+  "xp_reward": 1300,
+  "immunities": [],
+  "weaknesses": [
+   "rayo"
+  ],
+  "crit_chance": 8,
+  "description": "Noble menor de la Casa Pura. Hace picar piedra a los Marginados a latigazos. Da dos latigazos por turno.",
+  "gold_reward": 400,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": true
+ },
+ {
+  "id": "rana_venenosa",
+  "name": "Rana venenosa",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_vida",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 50,
+    "item_id": "anca_rana",
+    "max_qty": 2,
+    "min_qty": 1
+   }
+  ],
+  "level": 5,
+  "moves": [
+   {
+    "id": "lenguetazo",
+    "hits": 1,
+    "name": "Lengüetazo",
+    "text": "",
+    "phase": 0,
+    "power": 1.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "croar_intimidante",
+    "hits": 1,
+    "name": "Croar intimidante",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "poison_attack",
+  "attack": 38,
+  "family": "bestia",
+  "max_hp": 225,
+  "sprite": "",
+  "defense": 10,
+  "evasion": 10,
+  "is_boss": false,
+  "zone_id": "pantano_lodazal",
+  "xp_reward": 60,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "hielo"
+  ],
+  "crit_chance": 5,
+  "description": "Gorda, verde y con mal carácter. Su lengua envenena.",
+  "gold_reward": 14,
+  "trait_value": 25,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "mosquito_colosal",
+  "name": "Mosquito colosal",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_mana",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 75,
+    "item_id": "ala_mosquito",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 6,
+  "moves": [
+   {
+    "id": "picadura_doble",
+    "hits": 2,
+    "name": "Picadura doble",
+    "text": "",
+    "phase": 0,
+    "power": 0.7,
+    "chance": 10,
+    "effects": [],
+    "ultimate": false
+   },
+   {
+    "id": "chupar_sangre",
+    "hits": 1,
+    "name": "Chupar sangre",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 10
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "tp_steal",
+  "attack": 40,
+  "family": "insecto",
+  "max_hp": 180,
+  "sprite": "",
+  "defense": 7,
+  "evasion": 30,
+  "is_boss": false,
+  "zone_id": "pantano_lodazal",
+  "xp_reward": 72,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "rayo",
+   "cortante"
+  ],
+  "crit_chance": 8,
+  "description": "Del tamaño de un perro. Esquiva todo y te chupa los PT.",
+  "gold_reward": 16,
+  "trait_value": 15,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "espantapajaros",
+  "name": "Espantapajaros",
+  "drops": [
+   {
+    "chance": 5,
+    "item_id": "capucha_cuero",
+    "max_qty": 1,
+    "min_qty": 1
+   },
+   {
+    "chance": 70,
+    "item_id": "paja_encantada",
+    "max_qty": 2,
+    "min_qty": 1
+   }
+  ],
+  "level": 7,
+  "moves": [
+   {
+    "id": "paja_encantada",
+    "hits": 1,
+    "name": "Paja encantada",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 25
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "bandada_de_cuervos",
+    "hits": 1,
+    "name": "Bandada de cuervos",
+    "text": "",
+    "phase": 0,
+    "power": 0.7,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   }
+  ],
+  "trait": "physical_resist",
+  "attack": 40,
+  "family": "constructo",
+  "max_hp": 360,
+  "sprite": "",
+  "defense": 24,
+  "evasion": 5,
+  "is_boss": false,
+  "zone_id": "pantano_lodazal",
+  "xp_reward": 88,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "fuego"
+  ],
+  "crit_chance": 5,
+  "description": "Relleno de paja encantada. Los golpes físicos casi no le hacen nada.",
+  "gold_reward": 20,
+  "trait_value": 40,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "bruja_cenagosa",
+  "name": "Bruja Cenagosa",
+  "drops": [
+   {
+    "chance": 100,
+    "item_id": "elixir",
+    "max_qty": 2,
+    "min_qty": 2
+   },
+   {
+    "chance": 100,
+    "item_id": "escoba_bruja",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 9,
+  "moves": [
+   {
+    "id": "maldicion_del_lodo",
+    "hits": 1,
+    "name": "Maldición del lodo",
+    "text": "",
+    "phase": 0,
+    "power": 0.8,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 20
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "brebaje_oscuro",
+    "hits": 1,
+    "name": "Brebaje oscuro",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 5
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "nube_toxica",
+    "hits": 1,
+    "name": "Nube tóxica",
+    "text": "",
+    "phase": 0,
+    "power": 0.6,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "envenenado",
+      "value": 30
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "hechizo_de_barro",
+    "hits": 1,
+    "name": "Hechizo de barro",
+    "text": "",
+    "phase": 2,
+    "power": 1.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "ultimate": false
+   },
+   {
+    "id": "cienaga_devoradora",
+    "hits": 1,
+    "name": "Ciénaga devoradora",
+    "text": "El pantano entero se levanta",
+    "phase": 0,
+    "power": 2.2,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     },
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "ultimate": true
+   }
+  ],
+  "trait": "curse",
+  "attack": 50,
+  "family": "humano",
+  "max_hp": 2050,
+  "sprite": "",
+  "defense": 20,
+  "evasion": 8,
+  "is_boss": true,
+  "zone_id": "pantano_lodazal",
+  "xp_reward": 550,
+  "immunities": [
+   "veneno"
+  ],
+  "weaknesses": [
+   "luz"
+  ],
+  "crit_chance": 8,
+  "description": "Reina del pantano. Sus maldiciones te dejan sin fuerzas.",
+  "gold_reward": 150,
+  "trait_value": 20,
+  "is_final_boss": false,
+  "mastery_bonus": 15,
+  "mastery_kills": 1,
+  "drops_fragment": true
+ },
+ {
+  "id": "murcielago_cristal",
+  "name": "Murciélago de cristal",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "pocion_suprema",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 26,
+  "moves": [
+   {
+    "id": "chillido_cristalino",
+    "hits": 1,
+    "name": "Chillido cristalino",
+    "text": "",
+    "phase": 0,
+    "power": 0.6,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "ala_cristal",
+    "hits": 1,
+    "name": "Ala de cristal",
+    "text": "",
+    "phase": 0,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "double_attack",
+  "attack": 200,
+  "family": "bestia",
+  "max_hp": 900,
+  "sprite": "",
+  "defense": 34,
+  "evasion": 30,
+  "is_boss": false,
+  "zone_id": "veta_profunda",
+  "xp_reward": 1000,
+  "immunities": [],
+  "weaknesses": [
+   "luz",
+   "contundente"
+  ],
+  "crit_chance": 10,
+  "description": "Vive pegado a las vetas y brilla cuando tiene hambre. Siempre brilla.",
+  "gold_reward": 100,
+  "trait_value": 0,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "golem_ferrastral",
+  "name": "Gólem de ferrastral",
+  "drops": [
+   {
+    "chance": 10,
+    "item_id": "eter_grande",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 27,
+  "moves": [
+   {
+    "id": "puno_estelar",
+    "hits": 1,
+    "name": "Puño estelar",
+    "text": "",
+    "phase": 0,
+    "power": 1.5,
+    "chance": 10,
+    "effects": [],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "placas_ferrastral",
+    "hits": 1,
+    "name": "Placas de ferrastral",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "coraza",
+      "value": 30
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "physical_resist",
+  "attack": 215,
+  "family": "constructo",
+  "max_hp": 1150,
+  "sprite": "",
+  "defense": 80,
+  "evasion": 0,
+  "is_boss": false,
+  "zone_id": "veta_profunda",
+  "xp_reward": 1150,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "rayo"
+  ],
+  "crit_chance": 4,
+  "description": "La montaña lo armó con su propio metal. Los golpes de filo le rebotan.",
+  "gold_reward": 110,
+  "trait_value": 40,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "minero_perdido",
+  "name": "Minero perdido",
+  "drops": [
+   {
+    "chance": 20,
+    "item_id": "tonico_purificador",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 28,
+  "moves": [
+   {
+    "id": "lamento_pozo",
+    "hits": 1,
+    "name": "Lamento del pozo",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "atk_reducido",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "pico_fantasma",
+    "hits": 1,
+    "name": "Pico fantasma",
+    "text": "",
+    "phase": 0,
+    "power": 1.3,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "maldito",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   }
+  ],
+  "trait": "curse",
+  "attack": 225,
+  "family": "magico",
+  "max_hp": 980,
+  "sprite": "",
+  "defense": 40,
+  "evasion": 20,
+  "is_boss": false,
+  "zone_id": "veta_profunda",
+  "xp_reward": 1250,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "luz"
+  ],
+  "crit_chance": 8,
+  "description": "Bajó a buscar Ferrastral hace cien años. Sigue buscando. Te maldice si te acercás.",
+  "gold_reward": 120,
+  "trait_value": 15,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ },
+ {
+  "id": "coloso_ferrastral",
+  "name": "Coloso de Ferrastral",
+  "drops": [
+   {
+    "chance": 100,
+    "item_id": "ferrastral",
+    "max_qty": 1,
+    "min_qty": 1
+   }
+  ],
+  "level": 29,
+  "moves": [
+   {
+    "id": "martillazo",
+    "hits": 1,
+    "name": "Martillazo",
+    "text": "",
+    "phase": 0,
+    "power": 1.4,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "def_reducida",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "nucleo_encendido",
+    "hits": 1,
+    "name": "Núcleo encendido",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "furia_enemigo",
+      "value": 25
+     },
+     {
+      "type": "coraza",
+      "value": 20
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "absorber_veta",
+    "hits": 1,
+    "name": "Absorber la veta",
+    "text": "",
+    "phase": 0,
+    "power": 0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "curarse",
+      "value": 5
+     },
+     {
+      "type": "limpiar",
+      "value": 0
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "lluvia_cristales",
+    "hits": 2,
+    "name": "Lluvia de cristales",
+    "text": "",
+    "phase": 2,
+    "power": 1.0,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "lento",
+      "value": 15
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": false
+   },
+   {
+    "id": "estallido_ferrastral",
+    "hits": 1,
+    "name": "Estallido de Ferrastral",
+    "text": "Todas las vetas de la cueva estallan a la vez",
+    "phase": 0,
+    "power": 2.6,
+    "chance": 10,
+    "effects": [
+     {
+      "type": "disipar",
+      "value": 0
+     },
+     {
+      "type": "def_reducida",
+      "value": 25
+     }
+    ],
+    "cooldown": 4,
+    "ultimate": true
+   }
+  ],
+  "trait": "physical_resist",
+  "attack": 233,
+  "family": "constructo",
+  "max_hp": 6100,
+  "sprite": "",
+  "defense": 70,
+  "evasion": 5,
+  "is_boss": true,
+  "zone_id": "veta_profunda",
+  "xp_reward": 5000,
+  "immunities": [
+   "veneno",
+   "sangrado"
+  ],
+  "weaknesses": [
+   "rayo",
+   "contundente"
+  ],
+  "crit_chance": 8,
+  "description": "El guardián de la veta. Lo hizo la montaña para que nadie se lleve su corazón de metal.",
+  "gold_reward": 900,
+  "trait_value": 25,
+  "is_final_boss": false,
+  "mastery_bonus": 10,
+  "mastery_kills": 10,
+  "drops_fragment": false
+ }
+]

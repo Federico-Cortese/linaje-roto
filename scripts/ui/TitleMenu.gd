@@ -30,6 +30,8 @@ func _ready() -> void:
 		func(on): Settings.set_skip_seen_cinematics(on))
 	_add_option_toggle("Combate rápido (x2)", Settings.battle_speed == 2,
 		func(on): Settings.set_battle_speed(2 if on else 1))
+	if Settings.is_pc():
+		_add_option_toggle("Pantalla completa (F11)", Settings.fullscreen, func(on): Settings.set_fullscreen(on))
 	music_slider.value_changed.connect(func(v): AudioManager.set_music_volume(v / 100.0))
 	sfx_slider.value_changed.connect(func(v):
 		AudioManager.set_sfx_volume(v / 100.0)
@@ -39,7 +41,8 @@ func _ready() -> void:
 	btn_options.pressed.connect(func(): _show_options(true))
 	btn_options_back.pressed.connect(func(): _show_options(false))
 	btn_quit.pressed.connect(func(): get_tree().quit())
-	btn_delete_account.pressed.connect(func(): confirm_delete.popup_centered())
+	# Sin cuenta ni servidor: no hay nada que eliminar
+	btn_delete_account.visible = false
 	confirm_delete.confirmed.connect(_on_delete_account)
 	APIService.account_deleted.connect(_on_account_deleted)
 
@@ -83,6 +86,7 @@ const WIPE_LINES: Array = [
 
 ## Una sola vez por teléfono, y solo si tiene partidas guardadas.
 func _offer_wipe_for_new_version() -> void:
+	return  # versión sin internet: arranca de cero, no hay partidas viejas que limpiar
 	if Settings.seen(WIPE_KEY) or _used_slots().is_empty() or Dialog.is_open():
 		return
 	Settings.mark_seen(WIPE_KEY)

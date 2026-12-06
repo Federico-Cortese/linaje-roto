@@ -131,7 +131,7 @@ func _refresh_details() -> void:
 
 	if skill.is_empty():
 		detail_name.text = "Tocá una habilidad para ver sus detalles y equiparla." if not DataManager.skills.is_empty() \
-			else "No se cargó el catálogo de habilidades. ¿Está corriendo el servidor?"
+			else "No se cargó el catálogo de habilidades (falta data/skills.json)."
 		detail_name.theme_type_variation = &"LabelSoft"
 		detail_info.text = ""
 		detail_desc.text = BRANCH_HELP

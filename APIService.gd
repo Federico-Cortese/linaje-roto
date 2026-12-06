@@ -1,5 +1,11 @@
 extends Node
 
+## Versión sin internet: todo vive adentro del juego y del dispositivo.
+##  - El catálogo (ítems, habilidades, clases, enemigos, tiendas y misiones) viene en res://data/*.json,
+##    exportado de la base con tools/offline (mismo formato que respondía el servidor).
+##  - Las partidas (hasta 3) se guardan en user://partidas/partida_N.json.
+## Mantiene las mismas señales y funciones que la versión online, así el resto del juego no cambia.
+
 signal game_loaded(save_data: Dictionary)
 signal load_failed(response_code: int)
 signal items_loaded(items_data: Array)
@@ -10,241 +16,135 @@ signal shops_loaded(shops_data: Array)
 signal quests_loaded(quests_data: Array)
 signal game_saved(ok: bool)
 signal account_deleted(ok: bool, response_code: int)
-## Partidas del usuario (resumen de cada una), para elegir cuál jugar
+## Partidas guardadas (resumen de cada una), para elegir cuál jugar
 signal saves_listed(saves: Array)
 signal save_deleted(ok: bool)
 
-var jwt_token: String = ""
-## El APK (Play Store) usa siempre el server público (Google Cloud).
-## Desde el editor de Godot se usa el server local; para probar el público desde
-## el editor, definí la variable de entorno LINAJE_API con la URL (o "prod").
-const PROD_URL := "https://linajeroto.wasabi.net.ar/api"
-const DEV_URL := "http://localhost:8080/api"
-var base_url: String = PROD_URL
-
-func _ready() -> void:
-	var override := OS.get_environment("LINAJE_API")
-	if override == "prod":
-		base_url = PROD_URL
-	elif override != "":
-		base_url = override.trim_suffix("/")
-	elif OS.has_feature("editor"):
-		base_url = DEV_URL
+const MAX_SLOTS := 3
+const DATA_DIR := "res://data/"
+const SAVE_DIR := "user://partidas/"
 
 ## Partida que se está jugando (1, 2 o 3): ahí se carga y se guarda
 var current_slot: int = 1
 
-func set_jwt_token(token: String) -> void:
-	jwt_token = token
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 
-## Todas las rutas del server (menos el login) piden "Authorization: Bearer <JWT>".
-func _auth_headers() -> PackedStringArray:
-	return PackedStringArray([
-		"Content-Type: application/json",
-		"Authorization: Bearer " + jwt_token,
-	])
+# ---------------- Catálogo ----------------
+func _read_catalog(name: String) -> Array:
+	var path := DATA_DIR + name + ".json"
+	if not FileAccess.file_exists(path):
+		push_error("Falta el catálogo: " + path)
+		return []
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Array else []
 
-# --- CARGAR PARTIDA ---
-## Carga la partida (1 a 3). Si no existe, el server la crea vacía.
+## Carga todo el catálogo de una vez (lo que antes eran 6 pedidos al servidor).
+func load_catalog() -> void:
+	DataManager.set_items(_read_catalog("items"))
+	DataManager.set_skills(_read_catalog("skills"))
+	DataManager.set_classes(_read_catalog("classes"))
+	DataManager.set_enemies(_read_catalog("enemies"))
+	DataManager.set_shops(_read_catalog("shops"))
+	QuestManager.set_quests(_read_catalog("quests"))
+
+func fetch_items() -> void: items_loaded.emit.call_deferred(_read_catalog("items"))
+func fetch_skills() -> void: skills_loaded.emit.call_deferred(_read_catalog("skills"))
+func fetch_classes() -> void: classes_loaded.emit.call_deferred(_read_catalog("classes"))
+func fetch_enemies() -> void: enemies_loaded.emit.call_deferred(_read_catalog("enemies"))
+func fetch_shops() -> void: shops_loaded.emit.call_deferred(_read_catalog("shops"))
+func fetch_quests() -> void: quests_loaded.emit.call_deferred(_read_catalog("quests"))
+
+# ---------------- Partidas ----------------
+func _slot_path(slot: int) -> String:
+	return SAVE_DIR + "partida_%d.json" % clampi(slot, 1, MAX_SLOTS)
+
+func _read_slot(slot: int) -> Dictionary:
+	var path := _slot_path(slot)
+	if not FileAccess.file_exists(path):
+		# Si el último guardado se cortó a la mitad, queda la copia anterior
+		path += ".bak"
+		if not FileAccess.file_exists(path):
+			return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return data if data is Dictionary else {}
+
+## La misma partida vacía que creaba el servidor (Marginado, nivel 1).
+func _default_save(slot: int) -> Dictionary:
+	return {
+		"slot": slot, "level": 1, "experience": 0, "fuerza": 10, "magia": 10, "agilidad": 10, "stat_points": 0,
+		"position_x": 0, "position_y": 0, "inventory_data": [], "current_class_id": "marginado",
+		"warrior_level": 1, "warrior_exp": 0, "mage_level": 1, "mage_exp": 0, "assassin_level": 1, "assassin_exp": 0,
+		"current_tp": 0, "fragments": [], "equipment": {}, "gold": 60, "story_flags": {}, "bestiary": {}, "quests": {},
+		"equipped_basic_id": "", "equipped_technique_1_id": "", "equipped_magic_1_id": "", "skill_progress": [],
+	}
+
+## Carga la partida (1 a 3). Si no existe, la crea vacía (como hacía el servidor).
 func load_game(slot: int = current_slot) -> void:
-	current_slot = clampi(slot, 1, 3)
-	if jwt_token == "":
-		print("APIService: No hay token JWT asignado")
-		return
+	current_slot = clampi(slot, 1, MAX_SLOTS)
+	var save := _read_slot(current_slot)
+	if save.is_empty():
+		save = _default_save(current_slot)
+		_write_slot(current_slot, save)
+	save["slot"] = current_slot
+	game_loaded.emit.call_deferred(save)
 
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_load_completed.bind(http_request))
+## Escribe primero un archivo temporal y después lo cambia por el bueno: si el juego se cierra
+## justo mientras guarda, la partida anterior queda entera (y además hay una copia .bak).
+func _write_slot(slot: int, data: Dictionary) -> bool:
+	var path := _slot_path(slot)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_error("No se pudo guardar en " + tmp)
+		return false
+	f.store_string(JSON.stringify(data))
+	f.close()
+	if FileAccess.file_exists(path):
+		DirAccess.copy_absolute(path, path + ".bak")
+		DirAccess.remove_absolute(path)
+	return DirAccess.rename_absolute(tmp, path) == OK
 
-	var headers = [
-		"Content-Type: application/json",
-		"Authorization: Bearer " + jwt_token
-	]
-	
-	http_request.request(base_url + "/load?slot=%d" % current_slot, headers, HTTPClient.METHOD_GET)
-
-func _on_load_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		var json = JSON.new()
-		if json.parse(body.get_string_from_utf8()) == OK:
-			var save_data = json.get_data()
-			print("APIService: Partida cargada con éxito:", save_data)
-			game_loaded.emit(save_data)
-	else:
-		print("APIService: Error al cargar partida. Código:", response_code)
-		load_failed.emit(response_code)
-	
-	http_node.queue_free()
-
-# --- GUARDAR PARTIDA ---
 func save_game(save_data: Dictionary) -> void:
-	if jwt_token == "":
-		print("APIService: No hay token JWT asignado")
-		return
+	var data := save_data.duplicate(true)
+	data["slot"] = current_slot
+	data["updated_at"] = Time.get_datetime_string_from_system(true) + "Z"
+	game_saved.emit.call_deferred(_write_slot(current_slot, data))
 
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_save_completed.bind(http_request))
+## Resumen de las partidas que existen (mismos campos que mandaba el servidor).
+func list_saves() -> Array:
+	var out: Array = []
+	for slot in range(1, MAX_SLOTS + 1):
+		var s := _read_slot(slot)
+		if s.is_empty():
+			continue
+		var flags = s.get("story_flags", {})
+		if not flags is Dictionary:
+			flags = {}
+		out.append({
+			"slot": slot, "level": int(s.get("level", 1)), "experience": int(s.get("experience", 0)),
+			"current_class_id": str(s.get("current_class_id", "marginado")), "map": str(flags.get("map", "")),
+			"intro_done": bool(flags.get("intro_done", false)), "gold": int(s.get("gold", 0)),
+			"updated_at": str(s.get("updated_at", "")),
+		})
+	return out
 
-	var headers = [
-		"Content-Type: application/json",
-		"Authorization: Bearer " + jwt_token
-	]
-	
-	var body_json = JSON.stringify(save_data)
-	http_request.request(base_url + "/save?slot=%d" % current_slot, headers, HTTPClient.METHOD_POST, body_json)
-
-func _on_save_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		print("APIService: Partida guardada correctamente en el servidor")
-	else:
-		print("APIService: Error al guardar partida. Código:", response_code)
-	game_saved.emit(response_code == 200)
-		
-	http_node.queue_free()
-
-# --- CARGAR ÍTEMS DE LA BASE DE DATOS ---
-func fetch_items() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_items_completed.bind(http_request))
-
-	var headers = _auth_headers()
-	http_request.request(base_url + "/items", headers, HTTPClient.METHOD_GET)
-
-func _on_items_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		var json = JSON.new()
-		if json.parse(body.get_string_from_utf8()) == OK:
-			var items_data = json.get_data()
-			print("APIService: Catálogo de ítems obtenido correctamente")
-			items_loaded.emit(items_data if items_data is Array else [])
-	else:
-		print("APIService: Error al obtener catálogo de ítems. Código:", response_code)
-		
-	http_node.queue_free()
-
-# --- CARGAR CATÁLOGO DE HABILIDADES ---
-func fetch_skills() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_skills_completed.bind(http_request))
-
-	var headers = _auth_headers()
-	http_request.request(base_url + "/skills", headers, HTTPClient.METHOD_GET)
-
-func _on_skills_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		var json = JSON.new()
-		if json.parse(body.get_string_from_utf8()) == OK and typeof(json.get_data()) == TYPE_ARRAY:
-			var skills_data: Array = json.get_data()
-			print("APIService: Catálogo de habilidades obtenido (%d)" % skills_data.size())
-			skills_loaded.emit(skills_data)
-	else:
-		print("APIService: Error al obtener catálogo de habilidades. Código:", response_code)
-
-	http_node.queue_free()
-
-# --- CARGAR CATÁLOGO DE CLASES ---
-func fetch_classes() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_classes_completed.bind(http_request))
-	http_request.request(base_url + "/classes", _auth_headers(), HTTPClient.METHOD_GET)
-
-func _on_classes_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		var json = JSON.new()
-		if json.parse(body.get_string_from_utf8()) == OK and typeof(json.get_data()) == TYPE_ARRAY:
-			var classes_data: Array = json.get_data()
-			print("APIService: Catálogo de clases obtenido (%d)" % classes_data.size())
-			classes_loaded.emit(classes_data)
-	else:
-		print("APIService: Error al obtener catálogo de clases. Código:", response_code)
-
-	http_node.queue_free()
-
-# --- CARGAR CATÁLOGO DE ENEMIGOS ---
-func fetch_enemies() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(_on_enemies_completed.bind(http_request))
-	http_request.request(base_url + "/enemies", _auth_headers(), HTTPClient.METHOD_GET)
-
-func _on_enemies_completed(result, response_code, headers, body, http_node):
-	if response_code == 200:
-		var data = JSON.parse_string(body.get_string_from_utf8())
-		if data is Array:
-			print("APIService: Catálogo de enemigos obtenido (%d)" % data.size())
-			enemies_loaded.emit(data)
-	else:
-		print("APIService: Error al obtener catálogo de enemigos. Código:", response_code)
-	http_node.queue_free()
-
-# --- CARGAR TIENDAS ---
-func fetch_shops() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(func(_result, response_code, _headers, body):
-		if response_code == 200:
-			var data = JSON.parse_string(body.get_string_from_utf8())
-			shops_loaded.emit(data if data is Array else [])
-		else:
-			print("APIService: Error al obtener tiendas. Código:", response_code)
-		http_request.queue_free())
-	http_request.request(base_url + "/shops", _auth_headers(), HTTPClient.METHOD_GET)
-
-# --- CARGAR MISIONES ---
-func fetch_quests() -> void:
-	var http_request = HTTPRequest.new()
-	add_child(http_request)
-	http_request.request_completed.connect(func(_result, response_code, _headers, body):
-		if response_code == 200:
-			var data = JSON.parse_string(body.get_string_from_utf8())
-			quests_loaded.emit(data if data is Array else [])
-		else:
-			print("APIService: Error al obtener misiones. Código:", response_code)
-		http_request.queue_free())
-	http_request.request(base_url + "/quests", _auth_headers(), HTTPClient.METHOD_GET)
-
-# --- PARTIDAS (hasta 3 por usuario) ---
-## Pide el resumen de las partidas que existen. Responde con saves_listed (o load_failed).
 func fetch_saves() -> void:
-	var http_request := HTTPRequest.new()
-	add_child(http_request)
-	http_request.timeout = 15.0
-	http_request.request_completed.connect(func(_result, response_code, _headers, body):
-		var data = JSON.parse_string(body.get_string_from_utf8()) if response_code == 200 else null
-		if data is Array:
-			saves_listed.emit(data)
-		else:
-			load_failed.emit(response_code)
-		http_request.queue_free())
-	http_request.request(base_url + "/saves", _auth_headers(), HTTPClient.METHOD_GET)
+	saves_listed.emit.call_deferred(list_saves())
 
-## Borra una partida (para empezar una nueva en ese lugar). Responde con save_deleted.
 func delete_save(slot: int) -> void:
-	var http_request := HTTPRequest.new()
-	add_child(http_request)
-	http_request.timeout = 15.0
-	http_request.request_completed.connect(func(_result, response_code, _headers, _body):
-		save_deleted.emit(response_code == 204 or response_code == 200)
-		http_request.queue_free())
-	http_request.request(base_url + "/saves/delete?slot=%d" % clampi(slot, 1, 3), _auth_headers(), HTTPClient.METHOD_POST, "{}")
+	var path := _slot_path(slot)
+	for p in [path, path + ".bak", path + ".tmp"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	save_deleted.emit.call_deferred(true)
 
-# --- ELIMINAR LA CUENTA (lo exige Google Play) ---
-# Borra el usuario y toda su partida en el servidor. Si sale bien, se olvida el token.
+## No hay cuenta: borra las 3 partidas del dispositivo.
 func delete_account() -> void:
-	if jwt_token == "":
-		account_deleted.emit(false, 401)
-		return
-	var http_request := HTTPRequest.new()
-	add_child(http_request)
-	http_request.timeout = 15.0
-	http_request.request_completed.connect(func(_result, response_code, _headers, _body):
-		var ok: bool = response_code == 200
-		if ok:
-			jwt_token = ""
-		account_deleted.emit(ok, response_code)
-		http_request.queue_free())
-	http_request.request(base_url + "/account/delete", _auth_headers(), HTTPClient.METHOD_POST, "{}")
+	for slot in range(1, MAX_SLOTS + 1):
+		delete_save(slot)
+	account_deleted.emit.call_deferred(true, 200)
+
+## Compatibilidad con la versión online (ya no se usa).
+func set_jwt_token(_token: String) -> void:
+	pass

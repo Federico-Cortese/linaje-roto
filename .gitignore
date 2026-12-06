@@ -13,3 +13,6 @@ Thumbs.db
 # Clave de firma de Android: NUNCA a git
 *.keystore
 *.jks
+
+# Ejecutables exportados
+build/

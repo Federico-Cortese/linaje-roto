@@ -55,6 +55,8 @@ func _ready() -> void:
 		func(on): Settings.set_skip_seen_cinematics(on))
 	_toggle(box, "Combate rápido (x2)", Settings.battle_speed == 2,
 		func(on): Settings.set_battle_speed(2 if on else 1))
+	if Settings.is_pc():
+		_toggle(box, "Pantalla completa (F11)", Settings.fullscreen, func(on): Settings.set_fullscreen(on))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -145,7 +147,7 @@ func _on_back_to_title() -> void:
 			player.save_to_server()
 		else:
 			GameFlow.save_game()
-		# esperamos la respuesta del servidor (como mucho 6 segundos)
+		# esperamos a que termine de guardar (como mucho 6 segundos)
 		var done := [false]
 		var cb := func(_ok): done[0] = true
 		APIService.game_saved.connect(cb, CONNECT_ONE_SHOT)

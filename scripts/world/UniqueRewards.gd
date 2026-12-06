@@ -71,7 +71,7 @@ static func offer(set_id: String) -> void:
 		for opt in piece["options"]:
 			var item := InventoryManager.make_item(str(opt[0]))
 			if item == null:
-				await Dialog.say(speaker, "Uy, no encuentro los planos. (No se cargó el catálogo de objetos: ¿está prendido el servidor?)")
+				await Dialog.say(speaker, "Uy, no encuentro los planos. (No se cargó el catálogo de objetos: falta data/items.json)")
 				return
 			items.append(item)
 		var picked := -1
